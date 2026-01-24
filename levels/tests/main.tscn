@@ -1,0 +1,24 @@
+[gd_scene load_steps=2 format=3 uid="uid://br1i2xdhfexov"]
+
+[ext_resource type="Script" uid="uid://bycr72fifuwsd" path="res://levels/tests/main.gd" id="1"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+
+[node name="GalaxyMap" type="Node2D" parent="."]
+
+[node name="Connections" type="Node2D" parent="GalaxyMap"]
+
+[node name="Nodes" type="Node2D" parent="GalaxyMap"]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="MetalLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 200.0
+offset_bottom = 50.0
+text = "Metal: 0"
+
+[node name="ResourceTimer" type="Timer" parent="."]
+autostart = true
