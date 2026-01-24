@@ -1,5 +1,23 @@
 # SpaceProbe - Roadmap
 
+## Phase 0: Walking Skeleton (CURRENT)
+
+**Goal:** Playable loop in 2-3 sessions. Prove the core is fun before building features.
+
+- [ ] Hardcoded 10-node galaxy (skip procedural generation)
+- [ ] Static connections between nodes
+- [ ] Visual rendering of nodes and connections
+- [ ] One probe, click-to-move along connections
+- [ ] Node ownership (player-controlled vs neutral)
+- [ ] Metal resource ticks up from controlled nodes
+- [ ] Basic UI showing metal count
+
+**Not included:** Research, enemies, win condition, procedural gen, automation.
+
+**Exit criteria:** Clicking around the map and watching numbers go up feels at least mildly satisfying.
+
+---
+
 ## Phase 1: Core Foundation
 
 ### Milestone 1.1: Galaxy Generation
