@@ -1,10 +1,18 @@
-# Game Dev Collection
+# SpaceProbe
 
-This project aims to help me learn game development and the Godot 4.X engine through small self-contained projects and tutorials.
+Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 
-## Do nots
-- Do not author your own commits, I will handle this
-- Do not make assumptions about functions or classes, always check implementation first
+## Development Approach
+- **Claude implements, user reviews and extends** - Focus on learning patterns, not fighting syntax
+- **Aggressive scope policing** - Flag any feature creep immediately. Additions require conscious justification.
+- **Walking skeleton first** - Get to playable fast. Prove the loop is fun before adding features.
+- **Feedback loop priority** - If something delays "playable", it's probably wrong.
+
+## Do Nots
+- Do not author commits - user handles version control
+- Do not make assumptions about functions or classes - check implementation first
+- Do not add features beyond current phase without explicit approval
+- Do not be gentle about scope creep - call it out directly
 
 
 ## Agents and MCPs
