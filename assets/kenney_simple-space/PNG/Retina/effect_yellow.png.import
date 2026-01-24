@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu3xj6p6xlnjr"
-path="res://.godot/imported/effect_yellow.png-5f64d9a2439a18a6b344f1ab9af3ee23.ctex"
+path="res://.godot/imported/effect_yellow.png-2d6049e66f17265cb5d2dc4c1fc460b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/effect_yellow.png"
-dest_files=["res://.godot/imported/effect_yellow.png-5f64d9a2439a18a6b344f1ab9af3ee23.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/effect_yellow.png"
+dest_files=["res://.godot/imported/effect_yellow.png-2d6049e66f17265cb5d2dc4c1fc460b0.ctex"]
 
 [params]
 

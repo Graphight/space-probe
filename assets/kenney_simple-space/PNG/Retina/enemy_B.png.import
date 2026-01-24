@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tnkhiwyfkhq6"
-path="res://.godot/imported/enemy_B.png-638efb0c18aee617992059b4b2c6910c.ctex"
+path="res://.godot/imported/enemy_B.png-d0b6c7f6275c4bb54e324a65e6c24fcb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/enemy_B.png"
-dest_files=["res://.godot/imported/enemy_B.png-638efb0c18aee617992059b4b2c6910c.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/enemy_B.png"
+dest_files=["res://.godot/imported/enemy_B.png-d0b6c7f6275c4bb54e324a65e6c24fcb.ctex"]
 
 [params]
 

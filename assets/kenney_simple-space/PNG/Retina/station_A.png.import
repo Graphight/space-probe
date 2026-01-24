@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7mym2wayt2hx"
-path="res://.godot/imported/station_A.png-241d8129aab2abec3c8d0ff247953b27.ctex"
+path="res://.godot/imported/station_A.png-3cca3b4c2091514e42c948d304b1ff1d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/station_A.png"
-dest_files=["res://.godot/imported/station_A.png-241d8129aab2abec3c8d0ff247953b27.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/station_A.png"
+dest_files=["res://.godot/imported/station_A.png-3cca3b4c2091514e42c948d304b1ff1d.ctex"]
 
 [params]
 

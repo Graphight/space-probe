@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvmulq4xnbqpb"
-path="res://.godot/imported/simpleSpace_tilesheet@2.png-8189a9c2a8b1dbb7ec47da06ce36afec.ctex"
+path="res://.godot/imported/simpleSpace_tilesheet@2.png-e6562578d02b562fddb759f5aa3f32b1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/Tilesheet/simpleSpace_tilesheet@2.png"
-dest_files=["res://.godot/imported/simpleSpace_tilesheet@2.png-8189a9c2a8b1dbb7ec47da06ce36afec.ctex"]
+source_file="res://assets/kenney_simple-space/Tilesheet/simpleSpace_tilesheet@2.png"
+dest_files=["res://.godot/imported/simpleSpace_tilesheet@2.png-e6562578d02b562fddb759f5aa3f32b1.ctex"]
 
 [params]
 

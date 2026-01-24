@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2baxtcor2p32"
-path="res://.godot/imported/icon_exclamationLarge.png-a8a16b3e439d3e2fd01cfff90c7b094f.ctex"
+path="res://.godot/imported/icon_exclamationLarge.png-ea52d01b45afd2183e24d77d3ef2900f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/icon_exclamationLarge.png"
-dest_files=["res://.godot/imported/icon_exclamationLarge.png-a8a16b3e439d3e2fd01cfff90c7b094f.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/icon_exclamationLarge.png"
+dest_files=["res://.godot/imported/icon_exclamationLarge.png-ea52d01b45afd2183e24d77d3ef2900f.ctex"]
 
 [params]
 

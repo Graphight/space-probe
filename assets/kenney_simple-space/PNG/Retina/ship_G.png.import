@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpyv7kct6w6tf"
-path="res://.godot/imported/ship_G.png-97afbe0e648a5ebe3f799b729176fb73.ctex"
+path="res://.godot/imported/ship_G.png-93f2f19f628d5d54f3c648402c803fdd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/ship_G.png"
-dest_files=["res://.godot/imported/ship_G.png-97afbe0e648a5ebe3f799b729176fb73.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/ship_G.png"
+dest_files=["res://.godot/imported/ship_G.png-93f2f19f628d5d54f3c648402c803fdd.ctex"]
 
 [params]
 

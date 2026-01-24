@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy273q24ln5l8"
-path="res://.godot/imported/meteor_small.png-0aa3179a537b98c54723becd074f77e5.ctex"
+path="res://.godot/imported/meteor_small.png-6e74d2693398a0bcade0a2ee616a6f1e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/meteor_small.png"
-dest_files=["res://.godot/imported/meteor_small.png-0aa3179a537b98c54723becd074f77e5.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/meteor_small.png"
+dest_files=["res://.godot/imported/meteor_small.png-6e74d2693398a0bcade0a2ee616a6f1e.ctex"]
 
 [params]
 

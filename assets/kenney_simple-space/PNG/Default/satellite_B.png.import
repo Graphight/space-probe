@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c04poebotd5vr"
-path="res://.godot/imported/satellite_B.png-ee4249ed55dde81d851b6c7a816584f2.ctex"
+path="res://.godot/imported/satellite_B.png-34d7bb05c39b3e4f838e72dfdf174fde.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Default/satellite_B.png"
-dest_files=["res://.godot/imported/satellite_B.png-ee4249ed55dde81d851b6c7a816584f2.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Default/satellite_B.png"
+dest_files=["res://.godot/imported/satellite_B.png-34d7bb05c39b3e4f838e72dfdf174fde.ctex"]
 
 [params]
 

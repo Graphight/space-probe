@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ufuiqsh727ai"
-path="res://.godot/imported/icon_crossSmall.png-12aac7f2f67142847467fbb561efd22d.ctex"
+path="res://.godot/imported/icon_crossSmall.png-5284bef49d65a707e6833ab8033cd4c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://kenney_simple-space/PNG/Retina/icon_crossSmall.png"
-dest_files=["res://.godot/imported/icon_crossSmall.png-12aac7f2f67142847467fbb561efd22d.ctex"]
+source_file="res://assets/kenney_simple-space/PNG/Retina/icon_crossSmall.png"
+dest_files=["res://.godot/imported/icon_crossSmall.png-5284bef49d65a707e6833ab8033cd4c8.ctex"]
 
 [params]
 
