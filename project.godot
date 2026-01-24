@@ -11,8 +11,9 @@ config_version=5
 [application]
 
 config/name="SpaceProbe"
+run/main_scene="res://levels/tests/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="uid://bxu863keacrpr"
 
 [rendering]
 
