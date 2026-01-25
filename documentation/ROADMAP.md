@@ -87,3 +87,11 @@ A playable prototype exists with:
 - No direct combat
 - AI can get trapped
 - No win/lose state
+
+---
+
+## Technical Debt
+
+Items to address when convenient, not blocking progress.
+
+- [ ] **Node state determination:** `_update_node_state()` in main.gd computes state internally and accesses enum awkwardly via `node_instance.NodeState.X`. Refactor so either: (A) galaxy_node.gd exposes `update_visual(ownership, has_probe)` and handles state logic internally, or (B) properly import/reference the NodeState enum and pass state as parameter.
