@@ -44,7 +44,7 @@ func set_selected(selected: bool) -> void:
 	nodeSelectionIndicator.visible = selected
 
 
-func move_to_node(target_pos: Vector2, node_id: int, duration: float = 0.5) -> void:
+func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> void:
 	if state == State.MOVING:
 		return
 
