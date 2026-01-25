@@ -274,10 +274,31 @@ func _on_enemy_probe_arrived(probe: Area2D, id: int) -> void:
 func _update_node_state(id: int) -> void:
 	var node_instance: Area2D = node_instances[id]
 	var ownership: String = node_ownership[id]
-	var player_count: int = node_probes[id].size()
-	var enemy_count: int = enemy_node_probes[id].size()
+	var player_probes_here: Array = node_probes[id]
+	var enemy_probes_here: Array = enemy_node_probes[id]
+	var player_count: int = player_probes_here.size()
+	var enemy_count: int = enemy_probes_here.size()
 
 	node_instance.set_unit_counts(player_count, enemy_count)
+
+	# Update frontline HP bars
+	var player_hp := 0
+	var player_max_hp := 0
+	var enemy_hp := 0
+	var enemy_max_hp := 0
+
+	if player_count > 0:
+		# Sort to get actual frontline (highest HP)
+		player_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		player_hp = player_probes_here[0].hp
+		player_max_hp = player_probes_here[0].max_hp
+
+	if enemy_count > 0:
+		enemy_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		enemy_hp = enemy_probes_here[0].hp
+		enemy_max_hp = enemy_probes_here[0].max_hp
+
+	node_instance.set_frontline_hp(player_hp, player_max_hp, enemy_hp, enemy_max_hp)
 
 	# Check for active combat first
 	if id in active_combats:
@@ -354,6 +375,10 @@ func _on_combat_tick() -> void:
 			ended_combats.append(node_id)
 			continue
 
+		# Sort so highest HP is frontline
+		player_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		enemy_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+
 		var player_s := _pool_stat(player_probes_here, "strength")
 		var player_d := _pool_stat(player_probes_here, "defence")
 		var enemy_s := _pool_stat(enemy_probes_here, "strength")
@@ -364,6 +389,8 @@ func _on_combat_tick() -> void:
 
 		player_probes_here[0].take_damage(damage_to_player)
 		enemy_probes_here[0].take_damage(damage_to_enemy)
+
+		_update_node_state(node_id)
 
 	for node_id in ended_combats:
 		_end_combat(node_id)
