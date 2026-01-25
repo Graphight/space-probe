@@ -5,6 +5,9 @@ extends Node2D
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const PROBE_COST := 10
+const PLAYER_HOME := 0
+const ENEMY_HOME := 9
+const HOLD_DURATION := 10.0
 
 
 # === GALAXY DATA ===
@@ -44,6 +47,13 @@ var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 var active_combats := {}  # node_id -> true (nodes with active combat)
 
 
+# === WIN/LOSE STATE ===
+
+var player_home_held_time := 0.0
+var enemy_home_held_time := 0.0
+var game_over := false
+
+
 # === SHARED STATE ===
 
 var node_ownership := {}
@@ -60,6 +70,10 @@ var node_instances := {}
 @onready var resource_timer := $ResourceTimer
 @onready var enemy_ai_timer := $EnemyAITimer
 @onready var combat_timer := $CombatTimer
+@onready var game_over_overlay := $UI/GameOverOverlay
+@onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
+@onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
+@onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
 
 
 # === LIFECYCLE ===
@@ -76,9 +90,20 @@ func _ready() -> void:
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
 	combat_timer.timeout.connect(_on_combat_tick)
+	restart_button.pressed.connect(_on_restart_pressed)
+	game_over_overlay.hide()
+
+
+func _process(delta: float) -> void:
+	if game_over:
+		return
+	_update_hold_timers(delta)
+	_update_hold_progress_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if game_over:
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_deselect_probe()
 
@@ -217,6 +242,8 @@ func _on_node_left_clicked(id: int) -> void:
 
 
 func _on_node_right_clicked(id: int) -> void:
+	if game_over:
+		return
 	if not selected_probe:
 		return
 	if selected_probe.state != selected_probe.State.IDLE:
@@ -351,6 +378,8 @@ func _calculate_enemy_income() -> int:
 
 
 func _on_build_probe_pressed() -> void:
+	if game_over:
+		return
 	if player_metal < PROBE_COST:
 		return
 
@@ -514,6 +543,48 @@ func _enemy_move_probes() -> void:
 			break
 
 
+# === WIN/LOSE ===
+
+func _update_hold_timers(delta: float) -> void:
+	# Check if player is holding enemy home
+	if node_ownership[ENEMY_HOME] == "player" and node_probes[ENEMY_HOME].size() > 0:
+		enemy_home_held_time += delta
+		if enemy_home_held_time >= HOLD_DURATION:
+			_trigger_game_over(true)
+			return
+	else:
+		enemy_home_held_time = 0.0
+
+	# Check if enemy is holding player home
+	if node_ownership[PLAYER_HOME] == "enemy" and enemy_node_probes[PLAYER_HOME].size() > 0:
+		player_home_held_time += delta
+		if player_home_held_time >= HOLD_DURATION:
+			_trigger_game_over(false)
+			return
+	else:
+		player_home_held_time = 0.0
+
+
+func _trigger_game_over(player_won: bool) -> void:
+	game_over = true
+	resource_timer.stop()
+	enemy_ai_timer.stop()
+	combat_timer.stop()
+
+	if player_won:
+		game_over_label.text = "VICTORY"
+		game_over_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.6))
+	else:
+		game_over_label.text = "DEFEAT"
+		game_over_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
+
+	game_over_overlay.show()
+
+
+func _on_restart_pressed() -> void:
+	get_tree().reload_current_scene()
+
+
 # === UI ===
 
 func _update_ui() -> void:
@@ -522,3 +593,14 @@ func _update_ui() -> void:
 	income_label.text = "Income: +%d/sec" % income_rate
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
 	build_probe_button.disabled = player_metal < PROBE_COST
+
+
+func _update_hold_progress_ui() -> void:
+	if enemy_home_held_time > 0:
+		hold_progress_label.text = "Capturing enemy base: %.1fs / %.1fs" % [enemy_home_held_time, HOLD_DURATION]
+		hold_progress_label.show()
+	elif player_home_held_time > 0:
+		hold_progress_label.text = "DEFEND! Enemy capturing: %.1fs / %.1fs" % [player_home_held_time, HOLD_DURATION]
+		hold_progress_label.show()
+	else:
+		hold_progress_label.hide()
