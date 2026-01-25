@@ -98,7 +98,8 @@ func _spawn_galaxy_nodes() -> void:
 		var instance: Area2D = SCENE_GALAXY_NODE.instantiate()
 		instance.node_id = id
 		instance.position = node_data["position"]
-		instance.clicked.connect(_on_node_clicked)
+		instance.left_clicked.connect(_on_node_left_clicked)
+		instance.right_clicked.connect(_on_node_right_clicked)
 		nodes_container.add_child(instance)
 		node_instances[id] = instance
 
@@ -199,39 +200,51 @@ func _on_probe_clicked(probe: Area2D) -> void:
 		_select_probe(probe)
 
 
-func _on_node_clicked(id: int) -> void:
+func _on_node_left_clicked(id: int) -> void:
 	var probes_at_node: Array = node_probes[id]
-	if probes_at_node.size() > 0:
-		if not selected_probe or selected_probe.current_node_id != id:
-			_select_probe(probes_at_node[0])
+	if probes_at_node.is_empty():
 		return
 
+	# Cycle through probes at this node
+	if selected_probe and selected_probe.current_node_id == id:
+		var idx := probes_at_node.find(selected_probe)
+		var next_idx := (idx + 1) % probes_at_node.size()
+		_select_probe(probes_at_node[next_idx])
+	else:
+		_select_probe(probes_at_node[0])
+
+
+func _on_node_right_clicked(id: int) -> void:
 	if not selected_probe:
 		return
 	if selected_probe.state != selected_probe.State.IDLE:
 		return
 
 	var current_id: int = selected_probe.current_node_id
+	if current_id == id:
+		return
+
 	var connections: Array = galaxy_nodes[current_id]["connections"]
+	if id not in connections:
+		return
 
-	if id in connections:
-		# Handle retreat - take parting damage if leaving combat
-		if current_id in active_combats:
-			var enemy_probes_here: Array = enemy_node_probes[current_id]
-			if enemy_probes_here.size() > 0:
-				var enemy_s := _pool_stat(enemy_probes_here, "strength")
-				var player_d: int = selected_probe.defence
-				var parting_damage := maxi(enemy_s - player_d, 1)
-				selected_probe.take_damage(parting_damage)
+	# Handle retreat - take parting damage if leaving combat
+	if current_id in active_combats:
+		var enemy_probes_here: Array = enemy_node_probes[current_id]
+		if enemy_probes_here.size() > 0:
+			var enemy_s := _pool_stat(enemy_probes_here, "strength")
+			var player_d: int = selected_probe.defence
+			var parting_damage := maxi(enemy_s - player_d, 1)
+			selected_probe.take_damage(parting_damage)
 
-				if not selected_probe.is_alive():
-					return
+			if not selected_probe.is_alive():
+				return
 
-		node_probes[current_id].erase(selected_probe)
-		_update_node_state(current_id)
+	node_probes[current_id].erase(selected_probe)
+	_update_node_state(current_id)
 
-		var target_pos: Vector2 = galaxy_nodes[id]["position"]
-		selected_probe.move_to_node(target_pos, id)
+	var target_pos: Vector2 = galaxy_nodes[id]["position"]
+	selected_probe.move_to_node(target_pos, id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:

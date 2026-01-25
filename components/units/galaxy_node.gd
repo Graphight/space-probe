@@ -1,6 +1,7 @@
 extends Area2D
 
-signal clicked(node_id: int)
+signal left_clicked(node_id: int)
+signal right_clicked(node_id: int)
 
 enum NodeState { NEUTRAL, PLAYER_DORMANT, PLAYER_ACTIVE, ENEMY_DORMANT, ENEMY_ACTIVE, CONTESTED }
 
@@ -16,8 +17,11 @@ func _ready() -> void:
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit(node_id)
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			left_clicked.emit(node_id)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			right_clicked.emit(node_id)
 
 
 func set_state(new_state: NodeState) -> void:
