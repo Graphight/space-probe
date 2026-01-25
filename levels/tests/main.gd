@@ -20,10 +20,15 @@ var dictGalaxyNodes := {
 
 var dictNodeOwnership := {}
 var dictNodeInstances := {}
-var dictNodeProbes := {}  # node_id -> Array of probes at that node
+var dictNodeProbes := {}  # node_id -> Array of player probes at that node
 var arrProbes: Array[Area2D] = []
 var nodeSelectedProbe: Area2D = null
 var intPlayerMetal := 0
+
+# Enemy AI
+var dictEnemyNodeProbes := {}  # node_id -> Array of enemy probes at that node
+var arrEnemyProbes: Array[Area2D] = []
+const FLOAT_ENEMY_AI_INTERVAL := 3.0
 
 # Camera controls
 const FLOAT_ZOOM_MIN := 0.5
@@ -39,6 +44,7 @@ var vec2PanStart := Vector2.ZERO
 @onready var labelIncome := $UI/VBoxContainer/IncomeLabel
 @onready var buttonBuildProbe := $UI/VBoxContainer/BuildProbeButton
 @onready var timerResource := $ResourceTimer
+@onready var timerEnemyAI := $EnemyAITimer
 
 
 func _ready() -> void:
@@ -46,10 +52,12 @@ func _ready() -> void:
 	_spawn_galaxy_nodes()
 	_draw_connections()
 	_spawn_initial_probe()
+	_spawn_initial_enemy()
 	_update_all_node_states()
 	_update_ui()
 	timerResource.timeout.connect(_on_resource_tick)
 	buttonBuildProbe.pressed.connect(_on_build_probe_pressed)
+	timerEnemyAI.timeout.connect(_on_enemy_ai_tick)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -95,7 +103,9 @@ func _initialize_ownership() -> void:
 	for node_id in dictGalaxyNodes:
 		dictNodeOwnership[node_id] = "neutral"
 		dictNodeProbes[node_id] = []
+		dictEnemyNodeProbes[node_id] = []
 	dictNodeOwnership[0] = "player"
+	dictNodeOwnership[9] = "enemy"
 
 
 func _spawn_galaxy_nodes() -> void:
@@ -145,6 +155,10 @@ func _spawn_initial_probe() -> void:
 	_select_probe(probe)
 
 
+func _spawn_initial_enemy() -> void:
+	_create_enemy_probe_at_node(9)
+
+
 func _create_probe_at_node(node_id: int) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
 	probe.position = dictGalaxyNodes[node_id]["position"]
@@ -155,6 +169,21 @@ func _create_probe_at_node(node_id: int) -> Area2D:
 
 	arrProbes.append(probe)
 	dictNodeProbes[node_id].append(probe)
+
+	return probe
+
+
+func _create_enemy_probe_at_node(node_id: int) -> Area2D:
+	var probe: Area2D = SCENE_PROBE.instantiate()
+	probe.position = dictGalaxyNodes[node_id]["position"]
+	probe.intCurrentNodeId = node_id
+	probe.arrived.connect(_on_enemy_probe_arrived)
+	# Enemy probes are red-tinted
+	probe.modulate = Color(1.0, 0.5, 0.5)
+	add_child(probe)
+
+	arrEnemyProbes.append(probe)
+	dictEnemyNodeProbes[node_id].append(probe)
 
 	return probe
 
@@ -204,6 +233,10 @@ func _on_node_clicked(node_id: int) -> void:
 	var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
 
 	if node_id in connections:
+		# Block movement to enemy-owned nodes
+		if dictNodeOwnership[node_id] == "enemy":
+			return
+
 		# Remove probe from current node tracking
 		dictNodeProbes[current_node_id].erase(nodeSelectedProbe)
 		_update_node_state(current_node_id)
@@ -223,18 +256,62 @@ func _on_probe_arrived(probe: Area2D, node_id: int) -> void:
 	_update_node_state(node_id)
 
 
+func _on_enemy_probe_arrived(probe: Area2D, node_id: int) -> void:
+	# Add probe to new node
+	dictEnemyNodeProbes[node_id].append(probe)
+
+	# Claim if neutral
+	if dictNodeOwnership[node_id] == "neutral":
+		dictNodeOwnership[node_id] = "enemy"
+
+	_update_node_state(node_id)
+
+
+func _on_enemy_ai_tick() -> void:
+	# Find an idle enemy probe
+	for probe in arrEnemyProbes:
+		if probe.state != probe.State.IDLE:
+			continue
+
+		var current_node_id: int = probe.intCurrentNodeId
+		var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
+
+		# Find a neutral adjacent node to expand to
+		var target_node_id := -1
+		for connected_id in connections:
+			if dictNodeOwnership[connected_id] == "neutral":
+				target_node_id = connected_id
+				break
+
+		if target_node_id >= 0:
+			# Move this probe
+			dictEnemyNodeProbes[current_node_id].erase(probe)
+			_update_node_state(current_node_id)
+
+			var target_pos: Vector2 = dictGalaxyNodes[target_node_id]["position"]
+			probe.move_to_node(target_pos, target_node_id)
+			break  # Only move one probe per tick
+
+
 func _update_node_state(node_id: int) -> void:
 	var node_instance: Area2D = dictNodeInstances[node_id]
 	var ownership: String = dictNodeOwnership[node_id]
-	var has_probe: bool = dictNodeProbes[node_id].size() > 0
+	var has_player_probe: bool = dictNodeProbes[node_id].size() > 0
+	var has_enemy_probe: bool = dictEnemyNodeProbes[node_id].size() > 0
 
-	# Use integers matching NodeState enum: NEUTRAL=0, DORMANT=1, ACTIVE=2
+	# States: 0=NEUTRAL, 1=PLAYER_DORMANT, 2=PLAYER_ACTIVE, 3=ENEMY_DORMANT, 4=ENEMY_ACTIVE
 	if ownership == "neutral":
 		node_instance.set_state(0)
-	elif has_probe:
-		node_instance.set_state(2)
-	else:
-		node_instance.set_state(1)
+	elif ownership == "player":
+		if has_player_probe:
+			node_instance.set_state(2)  # PLAYER_ACTIVE
+		else:
+			node_instance.set_state(1)  # PLAYER_DORMANT
+	elif ownership == "enemy":
+		if has_enemy_probe:
+			node_instance.set_state(4)  # ENEMY_ACTIVE
+		else:
+			node_instance.set_state(3)  # ENEMY_DORMANT
 
 
 func _update_all_node_states() -> void:
@@ -251,7 +328,8 @@ func _on_resource_tick() -> void:
 func _calculate_income_rate() -> int:
 	var rate := 0
 	for node_id in dictNodeProbes:
-		if dictNodeProbes[node_id].size() > 0:
+		# Only count player-owned nodes with player probes
+		if dictNodeProbes[node_id].size() > 0 and dictNodeOwnership[node_id] == "player":
 			rate += 1
 	return rate
 

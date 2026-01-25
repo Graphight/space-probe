@@ -2,10 +2,12 @@ extends Area2D
 
 signal clicked(node_id: int)
 
-# NodeState: 0=NEUTRAL, 1=DORMANT, 2=ACTIVE
+# NodeState: 0=NEUTRAL, 1=PLAYER_DORMANT, 2=PLAYER_ACTIVE, 3=ENEMY_DORMANT, 4=ENEMY_ACTIVE
 const STATE_NEUTRAL := 0
-const STATE_DORMANT := 1
-const STATE_ACTIVE := 2
+const STATE_PLAYER_DORMANT := 1
+const STATE_PLAYER_ACTIVE := 2
+const STATE_ENEMY_DORMANT := 3
+const STATE_ENEMY_ACTIVE := 4
 
 var intNodeId: int = -1
 var intStateCurrent: int = STATE_NEUTRAL
@@ -30,10 +32,15 @@ func set_state(new_state: int) -> void:
 	match new_state:
 		STATE_NEUTRAL:
 			sprite.modulate = Color(0.6, 0.6, 0.6)
-		STATE_DORMANT:
+		STATE_PLAYER_DORMANT:
 			sprite.modulate = Color(0.2, 0.4, 0.5)
-		STATE_ACTIVE:
+		STATE_PLAYER_ACTIVE:
 			sprite.modulate = Color(0.3, 0.9, 1.0)
+			_start_pulse()
+		STATE_ENEMY_DORMANT:
+			sprite.modulate = Color(0.5, 0.2, 0.2)
+		STATE_ENEMY_ACTIVE:
+			sprite.modulate = Color(1.0, 0.4, 0.3)
 			_start_pulse()
 
 
