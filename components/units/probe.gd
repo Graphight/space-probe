@@ -4,11 +4,18 @@ enum State { IDLE, MOVING }
 
 signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
+signal died(probe: Area2D)
 
 var current_node_id: int = -1
 var state: State = State.IDLE
 var is_selected: bool = false
 var selection_indicator: Node2D = null
+
+# Combat stats
+var strength: int = 1
+var defence: int = 1
+var hp: int = 5
+var max_hp: int = 5
 
 
 func _ready() -> void:
@@ -58,3 +65,18 @@ func _on_arrival(node_id: int, _old_node_id: int) -> void:
 	current_node_id = node_id
 	state = State.IDLE
 	arrived.emit(self, node_id)
+
+
+func take_damage(amount: int) -> void:
+	hp -= amount
+	if hp <= 0:
+		die()
+
+
+func die() -> void:
+	died.emit(self)
+	queue_free()
+
+
+func is_alive() -> bool:
+	return hp > 0

@@ -37,6 +37,11 @@ var enemy_probes: Array[Area2D] = []
 var enemy_node_probes := {}  # node_id -> Array of enemy probes at that node
 
 
+# === COMBAT STATE ===
+
+var active_combats := {}  # node_id -> true (nodes with active combat)
+
+
 # === SHARED STATE ===
 
 var node_ownership := {}
@@ -52,6 +57,7 @@ var node_instances := {}
 @onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
 @onready var resource_timer := $ResourceTimer
 @onready var enemy_ai_timer := $EnemyAITimer
+@onready var combat_timer := $CombatTimer
 
 
 # === LIFECYCLE ===
@@ -67,6 +73,7 @@ func _ready() -> void:
 	resource_timer.timeout.connect(_on_resource_tick)
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
+	combat_timer.timeout.connect(_on_combat_tick)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -144,6 +151,7 @@ func _create_probe_at_node(id: int) -> Area2D:
 	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
 	probe.clicked.connect(_on_probe_clicked)
+	probe.died.connect(_on_player_probe_died)
 	add_child(probe)
 
 	probes.append(probe)
@@ -157,6 +165,7 @@ func _create_enemy_probe_at_node(id: int) -> Area2D:
 	probe.position = galaxy_nodes[id]["position"]
 	probe.current_node_id = id
 	probe.arrived.connect(_on_enemy_probe_arrived)
+	probe.died.connect(_on_enemy_probe_died)
 	probe.modulate = Color(1.0, 0.5, 0.5)
 	add_child(probe)
 
@@ -206,8 +215,17 @@ func _on_node_clicked(id: int) -> void:
 	var connections: Array = galaxy_nodes[current_id]["connections"]
 
 	if id in connections:
-		if node_ownership[id] == "enemy" and enemy_node_probes[id].size() > 0:
-			return
+		# Handle retreat - take parting damage if leaving combat
+		if current_id in active_combats:
+			var enemy_probes_here: Array = enemy_node_probes[current_id]
+			if enemy_probes_here.size() > 0:
+				var enemy_s := _pool_stat(enemy_probes_here, "strength")
+				var player_d: int = selected_probe.defence
+				var parting_damage := maxi(enemy_s - player_d, 1)
+				selected_probe.take_damage(parting_damage)
+
+				if not selected_probe.is_alive():
+					return
 
 		node_probes[current_id].erase(selected_probe)
 		_update_node_state(current_id)
@@ -219,7 +237,9 @@ func _on_node_clicked(id: int) -> void:
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	node_probes[id].append(probe)
 
-	if node_ownership[id] != "player":
+	if enemy_node_probes[id].size() > 0:
+		_start_combat(id)
+	elif node_ownership[id] != "player":
 		node_ownership[id] = "player"
 
 	_update_node_state(id)
@@ -228,7 +248,9 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 func _on_enemy_probe_arrived(probe: Area2D, id: int) -> void:
 	enemy_node_probes[id].append(probe)
 
-	if node_ownership[id] != "enemy":
+	if node_probes[id].size() > 0:
+		_start_combat(id)
+	elif node_ownership[id] != "enemy":
 		node_ownership[id] = "enemy"
 
 	_update_node_state(id)
@@ -241,6 +263,11 @@ func _update_node_state(id: int) -> void:
 	var ownership: String = node_ownership[id]
 	var has_player_probe: bool = node_probes[id].size() > 0
 	var has_enemy_probe: bool = enemy_node_probes[id].size() > 0
+
+	# Check for active combat first
+	if id in active_combats:
+		node_instance.set_state(node_instance.NodeState.CONTESTED)
+		return
 
 	if ownership == "neutral":
 		node_instance.set_state(node_instance.NodeState.NEUTRAL)
@@ -292,6 +319,80 @@ func _on_build_probe_pressed() -> void:
 	_update_ui()
 
 
+# === COMBAT ===
+
+func _start_combat(node_id: int) -> void:
+	if node_id in active_combats:
+		return
+	active_combats[node_id] = true
+	_update_node_state(node_id)
+
+
+func _on_combat_tick() -> void:
+	var ended_combats := []
+
+	for node_id in active_combats:
+		var player_probes_here: Array = node_probes[node_id]
+		var enemy_probes_here: Array = enemy_node_probes[node_id]
+
+		if player_probes_here.is_empty() or enemy_probes_here.is_empty():
+			ended_combats.append(node_id)
+			continue
+
+		var player_s := _pool_stat(player_probes_here, "strength")
+		var player_d := _pool_stat(player_probes_here, "defence")
+		var enemy_s := _pool_stat(enemy_probes_here, "strength")
+		var enemy_d := _pool_stat(enemy_probes_here, "defence")
+
+		var damage_to_player := maxi(enemy_s - player_d, 1)
+		var damage_to_enemy := maxi(player_s - enemy_d, 1)
+
+		player_probes_here[0].take_damage(damage_to_player)
+		enemy_probes_here[0].take_damage(damage_to_enemy)
+
+	for node_id in ended_combats:
+		_end_combat(node_id)
+
+
+func _pool_stat(probe_list: Array, stat: String) -> int:
+	var total := 0
+	for probe in probe_list:
+		total += probe.get(stat)
+	return total
+
+
+func _end_combat(node_id: int) -> void:
+	active_combats.erase(node_id)
+
+	if node_probes[node_id].size() > 0:
+		node_ownership[node_id] = "player"
+	elif enemy_node_probes[node_id].size() > 0:
+		node_ownership[node_id] = "enemy"
+
+	_update_node_state(node_id)
+
+
+func _on_player_probe_died(probe: Area2D) -> void:
+	var node_id: int = probe.current_node_id
+
+	probes.erase(probe)
+	node_probes[node_id].erase(probe)
+
+	if selected_probe == probe:
+		selected_probe = null
+
+	_update_node_state(node_id)
+
+
+func _on_enemy_probe_died(probe: Area2D) -> void:
+	var node_id: int = probe.current_node_id
+
+	enemy_probes.erase(probe)
+	enemy_node_probes[node_id].erase(probe)
+
+	_update_node_state(node_id)
+
+
 # === ENEMY AI ===
 
 func _on_enemy_ai_tick() -> void:
@@ -305,12 +406,11 @@ func _on_enemy_ai_tick() -> void:
 		var target_id := -1
 		for connected_id in connections:
 			var ownership: String = node_ownership[connected_id]
-			var is_undefended: bool = node_probes[connected_id].size() == 0
 
 			if ownership == "neutral":
 				target_id = connected_id
 				break
-			elif ownership == "player" and is_undefended:
+			elif ownership == "player":
 				target_id = connected_id
 				break
 

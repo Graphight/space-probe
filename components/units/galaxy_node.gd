@@ -2,7 +2,7 @@ extends Area2D
 
 signal clicked(node_id: int)
 
-enum NodeState { NEUTRAL, PLAYER_DORMANT, PLAYER_ACTIVE, ENEMY_DORMANT, ENEMY_ACTIVE }
+enum NodeState { NEUTRAL, PLAYER_DORMANT, PLAYER_ACTIVE, ENEMY_DORMANT, ENEMY_ACTIVE, CONTESTED }
 
 var node_id: int = -1
 var current_state: NodeState = NodeState.NEUTRAL
@@ -36,6 +36,9 @@ func set_state(new_state: NodeState) -> void:
 			sprite.modulate = Color(0.5, 0.2, 0.2)
 		NodeState.ENEMY_ACTIVE:
 			sprite.modulate = Color(1.0, 0.4, 0.3)
+			_start_pulse()
+		NodeState.CONTESTED:
+			sprite.modulate = Color(1.0, 0.8, 0.2)
 			_start_pulse()
 
 
