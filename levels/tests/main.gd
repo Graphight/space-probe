@@ -233,8 +233,8 @@ func _on_node_clicked(node_id: int) -> void:
 	var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
 
 	if node_id in connections:
-		# Block movement to enemy-owned nodes
-		if dictNodeOwnership[node_id] == "enemy":
+		# Block movement to enemy-occupied nodes (has probe), but allow taking dormant enemy nodes
+		if dictNodeOwnership[node_id] == "enemy" and dictEnemyNodeProbes[node_id].size() > 0:
 			return
 
 		# Remove probe from current node tracking
@@ -249,8 +249,8 @@ func _on_probe_arrived(probe: Area2D, node_id: int) -> void:
 	# Add probe to new node
 	dictNodeProbes[node_id].append(probe)
 
-	# Claim if neutral
-	if dictNodeOwnership[node_id] == "neutral":
+	# Claim if neutral or dormant enemy (no enemy probes present)
+	if dictNodeOwnership[node_id] != "player":
 		dictNodeOwnership[node_id] = "player"
 
 	_update_node_state(node_id)
@@ -260,8 +260,8 @@ func _on_enemy_probe_arrived(probe: Area2D, node_id: int) -> void:
 	# Add probe to new node
 	dictEnemyNodeProbes[node_id].append(probe)
 
-	# Claim if neutral
-	if dictNodeOwnership[node_id] == "neutral":
+	# Claim if neutral or dormant player (no player probes present)
+	if dictNodeOwnership[node_id] != "enemy":
 		dictNodeOwnership[node_id] = "enemy"
 
 	_update_node_state(node_id)
@@ -276,10 +276,17 @@ func _on_enemy_ai_tick() -> void:
 		var current_node_id: int = probe.intCurrentNodeId
 		var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
 
-		# Find a neutral adjacent node to expand to
+		# Find a valid adjacent node: neutral or dormant player (undefended)
 		var target_node_id := -1
 		for connected_id in connections:
-			if dictNodeOwnership[connected_id] == "neutral":
+			var ownership: String = dictNodeOwnership[connected_id]
+			var is_undefended: bool = dictNodeProbes[connected_id].size() == 0
+
+			if ownership == "neutral":
+				target_node_id = connected_id
+				break
+			elif ownership == "player" and is_undefended:
+				# Prioritize attacking dormant player nodes
 				target_node_id = connected_id
 				break
 
