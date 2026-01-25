@@ -162,3 +162,33 @@ Current 1v1 is brutal mutual destruction - both deal 1 damage/tick, so 5 ticks =
 - Signal-based death handling (probe emits `died`, main.gd cleans up tracking)
 - Storing original values before tween animations to prevent compounding
 - Separating input concerns (left/right click) simplifies logic significantly
+
+---
+
+## 2026-01-25: Enemy Economy + AI Improvements
+
+### Implemented
+
+**Enemy economy:**
+- Enemy now accumulates metal (same rules as player)
+- Enemy builds probes when it has 10 metal
+- Spawns at nodes with existing enemy probes
+
+**AI oscillation fix:**
+- Probes track their last visited node
+- AI skips last node when choosing targets (unless no other option)
+- Prevents pointless back-and-forth movement
+
+**HP-based frontline:**
+- Probes sorted by HP before combat (highest HP takes damage first)
+- Damaged probes rotate to back, fresh probes step forward
+- Frontline HP displayed on node indicators
+
+### Observations
+- Enemy is now an actual threat that snowballs if ignored
+- Game feels like a race for territory and economy
+- Still missing win/lose condition - no end state yet
+- AI is still greedy (no retreat, no coordination) but functional
+
+### Current State
+Past walking skeleton, at "playable vertical slice" stage. All core systems working together. One session away from complete prototype (just needs win/lose).

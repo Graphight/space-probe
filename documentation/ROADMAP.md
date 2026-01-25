@@ -27,14 +27,15 @@
 
 ---
 
-## Phase 2: Enemy AI [PARTIAL]
+## Phase 2: Enemy AI [COMPLETE]
 
 - [x] Enemy faction spawning
 - [x] AI decision logic (greedy expansion)
 - [x] Visual distinction (red probes, orange nodes)
 - [x] Dormant node capture (territory is contestable)
-- [ ] Enemy probe building
-- [ ] Smarter AI (backtracking, strategic targeting)
+- [x] Enemy probe building (economy + spending)
+- [x] Oscillation fix (tracks last node, avoids backtracking)
+- [ ] Smarter AI (retreat, coordination) - deferred to later phase
 
 ---
 
@@ -78,21 +79,23 @@
 
 ---
 
-## Current State: Playable Alpha
+## Current State: Playable Vertical Slice
 
-A playable game exists with:
+A competitive game exists with:
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
-- Enemy AI competition (aggressive expansion)
-- Tick-based combat with pooled stats
+- Enemy AI with economy and probe building
+- Tick-based combat with pooled stats and HP-based frontline
 - Retreat mechanics with consequences
-- Stack management via right-click movement
+- Stack management with visual indicators (count + frontline HP)
 
 **Known limitations:**
-- Enemy has only 1 probe (no building)
-- AI can oscillate between nodes (no memory)
-- No HP visualization on probes
-- No win/lose state
+- No win/lose condition (infinite sandbox)
+- AI is greedy (no retreat, no coordination)
+- All probes identical (no variety)
+- All nodes identical (no strategic value differences)
+
+**Next milestone:** Win/lose condition to complete the prototype
 
 ---
 
@@ -102,6 +105,4 @@ Items to address when convenient, not blocking progress.
 
 - [ ] **Node state determination:** `_update_node_state()` in main.gd computes state internally and accesses enum awkwardly via `node_instance.NodeState.X`. Refactor so either: (A) galaxy_node.gd exposes `update_visual(ownership, has_probe)` and handles state logic internally, or (B) properly import/reference the NodeState enum and pass state as parameter.
 
-- [ ] **Enemy AI oscillation:** AI has no memory of previous position, can ping-pong between equally attractive targets. Fix by tracking last node or adding cooldown on recently-visited nodes.
-
-- [ ] **main.gd growing large:** Combat system added significant code. Consider extracting CombatManager or similar when it becomes unwieldy.
+- [ ] **main.gd growing large (~500 lines):** Combat, economy, and AI all in one file. Consider extracting CombatManager, EconomyManager, or EnemyAI when it becomes unwieldy.
