@@ -25,6 +25,14 @@ var arrProbes: Array[Area2D] = []
 var nodeSelectedProbe: Area2D = null
 var intPlayerMetal := 0
 
+# Camera controls
+const FLOAT_ZOOM_MIN := 0.5
+const FLOAT_ZOOM_MAX := 3.0
+const FLOAT_ZOOM_STEP := 0.1
+var boolIsPanning := false
+var vec2PanStart := Vector2.ZERO
+
+@onready var nodeCamera := $Camera2D
 @onready var nodeConnections := $GalaxyMap/Connections
 @onready var nodeNodes := $GalaxyMap/Nodes
 @onready var labelMetal := $UI/VBoxContainer/MetalLabel
@@ -47,6 +55,40 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_deselect_probe()
+
+	# Camera zoom with scroll wheel
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_camera_zoom(FLOAT_ZOOM_STEP)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_camera_zoom(-FLOAT_ZOOM_STEP)
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			if event.pressed:
+				boolIsPanning = true
+				vec2PanStart = event.position
+			else:
+				boolIsPanning = false
+
+	# Camera pan with middle mouse drag
+	if event is InputEventMouseMotion and boolIsPanning:
+		var delta: Vector2 = event.position - vec2PanStart
+		nodeCamera.position -= delta / nodeCamera.zoom.x
+		vec2PanStart = event.position
+		_clamp_camera_position()
+
+
+func _camera_zoom(delta: float) -> void:
+	var new_zoom: float = clamp(nodeCamera.zoom.x + delta, FLOAT_ZOOM_MIN, FLOAT_ZOOM_MAX)
+	nodeCamera.zoom = Vector2(new_zoom, new_zoom)
+	_clamp_camera_position()
+
+
+func _clamp_camera_position() -> void:
+	# Bounds based on galaxy extent with padding
+	var min_pos := Vector2(50, 0)
+	var max_pos := Vector2(1000, 575)
+	nodeCamera.position.x = clamp(nodeCamera.position.x, min_pos.x, max_pos.x)
+	nodeCamera.position.y = clamp(nodeCamera.position.y, min_pos.y, max_pos.y)
 
 
 func _initialize_ownership() -> void:
