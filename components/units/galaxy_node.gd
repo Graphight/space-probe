@@ -3,21 +3,26 @@ extends Area2D
 signal left_clicked(node_id: int)
 signal right_clicked(node_id: int)
 
-enum NodeState { NEUTRAL, PLAYER_DORMANT, PLAYER_ACTIVE, ENEMY_DORMANT, ENEMY_ACTIVE, CONTESTED }
-
-var node_id: int = -1
-var current_state: NodeState = NodeState.NEUTRAL
-var pulse_tween: Tween = null
-var player_count_label: Label = null
-var enemy_count_label: Label = null
-var player_hp_bar: ColorRect = null
-var player_hp_bar_bg: ColorRect = null
-var enemy_hp_bar: ColorRect = null
-var enemy_hp_bar_bg: ColorRect = null
-var base_sprite_scale: Vector2
+enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 const HP_BAR_WIDTH := 20.0
 const HP_BAR_HEIGHT := 3.0
+const NEUTRAL_COLOUR := Color(0.6, 0.6, 0.6)
+const CONTESTED_COLOUR := Color(1.0, 0.8, 0.2)
+const DORMANT_MULTIPLIER := 0.4
+
+var node_id: int = -1
+var current_state: NodeState = NodeState.NEUTRAL
+var owning_faction: Faction = null
+var pulse_tween: Tween = null
+var base_sprite_scale: Vector2
+
+var left_count_label: Label = null
+var right_count_label: Label = null
+var left_hp_bar: ColorRect = null
+var left_hp_bar_bg: ColorRect = null
+var right_hp_bar: ColorRect = null
+var right_hp_bar_bg: ColorRect = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -25,91 +30,45 @@ const HP_BAR_HEIGHT := 3.0
 func _ready() -> void:
 	input_event.connect(_on_input_event)
 	base_sprite_scale = sprite.scale
-	_create_count_labels()
+	_create_ui_elements()
 
 
-func _create_count_labels() -> void:
-	player_count_label = Label.new()
-	player_count_label.position = Vector2(12, 8)
-	player_count_label.add_theme_color_override("font_color", Color(0.3, 0.9, 1.0))
-	player_count_label.add_theme_font_size_override("font_size", 14)
-	player_count_label.visible = false
-	add_child(player_count_label)
+func _create_ui_elements() -> void:
+	right_count_label = _create_count_label(Vector2(12, 8))
+	left_count_label = _create_count_label(Vector2(-20, 8))
 
-	enemy_count_label = Label.new()
-	enemy_count_label.position = Vector2(-20, 8)
-	enemy_count_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.3))
-	enemy_count_label.add_theme_font_size_override("font_size", 14)
-	enemy_count_label.visible = false
-	add_child(enemy_count_label)
-
-	_create_hp_bars()
+	right_hp_bar_bg = _create_hp_bar_bg(Vector2(12, 22))
+	right_hp_bar = _create_hp_bar(Vector2(12, 22))
+	left_hp_bar_bg = _create_hp_bar_bg(Vector2(-HP_BAR_WIDTH - 12, 22))
+	left_hp_bar = _create_hp_bar(Vector2(-HP_BAR_WIDTH - 12, 22))
 
 
-func set_unit_counts(player_count: int, enemy_count: int) -> void:
-	if player_count > 1:
-		player_count_label.text = str(player_count)
-		player_count_label.visible = true
-	else:
-		player_count_label.visible = false
-
-	if enemy_count > 1:
-		enemy_count_label.text = str(enemy_count)
-		enemy_count_label.visible = true
-	else:
-		enemy_count_label.visible = false
+func _create_count_label(pos: Vector2) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.add_theme_font_size_override("font_size", 14)
+	label.visible = false
+	add_child(label)
+	return label
 
 
-func _create_hp_bars() -> void:
-	# Player HP bar (right side, below count)
-	player_hp_bar_bg = ColorRect.new()
-	player_hp_bar_bg.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
-	player_hp_bar_bg.position = Vector2(12, 22)
-	player_hp_bar_bg.color = Color(0.2, 0.2, 0.2, 0.8)
-	player_hp_bar_bg.visible = false
-	add_child(player_hp_bar_bg)
-
-	player_hp_bar = ColorRect.new()
-	player_hp_bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
-	player_hp_bar.position = Vector2(12, 22)
-	player_hp_bar.color = Color(0.3, 0.9, 1.0)
-	player_hp_bar.visible = false
-	add_child(player_hp_bar)
-
-	# Enemy HP bar (left side, below count)
-	enemy_hp_bar_bg = ColorRect.new()
-	enemy_hp_bar_bg.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
-	enemy_hp_bar_bg.position = Vector2(-HP_BAR_WIDTH - 12, 22)
-	enemy_hp_bar_bg.color = Color(0.2, 0.2, 0.2, 0.8)
-	enemy_hp_bar_bg.visible = false
-	add_child(enemy_hp_bar_bg)
-
-	enemy_hp_bar = ColorRect.new()
-	enemy_hp_bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
-	enemy_hp_bar.position = Vector2(-HP_BAR_WIDTH - 12, 22)
-	enemy_hp_bar.color = Color(1.0, 0.4, 0.3)
-	enemy_hp_bar.visible = false
-	add_child(enemy_hp_bar)
+func _create_hp_bar_bg(pos: Vector2) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	bar.position = pos
+	bar.color = Color(0.2, 0.2, 0.2, 0.8)
+	bar.visible = false
+	add_child(bar)
+	return bar
 
 
-func set_frontline_hp(player_hp: int, player_max_hp: int, enemy_hp: int, enemy_max_hp: int) -> void:
-	if player_max_hp > 0:
-		var ratio := float(player_hp) / float(player_max_hp)
-		player_hp_bar.size.x = HP_BAR_WIDTH * ratio
-		player_hp_bar.visible = true
-		player_hp_bar_bg.visible = true
-	else:
-		player_hp_bar.visible = false
-		player_hp_bar_bg.visible = false
-
-	if enemy_max_hp > 0:
-		var ratio := float(enemy_hp) / float(enemy_max_hp)
-		enemy_hp_bar.size.x = HP_BAR_WIDTH * ratio
-		enemy_hp_bar.visible = true
-		enemy_hp_bar_bg.visible = true
-	else:
-		enemy_hp_bar.visible = false
-		enemy_hp_bar_bg.visible = false
+func _create_hp_bar(pos: Vector2) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	bar.position = pos
+	bar.visible = false
+	add_child(bar)
+	return bar
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
@@ -120,31 +79,84 @@ func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> voi
 			right_clicked.emit(node_id)
 
 
-func set_state(new_state: NodeState) -> void:
-	current_state = new_state
+func update_display(
+	new_owner: Faction,
+	is_contested: bool,
+	left_faction: Faction,
+	left_count: int,
+	left_hp: int,
+	left_max_hp: int,
+	right_faction: Faction,
+	right_count: int,
+	right_hp: int,
+	right_max_hp: int
+) -> void:
+	owning_faction = new_owner
+	_update_state(is_contested, left_count > 0 or right_count > 0)
+	_update_counts(left_faction, left_count, right_faction, right_count)
+	_update_hp_bars(left_faction, left_hp, left_max_hp, right_faction, right_hp, right_max_hp)
+
+
+func _update_state(is_contested: bool, has_probes: bool) -> void:
 	_stop_pulse()
 
-	match new_state:
-		NodeState.NEUTRAL:
-			sprite.modulate = Color(0.6, 0.6, 0.6)
-		NodeState.PLAYER_DORMANT:
-			sprite.modulate = Color(0.2, 0.4, 0.5)
-		NodeState.PLAYER_ACTIVE:
-			sprite.modulate = Color(0.3, 0.9, 1.0)
-			_start_pulse()
-		NodeState.ENEMY_DORMANT:
-			sprite.modulate = Color(0.5, 0.2, 0.2)
-		NodeState.ENEMY_ACTIVE:
-			sprite.modulate = Color(1.0, 0.4, 0.3)
-			_start_pulse()
-		NodeState.CONTESTED:
-			sprite.modulate = Color(1.0, 0.8, 0.2)
-			_start_pulse()
+	if is_contested:
+		current_state = NodeState.CONTESTED
+		sprite.modulate = CONTESTED_COLOUR
+		_start_pulse()
+	elif owning_faction == null:
+		current_state = NodeState.NEUTRAL
+		sprite.modulate = NEUTRAL_COLOUR
+	elif has_probes:
+		current_state = NodeState.ACTIVE
+		sprite.modulate = owning_faction.colour
+		_start_pulse()
+	else:
+		current_state = NodeState.DORMANT
+		sprite.modulate = owning_faction.colour * DORMANT_MULTIPLIER
+		sprite.modulate.a = 1.0
+
+
+func _update_counts(left_faction: Faction, left_count: int, right_faction: Faction, right_count: int) -> void:
+	if left_count > 1:
+		left_count_label.text = str(left_count)
+		left_count_label.add_theme_color_override("font_color", left_faction.colour)
+		left_count_label.visible = true
+	else:
+		left_count_label.visible = false
+
+	if right_count > 1:
+		right_count_label.text = str(right_count)
+		right_count_label.add_theme_color_override("font_color", right_faction.colour)
+		right_count_label.visible = true
+	else:
+		right_count_label.visible = false
+
+
+func _update_hp_bars(left_faction: Faction, left_hp: int, left_max_hp: int, right_faction: Faction, right_hp: int, right_max_hp: int) -> void:
+	if left_max_hp > 0:
+		var ratio := float(left_hp) / float(left_max_hp)
+		left_hp_bar.size.x = HP_BAR_WIDTH * ratio
+		left_hp_bar.color = left_faction.colour
+		left_hp_bar.visible = true
+		left_hp_bar_bg.visible = true
+	else:
+		left_hp_bar.visible = false
+		left_hp_bar_bg.visible = false
+
+	if right_max_hp > 0:
+		var ratio := float(right_hp) / float(right_max_hp)
+		right_hp_bar.size.x = HP_BAR_WIDTH * ratio
+		right_hp_bar.color = right_faction.colour
+		right_hp_bar.visible = true
+		right_hp_bar_bg.visible = true
+	else:
+		right_hp_bar.visible = false
+		right_hp_bar_bg.visible = false
 
 
 func _start_pulse() -> void:
 	var pulse_scale: Vector2 = base_sprite_scale * 1.1
-
 	pulse_tween = create_tween()
 	pulse_tween.set_loops()
 	pulse_tween.tween_property(sprite, "scale", pulse_scale, 0.4).set_ease(Tween.EASE_IN_OUT)

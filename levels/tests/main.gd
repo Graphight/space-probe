@@ -113,9 +113,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _initialize_ownership() -> void:
 	for id: int in galaxy_nodes:
-		node_ownership[id] = "neutral"
-	node_ownership[0] = "player"
-	node_ownership[9] = "enemy"
+		node_ownership[id] = null
+	node_ownership[0] = player
+	node_ownership[9] = enemy
 
 
 func _spawn_galaxy_nodes() -> void:
@@ -272,8 +272,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	var enemies_present: bool = get_probes_at_node(id, enemy).size() > 0
 	if players_present and enemies_present:
 		_start_combat(id)
-	elif node_ownership[id] != probe.faction.id:
-		node_ownership[id] = probe.faction.id
+	elif node_ownership[id] != probe.faction:
+		node_ownership[id] = probe.faction
 
 	_update_node_state(id)
 
@@ -286,22 +286,18 @@ func sort_by_hp(a: Area2D, b: Area2D) -> bool:
 
 func _update_node_state(id: int) -> void:
 	var node_instance: Area2D = node_instances[id]
-	var ownership: String = node_ownership[id]
+	var owner_faction: Faction = node_ownership[id]
 	var player_probes_here: Array = get_probes_at_node(id, player)
 	var enemy_probes_here: Array = get_probes_at_node(id, enemy)
 	var player_count: int = player_probes_here.size()
 	var enemy_count: int = enemy_probes_here.size()
 
-	node_instance.set_unit_counts(player_count, enemy_count)
-
-	# Update frontline HP bars
 	var player_hp := 0
 	var player_max_hp := 0
 	var enemy_hp := 0
 	var enemy_max_hp := 0
 
 	if player_count > 0:
-		# Sort to get actual frontline (highest HP)
 		player_probes_here.sort_custom(sort_by_hp)
 		player_hp = player_probes_here[0].hp
 		player_max_hp = player_probes_here[0].max_hp
@@ -311,25 +307,19 @@ func _update_node_state(id: int) -> void:
 		enemy_hp = enemy_probes_here[0].hp
 		enemy_max_hp = enemy_probes_here[0].max_hp
 
-	node_instance.set_frontline_hp(player_hp, player_max_hp, enemy_hp, enemy_max_hp)
-
-	# Check for active combat first
-	if id in active_combats:
-		node_instance.set_state(node_instance.NodeState.CONTESTED)
-		return
-
-	if ownership == "neutral":
-		node_instance.set_state(node_instance.NodeState.NEUTRAL)
-	elif ownership == "player":
-		if player_count > 0:
-			node_instance.set_state(node_instance.NodeState.PLAYER_ACTIVE)
-		else:
-			node_instance.set_state(node_instance.NodeState.PLAYER_DORMANT)
-	elif ownership == "enemy":
-		if enemy_count > 0:
-			node_instance.set_state(node_instance.NodeState.ENEMY_ACTIVE)
-		else:
-			node_instance.set_state(node_instance.NodeState.ENEMY_DORMANT)
+	var is_contested := id in active_combats
+	node_instance.update_display(
+		owner_faction,
+		is_contested,
+		enemy,
+		enemy_count,
+		enemy_hp,
+		enemy_max_hp,
+		player,
+		player_count,
+		player_hp,
+		player_max_hp
+	)
 
 
 func _update_all_node_states() -> void:
@@ -423,9 +413,9 @@ func _end_combat(node_id: int) -> void:
 	active_combats.erase(node_id)
 
 	if get_probes_at_node(node_id, player).size() > 0:
-		node_ownership[node_id] = "player"
+		node_ownership[node_id] = player
 	elif get_probes_at_node(node_id, enemy).size() > 0:
-		node_ownership[node_id] = "enemy"
+		node_ownership[node_id] = enemy
 
 	_update_node_state(node_id)
 
@@ -483,24 +473,20 @@ func _enemy_move_probes() -> void:
 
 		var target_id := -1
 		for connected_id: int in connections:
-			# Skip where we just came from (prevents oscillation)
 			if connected_id == last_visited:
 				continue
 
-			var ownership: String = node_ownership[connected_id]
+			var owner_faction: Faction = node_ownership[connected_id]
 
-			if ownership == "neutral":
-				target_id = connected_id
-				break
-			elif ownership == "player":
+			if owner_faction == null or owner_faction == player:
 				target_id = connected_id
 				break
 
 		# If no valid target found (only option is where we came from), allow it
 		if target_id < 0 and connections.size() > 0:
 			for connected_id: int in connections:
-				var ownership: String = node_ownership[connected_id]
-				if ownership != "enemy":
+				var owner_faction: Faction = node_ownership[connected_id]
+				if owner_faction != enemy:
 					target_id = connected_id
 					break
 
@@ -516,7 +502,7 @@ func _enemy_move_probes() -> void:
 
 func _update_hold_timers(delta: float) -> void:
 	# Check if player is holding enemy home
-	if node_ownership[enemy.home_node_id] == "player" and get_probes_at_node(enemy.home_node_id, player).size() > 0:
+	if node_ownership[enemy.home_node_id] == player and get_probes_at_node(enemy.home_node_id, player).size() > 0:
 		enemy_home_held_time += delta
 		if enemy_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(true)
@@ -525,7 +511,7 @@ func _update_hold_timers(delta: float) -> void:
 		enemy_home_held_time = 0.0
 
 	# Check if enemy is holding player home
-	if node_ownership[player.home_node_id] == "enemy" and get_probes_at_node(player.home_node_id, enemy).size() > 0:
+	if node_ownership[player.home_node_id] == enemy and get_probes_at_node(player.home_node_id, enemy).size() > 0:
 		player_home_held_time += delta
 		if player_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(false)
