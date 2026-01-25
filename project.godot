@@ -15,6 +15,15 @@ run/main_scene="res://levels/tests/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="uid://bxu863keacrpr"
 
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+
+[editor]
+
+version_control/plugin_name="GitPlugin"
+version_control/autoload_on_startup=true
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
