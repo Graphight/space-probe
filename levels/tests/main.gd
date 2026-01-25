@@ -2,6 +2,7 @@ extends Node2D
 
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
+const INT_PROBE_COST := 10
 
 # Hardcoded 10-node galaxy for walking skeleton
 var dictGalaxyNodes := {
@@ -19,12 +20,16 @@ var dictGalaxyNodes := {
 
 var dictNodeOwnership := {}
 var dictNodeInstances := {}
+var dictNodeProbes := {}  # node_id -> Array of probes at that node
+var arrProbes: Array[Area2D] = []
+var nodeSelectedProbe: Area2D = null
 var intPlayerMetal := 0
 
 @onready var nodeConnections := $GalaxyMap/Connections
 @onready var nodeNodes := $GalaxyMap/Nodes
-@onready var nodeProbe: Area2D = null
-@onready var labelMetal := $UI/MetalLabel
+@onready var labelMetal := $UI/VBoxContainer/MetalLabel
+@onready var labelIncome := $UI/VBoxContainer/IncomeLabel
+@onready var buttonBuildProbe := $UI/VBoxContainer/BuildProbeButton
 @onready var timerResource := $ResourceTimer
 
 
@@ -32,14 +37,22 @@ func _ready() -> void:
 	_initialize_ownership()
 	_spawn_galaxy_nodes()
 	_draw_connections()
-	_spawn_probe()
+	_spawn_initial_probe()
+	_update_all_node_states()
 	_update_ui()
 	timerResource.timeout.connect(_on_resource_tick)
+	buttonBuildProbe.pressed.connect(_on_build_probe_pressed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		_deselect_probe()
 
 
 func _initialize_ownership() -> void:
 	for node_id in dictGalaxyNodes:
 		dictNodeOwnership[node_id] = "neutral"
+		dictNodeProbes[node_id] = []
 	dictNodeOwnership[0] = "player"
 
 
@@ -52,7 +65,6 @@ func _spawn_galaxy_nodes() -> void:
 		instance.clicked.connect(_on_node_clicked)
 		nodeNodes.add_child(instance)
 		dictNodeInstances[node_id] = instance
-		instance.set_ownership(dictNodeOwnership[node_id])
 
 
 func _draw_connections() -> void:
@@ -86,40 +98,141 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
 	nodeConnections.add_child(line)
 
 
-func _spawn_probe() -> void:
-	nodeProbe = SCENE_PROBE.instantiate()
-	nodeProbe.position = dictGalaxyNodes[0]["position"]
-	nodeProbe.intCurrentNodeId = 0
-	nodeProbe.arrived.connect(_on_probe_arrived)
-	add_child(nodeProbe)
+func _spawn_initial_probe() -> void:
+	var probe := _create_probe_at_node(0)
+	_select_probe(probe)
+
+
+func _create_probe_at_node(node_id: int) -> Area2D:
+	var probe: Area2D = SCENE_PROBE.instantiate()
+	probe.position = dictGalaxyNodes[node_id]["position"]
+	probe.intCurrentNodeId = node_id
+	probe.arrived.connect(_on_probe_arrived)
+	probe.clicked.connect(_on_probe_clicked)
+	add_child(probe)
+
+	arrProbes.append(probe)
+	dictNodeProbes[node_id].append(probe)
+
+	return probe
+
+
+func _select_probe(probe: Area2D) -> void:
+	if nodeSelectedProbe:
+		nodeSelectedProbe.set_selected(false)
+	nodeSelectedProbe = probe
+	if probe:
+		probe.set_selected(true)
+
+
+func _deselect_probe() -> void:
+	_select_probe(null)
+
+
+func _on_probe_clicked(probe: Area2D) -> void:
+	if nodeSelectedProbe == probe:
+		# Clicking selected probe cycles to next probe at same node if any
+		var node_id: int = probe.intCurrentNodeId
+		var probes_at_node: Array = dictNodeProbes[node_id]
+		if probes_at_node.size() > 1:
+			var idx := probes_at_node.find(probe)
+			var next_idx := (idx + 1) % probes_at_node.size()
+			_select_probe(probes_at_node[next_idx])
+	else:
+		_select_probe(probe)
 
 
 func _on_node_clicked(node_id: int) -> void:
-	if nodeProbe.state != nodeProbe.State.IDLE:
+	# Check if there's a probe at this node to select
+	var probes_at_node: Array = dictNodeProbes[node_id]
+	if probes_at_node.size() > 0:
+		# If we already have a probe selected at this node, the probe click handler deals with it
+		# Otherwise select the first probe at this node
+		if not nodeSelectedProbe or nodeSelectedProbe.intCurrentNodeId != node_id:
+			_select_probe(probes_at_node[0])
 		return
 
-	var current_node_id: int = nodeProbe.intCurrentNodeId
+	# Try to move selected probe to this node
+	if not nodeSelectedProbe:
+		return
+	if nodeSelectedProbe.state != nodeSelectedProbe.State.IDLE:
+		return
+
+	var current_node_id: int = nodeSelectedProbe.intCurrentNodeId
 	var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
 
 	if node_id in connections:
+		# Remove probe from current node tracking
+		dictNodeProbes[current_node_id].erase(nodeSelectedProbe)
+		_update_node_state(current_node_id)
+
 		var target_pos: Vector2 = dictGalaxyNodes[node_id]["position"]
-		nodeProbe.move_to_node(target_pos, node_id)
+		nodeSelectedProbe.move_to_node(target_pos, node_id)
 
 
-func _on_probe_arrived(node_id: int) -> void:
+func _on_probe_arrived(probe: Area2D, node_id: int) -> void:
+	# Add probe to new node
+	dictNodeProbes[node_id].append(probe)
+
+	# Claim if neutral
 	if dictNodeOwnership[node_id] == "neutral":
 		dictNodeOwnership[node_id] = "player"
-		dictNodeInstances[node_id].set_ownership("player")
+
+	_update_node_state(node_id)
+
+
+func _update_node_state(node_id: int) -> void:
+	var node_instance: Area2D = dictNodeInstances[node_id]
+	var ownership: String = dictNodeOwnership[node_id]
+	var has_probe: bool = dictNodeProbes[node_id].size() > 0
+
+	# Use integers matching NodeState enum: NEUTRAL=0, DORMANT=1, ACTIVE=2
+	if ownership == "neutral":
+		node_instance.set_state(0)
+	elif has_probe:
+		node_instance.set_state(2)
+	else:
+		node_instance.set_state(1)
+
+
+func _update_all_node_states() -> void:
+	for node_id in dictGalaxyNodes:
+		_update_node_state(node_id)
 
 
 func _on_resource_tick() -> void:
-	var metal_rate := 0
-	for node_id in dictNodeOwnership:
-		if dictNodeOwnership[node_id] == "player":
-			metal_rate += 1
+	var metal_rate := _calculate_income_rate()
 	intPlayerMetal += metal_rate
 	_update_ui()
 
 
+func _calculate_income_rate() -> int:
+	var rate := 0
+	for node_id in dictNodeProbes:
+		if dictNodeProbes[node_id].size() > 0:
+			rate += 1
+	return rate
+
+
+func _on_build_probe_pressed() -> void:
+	if intPlayerMetal < INT_PROBE_COST:
+		return
+
+	# Determine spawn location
+	var spawn_node_id := 0
+	if nodeSelectedProbe:
+		spawn_node_id = nodeSelectedProbe.intCurrentNodeId
+
+	intPlayerMetal -= INT_PROBE_COST
+	var new_probe := _create_probe_at_node(spawn_node_id)
+	_update_node_state(spawn_node_id)
+	_select_probe(new_probe)
+	_update_ui()
+
+
 func _update_ui() -> void:
+	var income_rate := _calculate_income_rate()
 	labelMetal.text = "Metal: %d" % intPlayerMetal
+	labelIncome.text = "Income: +%d/sec" % income_rate
+	buttonBuildProbe.text = "Build Probe (%d)" % INT_PROBE_COST
+	buttonBuildProbe.disabled = intPlayerMetal < INT_PROBE_COST
