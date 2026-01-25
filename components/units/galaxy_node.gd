@@ -10,7 +10,14 @@ var current_state: NodeState = NodeState.NEUTRAL
 var pulse_tween: Tween = null
 var player_count_label: Label = null
 var enemy_count_label: Label = null
+var player_hp_bar: ColorRect = null
+var player_hp_bar_bg: ColorRect = null
+var enemy_hp_bar: ColorRect = null
+var enemy_hp_bar_bg: ColorRect = null
 var base_sprite_scale: Vector2
+
+const HP_BAR_WIDTH := 20.0
+const HP_BAR_HEIGHT := 3.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -36,6 +43,8 @@ func _create_count_labels() -> void:
 	enemy_count_label.visible = false
 	add_child(enemy_count_label)
 
+	_create_hp_bars()
+
 
 func set_unit_counts(player_count: int, enemy_count: int) -> void:
 	if player_count > 1:
@@ -49,6 +58,58 @@ func set_unit_counts(player_count: int, enemy_count: int) -> void:
 		enemy_count_label.visible = true
 	else:
 		enemy_count_label.visible = false
+
+
+func _create_hp_bars() -> void:
+	# Player HP bar (right side, below count)
+	player_hp_bar_bg = ColorRect.new()
+	player_hp_bar_bg.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	player_hp_bar_bg.position = Vector2(12, 22)
+	player_hp_bar_bg.color = Color(0.2, 0.2, 0.2, 0.8)
+	player_hp_bar_bg.visible = false
+	add_child(player_hp_bar_bg)
+
+	player_hp_bar = ColorRect.new()
+	player_hp_bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	player_hp_bar.position = Vector2(12, 22)
+	player_hp_bar.color = Color(0.3, 0.9, 1.0)
+	player_hp_bar.visible = false
+	add_child(player_hp_bar)
+
+	# Enemy HP bar (left side, below count)
+	enemy_hp_bar_bg = ColorRect.new()
+	enemy_hp_bar_bg.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	enemy_hp_bar_bg.position = Vector2(-HP_BAR_WIDTH - 12, 22)
+	enemy_hp_bar_bg.color = Color(0.2, 0.2, 0.2, 0.8)
+	enemy_hp_bar_bg.visible = false
+	add_child(enemy_hp_bar_bg)
+
+	enemy_hp_bar = ColorRect.new()
+	enemy_hp_bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	enemy_hp_bar.position = Vector2(-HP_BAR_WIDTH - 12, 22)
+	enemy_hp_bar.color = Color(1.0, 0.4, 0.3)
+	enemy_hp_bar.visible = false
+	add_child(enemy_hp_bar)
+
+
+func set_frontline_hp(player_hp: int, player_max_hp: int, enemy_hp: int, enemy_max_hp: int) -> void:
+	if player_max_hp > 0:
+		var ratio := float(player_hp) / float(player_max_hp)
+		player_hp_bar.size.x = HP_BAR_WIDTH * ratio
+		player_hp_bar.visible = true
+		player_hp_bar_bg.visible = true
+	else:
+		player_hp_bar.visible = false
+		player_hp_bar_bg.visible = false
+
+	if enemy_max_hp > 0:
+		var ratio := float(enemy_hp) / float(enemy_max_hp)
+		enemy_hp_bar.size.x = HP_BAR_WIDTH * ratio
+		enemy_hp_bar.visible = true
+		enemy_hp_bar_bg.visible = true
+	else:
+		enemy_hp_bar.visible = false
+		enemy_hp_bar_bg.visible = false
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
