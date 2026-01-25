@@ -38,12 +38,16 @@
 
 ---
 
-## Phase 3: Combat
+## Phase 3: Combat [MOSTLY COMPLETE]
 
-- [ ] Numeric superiority resolution
-- [ ] Probe destruction on defeat
-- [ ] Node capture mechanics (contested nodes)
-- [ ] Combat feedback (visual/audio)
+- [x] Tick-based combat with pooled S/D/HP stats
+- [x] Probe destruction on defeat
+- [x] Node capture mechanics (contested state, winner claims)
+- [x] Retreat mechanics (parting damage)
+- [x] Stack size indicators
+- [x] Left/right click input separation
+- [ ] HP bars or visual damage feedback
+- [ ] Combat notifications/log
 
 ---
 
@@ -74,18 +78,20 @@
 
 ---
 
-## Current State: Proof of Concept
+## Current State: Playable Alpha
 
-A playable prototype exists with:
+A playable game exists with:
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
-- Simple enemy AI competition
-- Contestable dormant nodes
+- Enemy AI competition (aggressive expansion)
+- Tick-based combat with pooled stats
+- Retreat mechanics with consequences
+- Stack management via right-click movement
 
 **Known limitations:**
 - Enemy has only 1 probe (no building)
-- No direct combat
-- AI can get trapped
+- AI can oscillate between nodes (no memory)
+- No HP visualization on probes
 - No win/lose state
 
 ---
@@ -95,3 +101,7 @@ A playable prototype exists with:
 Items to address when convenient, not blocking progress.
 
 - [ ] **Node state determination:** `_update_node_state()` in main.gd computes state internally and accesses enum awkwardly via `node_instance.NodeState.X`. Refactor so either: (A) galaxy_node.gd exposes `update_visual(ownership, has_probe)` and handles state logic internally, or (B) properly import/reference the NodeState enum and pass state as parameter.
+
+- [ ] **Enemy AI oscillation:** AI has no memory of previous position, can ping-pong between equally attractive targets. Fix by tracking last node or adding cooldown on recently-visited nodes.
+
+- [ ] **main.gd growing large:** Combat system added significant code. Consider extracting CombatManager or similar when it becomes unwieldy.

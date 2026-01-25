@@ -117,3 +117,48 @@ Shifted from "visit-once ownership" to "probe-presence economy". Creates meaning
 - Godot's idiomatic naming follows Python conventions (snake_case)
 - Scripts can be attached to built-in node types like Camera2D
 - Section headers help organize growing scripts before extraction is needed
+
+---
+
+## 2026-01-25: Combat System + Input Refactor
+
+### Implemented
+
+**Combat system:**
+- Probes now have stats: strength=1, defence=1, hp=5
+- Tick-based combat (1.5s timer) with pooled stats across all probes on a side
+- Damage formula: `max(enemy_S - your_D, 1)` - always at least 1 damage
+- Frontline probe takes all damage until dead, then next in line
+- No overkill spillover
+- CONTESTED visual state for nodes with active combat (yellow/orange pulsing)
+
+**Retreat mechanics:**
+- Moving a probe away from combat triggers parting damage
+- Full enemy strength vs retreating probe's individual defence
+- Probe can die mid-retreat
+
+**Input refactor:**
+- Left click = select probe (or cycle through probes at a node)
+- Right click = move selected probe to target node
+- Fixes previous bug where clicking owned nodes selected instead of moved
+
+**Stack size indicators:**
+- Nodes show count badge when >1 probes present
+- Player count (cyan) on right, enemy count (red) on left
+- Visible during contested combat
+
+**Bug fixes:**
+- Fixed pulse animation scale compounding (was capturing mid-pulse scale as base)
+
+### Combat Math Observations
+Current 1v1 is brutal mutual destruction - both deal 1 damage/tick, so 5 ticks = 7.5s of trading until one dies. Winner survives at 1 HP. Numerical superiority matters significantly: 2v1 means defender takes 1 damage while attacker takes 2 per tick.
+
+### Known Issues
+- Enemy AI can oscillate between nodes (no memory of previous position)
+- No HP visualization on individual probes
+- Enemy cannot build probes yet
+
+### Patterns Learned
+- Signal-based death handling (probe emits `died`, main.gd cleans up tracking)
+- Storing original values before tween animations to prevent compounding
+- Separating input concerns (left/right click) simplifies logic significantly
