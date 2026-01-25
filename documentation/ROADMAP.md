@@ -39,7 +39,7 @@
 
 ---
 
-## Phase 3: Combat [MOSTLY COMPLETE]
+## Phase 3: Combat [COMPLETE]
 
 - [x] Tick-based combat with pooled S/D/HP stats
 - [x] Probe destruction on defeat
@@ -47,12 +47,43 @@
 - [x] Retreat mechanics (parting damage)
 - [x] Stack size indicators
 - [x] Left/right click input separation
-- [ ] HP bars or visual damage feedback
-- [ ] Combat notifications/log
+- [x] Frontline HP bars
 
 ---
 
-## Phase 4: Node Variety
+## Phase 4: Win/Lose Conditions [COMPLETE]
+
+- [x] Win condition: Hold enemy home node for 10 seconds
+- [x] Lose condition: Enemy holds player home node for 10 seconds
+- [x] Must have probes present to count as "holding"
+- [x] Capture progress UI
+- [x] Game over overlay (VICTORY/DEFEAT)
+- [x] Restart functionality
+
+---
+
+## Phase 5: Architecture Refactor [IN PROGRESS]
+
+**Goal:** Clean up main.gd, extract systems, improve extensibility.
+
+**Completed:**
+- [x] Faction abstraction (Faction resource with id, colour, metal, helpers)
+- [x] Probe self-registration to node groups
+- [x] Tree queries replace manual array bookkeeping
+- [x] node_ownership stores Faction references (not strings)
+- [x] galaxy_node.gd uses faction colours dynamically
+- [x] Simplified NodeState enum (no faction-specific states)
+
+**Planned (next session):**
+- [ ] Extract Galaxy as its own scene (nodes, connections, ownership)
+- [ ] Extract CombatSystem as a node with its own timer
+- [ ] Extract EconomySystem as a node
+- [ ] Extract EnemyAI as a node
+- [ ] main.gd becomes pure coordinator
+
+---
+
+## Phase 6: Node Variety (Future)
 
 - [ ] Variable metal yields per node
 - [ ] Special node types (homeworld, asteroid belt, etc.)
@@ -60,7 +91,7 @@
 
 ---
 
-## Phase 5: Research & Automation
+## Phase 7: Research & Automation (Future)
 
 - [ ] Research data structure
 - [ ] Research UI menu
@@ -70,32 +101,38 @@
 
 ---
 
-## Phase 6: Polish & Win Condition
+## Phase 8: Procedural Generation (Future)
 
-- [ ] Win condition (control 60% of galaxy)
-- [ ] Lose condition (enemy controls 60%)
-- [ ] Procedural galaxy generation (50 nodes)
-- [ ] Game restart
+- [ ] Procedural galaxy generation (50+ nodes)
+- [ ] Ensure connected graph (no isolated clusters)
+- [ ] Position nodes with minimum spacing
 
 ---
 
-## Current State: Playable Vertical Slice
+## Current State: Prototype Complete
 
-A competitive game exists with:
+A complete competitive game exists with:
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
 - Enemy AI with economy and probe building
 - Tick-based combat with pooled stats and HP-based frontline
 - Retreat mechanics with consequences
-- Stack management with visual indicators (count + frontline HP)
+- Win/lose conditions (hold enemy home for 10s)
+- Faction abstraction for extensibility
+
+**Architecture improvements completed:**
+- Faction resource replaces hardcoded player/enemy logic
+- Probes self-register to groups, enabling tree queries
+- galaxy_node.gd is faction-agnostic (uses faction colours)
+- node_ownership uses Faction references
 
 **Known limitations:**
-- No win/lose condition (infinite sandbox)
-- AI is greedy (no retreat, no coordination)
+- AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
 - All nodes identical (no strategic value differences)
+- Hardcoded 10-node galaxy
 
-**Next milestone:** Win/lose condition to complete the prototype
+**Next milestone:** Extract remaining systems from main.gd
 
 ---
 
@@ -103,6 +140,6 @@ A competitive game exists with:
 
 Items to address when convenient, not blocking progress.
 
-- [ ] **Node state determination:** `_update_node_state()` in main.gd computes state internally and accesses enum awkwardly via `node_instance.NodeState.X`. Refactor so either: (A) galaxy_node.gd exposes `update_visual(ownership, has_probe)` and handles state logic internally, or (B) properly import/reference the NodeState enum and pass state as parameter.
-
-- [ ] **main.gd growing large (~500 lines):** Combat, economy, and AI all in one file. Consider extracting CombatManager, EconomyManager, or EnemyAI when it becomes unwieldy.
+- [x] ~~Node state determination awkward~~ - Resolved with `update_display()` API
+- [ ] **main.gd still large (~560 lines):** Combat, economy, AI, and win/lose all in one file. Extract as separate nodes/scenes.
+- [ ] **Enemy AI hardcoded:** `_enemy_move_probes()` and `_enemy_try_build_probe()` could be a generic AI system that works for any non-player faction.

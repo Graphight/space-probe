@@ -192,3 +192,54 @@ Current 1v1 is brutal mutual destruction - both deal 1 damage/tick, so 5 ticks =
 
 ### Current State
 Past walking skeleton, at "playable vertical slice" stage. All core systems working together. One session away from complete prototype (just needs win/lose).
+
+---
+
+## 2026-01-25: Win/Lose Conditions + Faction Refactor
+
+### Implemented
+
+**Win/lose conditions:**
+- Win: Capture and hold enemy home node (node 9) for 10 seconds
+- Lose: Enemy captures and holds player home node (node 0) for 10 seconds
+- Must have probes present to count as "holding"
+- Progress UI shows capture countdown
+- Game over overlay with VICTORY/DEFEAT and restart button
+
+**Faction abstraction:**
+- Created `Faction` resource (`components/faction/faction.gd`)
+- Holds: id, colour, home_node_id, is_player_controlled, metal
+- Helper methods: `get_group_name()`, `can_afford()`, `spend()`, `earn()`
+- Replaces hardcoded "player"/"enemy" strings throughout
+
+**Probe self-registration:**
+- Probes add themselves to groups on init: "probes" and faction-specific group
+- `get_probes_at_node()` queries scene tree instead of manual arrays
+- Removed `node_probes`, `enemy_node_probes`, `probes`, `enemy_probes` arrays
+- Probes set `current_node_id = -1` when moving (not counted at origin)
+
+**galaxy_node.gd refactor:**
+- Simplified NodeState enum: `NEUTRAL, DORMANT, ACTIVE, CONTESTED`
+- Single `update_display()` method replaces three separate calls
+- Uses faction colours dynamically (no hardcoded player/enemy colors)
+- Dormant state uses `faction.colour * 0.4` multiplier
+- Reduced code duplication with helper functions
+
+**node_ownership refactor:**
+- Now stores `Faction` reference or `null` (was string)
+- All comparisons updated from `== "player"` to `== player`
+
+### Patterns Learned
+- Godot's `owner` is a reserved property (scene tree owner) - use different names
+- Node groups + tree queries can replace manual array bookkeeping
+- Resources are good for data objects shared across systems
+- Order of operations matters: update state AFTER the action that changes it
+
+### Bug Fixes During Refactor
+- Parting damage was checking wrong node (destination instead of origin)
+- Probe arrival handler assumed player faction
+- Player count was counting all probes instead of player probes
+- Dormant state not showing because state update happened before probe left
+
+### Current State
+Prototype complete with win/lose conditions. Architecture significantly cleaner with Faction abstraction. Ready for further system extraction if desired.

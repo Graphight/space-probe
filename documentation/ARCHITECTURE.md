@@ -4,66 +4,173 @@
 
 ```
 .
-├── .claude/                 # Claude Code configuration
-├── assets/                  # Sprites, textures, audio, fonts
+├── .claude/                     # Claude Code configuration
+├── assets/                      # Sprites, textures, audio, fonts
 ├── components/
-│   ├── controller/          # Game state, input handling, AI
-│   ├── systems/             # Core game systems (economy, research, combat)
-│   ├── ui/                  # UI scenes and scripts
-│   └── units/               # Probe and faction entity scenes
+│   ├── controller/
+│   │   └── camera_controller.gd # Zoom, pan, position clamping
+│   ├── faction/
+│   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
+│   └── units/
+│       ├── galaxy_node.gd       # Node visuals and state display
+│       ├── galaxy_node.tscn
+│       ├── probe.gd             # Probe entity (movement, combat stats, death)
+│       └── probe.tscn
 ├── documentation/
-│   ├── ARCHITECTURE.md      # This file
-│   ├── DEVLOG.md            # Development journal
-│   ├── GAME_DESIGN.md       # Game design document
-│   └── ROADMAP.md           # Feature roadmap and milestones
+│   ├── ARCHITECTURE.md          # This file
+│   ├── DEVLOG.md                # Development journal
+│   ├── GAME_DESIGN.md           # Game design document
+│   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
-│   └── tests/               # Test scenes for isolated feature testing
-├── utilities/
-│   ├── cooldowns/           # Cooldown/timer utilities
-│   └── fog_of_war/          # Fog of war system
+│   └── tests/
+│       ├── main.gd              # Main game controller (~560 lines)
+│       └── main.tscn            # Test scene
 ├── project.godot
 └── README.md
 ```
 
-## Scene Hierarchy
+## Current Scene Hierarchy
 
 ```
-Main (Node2D)
-├── GalaxyMap (Node2D)           # Visual representation of galaxy
-│   ├── Nodes (Node2D)           # Container for star nodes
-│   └── Connections (Node2D)     # Container for connection lines
-├── ProbeManager (Node)          # Handles probe spawning and movement
+Main (Node2D) - main.gd
+├── Camera2D - camera_controller.gd
+├── GalaxyMap (Node2D)
+│   ├── Connections (Node2D)     # Line2D children for node connections
+│   └── Nodes (Node2D)           # GalaxyNode children
 ├── UI (CanvasLayer)
-│   ├── ResourcePanel            # Metal count, generation rate
-│   ├── ResearchMenu             # Research tree interface
-│   └── NodeInfoPanel            # Selected node details
-└── GameController (Node)        # Core game logic
-    ├── EconomySystem            # Resource accumulation
-    ├── ResearchSystem           # Upgrade unlocks
-    └── AIController             # Enemy faction behavior
+│   ├── VBoxContainer
+│   │   ├── MetalLabel
+│   │   ├── IncomeLabel
+│   │   ├── BuildProbeButton
+│   │   └── HoldProgressLabel
+│   └── GameOverOverlay (ColorRect)
+│       └── VBoxContainer
+│           ├── GameOverLabel
+│           └── RestartButton
+├── ResourceTimer (Timer)        # 1 second - economy ticks
+├── EnemyAITimer (Timer)         # 3 seconds - AI decision ticks
+└── CombatTimer (Timer)          # 1.5 seconds - combat resolution ticks
 ```
 
-## Core Systems
+Probes are added as direct children of Main at runtime.
 
-### Galaxy Generation
-- Procedurally generates connected graph of nodes
-- Ensures all nodes are reachable (no isolated clusters)
-- Positions nodes with minimum spacing for visual clarity
+## Core Data Structures
 
-### Probe Management
-- Handles probe creation, movement, and destruction
-- Pathfinding along node connections
-- Movement interpolation for smooth visuals
+### Faction (Resource)
 
-### Economy System
-- Tracks metal per faction
-- Calculates generation rates from controlled nodes
-- Processes resource ticks
+```gdscript
+class_name Faction
+extends Resource
 
-### Research System
-- Manages unlock prerequisites
-- Applies upgrade effects to game systems
+@export var id: String              # "player", "enemy"
+@export var colour: Color
+@export var home_node_id: int
+@export var is_player_controlled: bool
 
-### AI Controller (Phase 3)
-- Simple priority-based decision making
-- Expansion and defense logic
+var metal: int = 0
+
+func get_group_name() -> String     # Returns "faction_" + id
+func can_afford(amount: int) -> bool
+func spend(amount: int) -> bool
+func earn(amount: int) -> void
+```
+
+### Probe (Area2D)
+
+```gdscript
+var faction: Faction
+var current_node_id: int = -1       # -1 when moving
+var state: State                    # IDLE or MOVING
+var strength: int = 1
+var defence: int = 1
+var hp: int = 5
+var max_hp: int = 5
+
+signal arrived(probe, node_id)
+signal clicked(probe)
+signal died(probe)
+
+func initialise(f: Faction, start_node_id: int)  # Sets faction, adds to groups
+func move_to_node(target_pos, node_id, duration)
+func take_damage(amount: int)
+```
+
+### GalaxyNode (Area2D)
+
+```gdscript
+enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
+
+var node_id: int
+var owning_faction: Faction = null
+var current_state: NodeState
+
+signal left_clicked(node_id)
+signal right_clicked(node_id)
+
+func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp)
+```
+
+## Key Patterns
+
+### Faction-Based Ownership
+
+`node_ownership` dictionary stores `Faction` references (or `null` for neutral):
+```gdscript
+var node_ownership := {}  # node_id -> Faction or null
+node_ownership[0] = player
+node_ownership[9] = enemy
+node_ownership[5] = null  # neutral
+```
+
+### Probe Group Queries
+
+Probes self-register to groups on init. Query scene tree instead of maintaining arrays:
+```gdscript
+# All probes
+get_tree().get_nodes_in_group("probes")
+
+# Faction-specific probes
+get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
+
+# Helper function in main.gd
+func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
+```
+
+### Signal-Based Communication
+
+- Probes emit `arrived`, `clicked`, `died`
+- GalaxyNodes emit `left_clicked`, `right_clicked`
+- Main.gd connects to all signals and coordinates systems
+
+## System Responsibilities (Currently in main.gd)
+
+| System | Responsibility | Timer |
+|--------|---------------|-------|
+| Galaxy Setup | Create nodes, draw connections, init ownership | Once |
+| Probe Management | Spawn probes, handle selection, process movement | On demand |
+| Economy | Calculate income, tick faction metal | ResourceTimer (1s) |
+| Combat | Resolve damage, determine winners | CombatTimer (1.5s) |
+| Enemy AI | Build probes, choose movement targets | EnemyAITimer (3s) |
+| Win/Lose | Check home node capture, show game over | _process (every frame) |
+| UI | Update labels, button state | On demand |
+
+## Planned Extractions (Phase 5)
+
+```
+Main (Node2D) - coordinator only
+├── Galaxy (Node2D scene)
+│   └── Owns: nodes, connections, node_ownership, node_instances
+│   └── Exposes: get_node_position(), set_owner(), signals for clicks
+├── CombatSystem (Node)
+│   └── Owns: active_combats, CombatTimer
+│   └── Exposes: start_combat(), signals for combat_ended
+├── EconomySystem (Node)
+│   └── Owns: ResourceTimer
+│   └── Exposes: calculate_income(), signals for resource_tick
+├── EnemyAI (Node)
+│   └── Owns: enemy_last_node, EnemyAITimer
+│   └── Exposes: signals for wants_to_build, wants_to_move
+└── GameSession (Node)
+    └── Owns: hold timers, game_over state
+    └── Exposes: signals for game_over
+```
