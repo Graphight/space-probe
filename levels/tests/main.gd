@@ -274,8 +274,10 @@ func _on_enemy_probe_arrived(probe: Area2D, id: int) -> void:
 func _update_node_state(id: int) -> void:
 	var node_instance: Area2D = node_instances[id]
 	var ownership: String = node_ownership[id]
-	var has_player_probe: bool = node_probes[id].size() > 0
-	var has_enemy_probe: bool = enemy_node_probes[id].size() > 0
+	var player_count: int = node_probes[id].size()
+	var enemy_count: int = enemy_node_probes[id].size()
+
+	node_instance.set_unit_counts(player_count, enemy_count)
 
 	# Check for active combat first
 	if id in active_combats:
@@ -285,12 +287,12 @@ func _update_node_state(id: int) -> void:
 	if ownership == "neutral":
 		node_instance.set_state(node_instance.NodeState.NEUTRAL)
 	elif ownership == "player":
-		if has_player_probe:
+		if player_count > 0:
 			node_instance.set_state(node_instance.NodeState.PLAYER_ACTIVE)
 		else:
 			node_instance.set_state(node_instance.NodeState.PLAYER_DORMANT)
 	elif ownership == "enemy":
-		if has_enemy_probe:
+		if enemy_count > 0:
 			node_instance.set_state(node_instance.NodeState.ENEMY_ACTIVE)
 		else:
 			node_instance.set_state(node_instance.NodeState.ENEMY_DORMANT)
