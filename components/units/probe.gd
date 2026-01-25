@@ -6,6 +6,7 @@ signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
 signal died(probe: Area2D)
 
+var faction: Faction
 var current_node_id: int = -1
 var state: State = State.IDLE
 var is_selected: bool = false
@@ -21,6 +22,14 @@ var max_hp: int = 5
 func _ready() -> void:
 	_create_selection_indicator()
 	input_event.connect(_on_input_event)
+
+
+func initialise(f: Faction, start_node_id: int) -> void:
+	faction = f
+	current_node_id = start_node_id
+	add_to_group("probes")
+	add_to_group(faction.get_group_name())
+	modulate = faction.colour
 
 
 func _create_selection_indicator() -> void:
@@ -61,7 +70,7 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> v
 	tween.tween_callback(_on_arrival.bind(node_id, old_node_id))
 
 
-func _on_arrival(node_id: int, _old_node_id: int) -> void:
+func _on_arrival(node_id: int) -> void:
 	current_node_id = node_id
 	state = State.IDLE
 	arrived.emit(self, node_id)

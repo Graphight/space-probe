@@ -26,18 +26,13 @@ var galaxy_nodes := {
 }
 
 
-# === PLAYER STATE ===
+# === FACTION STATE ===
 
-var player_metal := 0
-var probes: Array[Area2D] = []
+var player: Faction
 var node_probes := {}  # node_id -> Array of player probes at that node
 var selected_probe: Area2D = null
 
-
-# === ENEMY STATE ===
-
-var enemy_metal := 0
-var enemy_probes: Array[Area2D] = []
+var enemy: Faction
 var enemy_node_probes := {}  # node_id -> Array of enemy probes at that node
 var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 
@@ -111,7 +106,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # === GALAXY SETUP ===
 
 func _initialize_ownership() -> void:
-	for id in galaxy_nodes:
+	for id: int in galaxy_nodes:
 		node_ownership[id] = "neutral"
 		node_probes[id] = []
 		enemy_node_probes[id] = []
@@ -120,7 +115,7 @@ func _initialize_ownership() -> void:
 
 
 func _spawn_galaxy_nodes() -> void:
-	for id in galaxy_nodes:
+	for id: int in galaxy_nodes:
 		var node_data: Dictionary = galaxy_nodes[id]
 		var instance: Area2D = SCENE_GALAXY_NODE.instantiate()
 		instance.node_id = id
@@ -134,11 +129,11 @@ func _spawn_galaxy_nodes() -> void:
 func _draw_connections() -> void:
 	var drawn_pairs := {}
 
-	for id in galaxy_nodes:
+	for id: int in galaxy_nodes:
 		var node_data: Dictionary = galaxy_nodes[id]
 		var from_pos: Vector2 = node_data["position"]
 
-		for connected_id in node_data["connections"]:
+		for connected_id: int in node_data["connections"]:
 			var pair_key := _make_pair_key(id, connected_id)
 			if pair_key in drawn_pairs:
 				continue
@@ -165,40 +160,25 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
-	var probe := _create_probe_at_node(0)
+	var probe := _create_probe_at_node(0, player)
 	_select_probe(probe)
 
 
 func _spawn_initial_enemy() -> void:
-	_create_enemy_probe_at_node(9)
+	_create_probe_at_node(9, enemy)
 
 
-func _create_probe_at_node(id: int) -> Area2D:
+func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
 	probe.position = galaxy_nodes[id]["position"]
 	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
 	probe.clicked.connect(_on_probe_clicked)
 	probe.died.connect(_on_player_probe_died)
+	probe.initialise(faction, id)
 	add_child(probe)
 
-	probes.append(probe)
 	node_probes[id].append(probe)
-
-	return probe
-
-
-func _create_enemy_probe_at_node(id: int) -> Area2D:
-	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.position = galaxy_nodes[id]["position"]
-	probe.current_node_id = id
-	probe.arrived.connect(_on_enemy_probe_arrived)
-	probe.died.connect(_on_enemy_probe_died)
-	probe.modulate = Color(1.0, 0.5, 0.5)
-	add_child(probe)
-
-	enemy_probes.append(probe)
-	enemy_node_probes[id].append(probe)
 
 	return probe
 
@@ -349,30 +329,23 @@ func _update_node_state(id: int) -> void:
 
 
 func _update_all_node_states() -> void:
-	for id in galaxy_nodes:
+	for id: int in galaxy_nodes:
 		_update_node_state(id)
 
 
 # === ECONOMY ===
 
 func _on_resource_tick() -> void:
-	player_metal += _calculate_player_income()
-	enemy_metal += _calculate_enemy_income()
+	player.earn(_calculate_income(player))
+	enemy.earn(_calculate_income(enemy))
 	_update_ui()
 
 
-func _calculate_player_income() -> int:
+func _calculate_income(faction: Faction) -> int:
 	var rate := 0
-	for id in node_probes:
-		if node_probes[id].size() > 0 and node_ownership[id] == "player":
-			rate += 1
-	return rate
-
-
-func _calculate_enemy_income() -> int:
-	var rate := 0
-	for id in enemy_node_probes:
-		if enemy_node_probes[id].size() > 0 and node_ownership[id] == "enemy":
+	var all_probes := get_tree().get_nodes_in_group("probes")
+	for probe in all_probes:
+		if probe.faction == faction:
 			rate += 1
 	return rate
 
@@ -380,15 +353,15 @@ func _calculate_enemy_income() -> int:
 func _on_build_probe_pressed() -> void:
 	if game_over:
 		return
-	if player_metal < PROBE_COST:
+	if not player.can_affored(PROBE_COST):
 		return
 
 	var spawn_id := 0
 	if selected_probe:
 		spawn_id = selected_probe.current_node_id
 
-	player_metal -= PROBE_COST
-	var new_probe := _create_probe_at_node(spawn_id)
+	player.spend(PROBE_COST)
+	var new_probe := _create_probe_at_node(spawn_id, player)
 	_update_node_state(spawn_id)
 	_select_probe(new_probe)
 	_update_ui()
@@ -456,7 +429,6 @@ func _end_combat(node_id: int) -> void:
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 
-	probes.erase(probe)
 	node_probes[node_id].erase(probe)
 
 	if selected_probe == probe:
@@ -468,7 +440,6 @@ func _on_player_probe_died(probe: Area2D) -> void:
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 
-	enemy_probes.erase(probe)
 	enemy_node_probes[node_id].erase(probe)
 	enemy_last_node.erase(probe)
 
@@ -483,26 +454,25 @@ func _on_enemy_ai_tick() -> void:
 
 
 func _enemy_try_build_probe() -> void:
-	if enemy_metal < PROBE_COST:
+	if not enemy.can_afford(PROBE_COST):
 		return
 
 	# Find a node with enemy probes to spawn at
 	var spawn_id := -1
-	for id in enemy_node_probes:
-		if enemy_node_probes[id].size() > 0 and node_ownership[id] == "enemy":
-			spawn_id = id
-			break
+	for probe in get_tree().get_nodes_in_group(enemy.get_group_name()):
+		spawn_id = probe.current_node_id
+		break
 
 	if spawn_id < 0:
 		return
 
-	enemy_metal -= PROBE_COST
-	_create_enemy_probe_at_node(spawn_id)
+	enemy.spend(PROBE_COST)
+	_create_probe_at_node(spawn_id, enemy)
 	_update_node_state(spawn_id)
 
 
 func _enemy_move_probes() -> void:
-	for probe in enemy_probes:
+	for probe in get_tree().get_nodes_in_group(enemy.get_group_name()):
 		if probe.state != probe.State.IDLE:
 			continue
 
@@ -511,7 +481,7 @@ func _enemy_move_probes() -> void:
 		var last_visited: int = enemy_last_node.get(probe, -1)
 
 		var target_id := -1
-		for connected_id in connections:
+		for connected_id: int in connections:
 			# Skip where we just came from (prevents oscillation)
 			if connected_id == last_visited:
 				continue
@@ -527,7 +497,7 @@ func _enemy_move_probes() -> void:
 
 		# If no valid target found (only option is where we came from), allow it
 		if target_id < 0 and connections.size() > 0:
-			for connected_id in connections:
+			for connected_id: int in connections:
 				var ownership: String = node_ownership[connected_id]
 				if ownership != "enemy":
 					target_id = connected_id
@@ -588,11 +558,11 @@ func _on_restart_pressed() -> void:
 # === UI ===
 
 func _update_ui() -> void:
-	var income_rate := _calculate_player_income()
-	metal_label.text = "Metal: %d" % player_metal
+	var income_rate := _calculate_income(player)
+	metal_label.text = "Metal: %d" % player.metal
 	income_label.text = "Income: +%d/sec" % income_rate
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
-	build_probe_button.disabled = player_metal < PROBE_COST
+	build_probe_button.disabled = player.metal < PROBE_COST
 
 
 func _update_hold_progress_ui() -> void:
