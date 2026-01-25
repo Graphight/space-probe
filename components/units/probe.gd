@@ -5,10 +5,10 @@ enum State { IDLE, MOVING }
 signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
 
-var intCurrentNodeId: int = -1
+var current_node_id: int = -1
 var state: State = State.IDLE
-var boolSelected: bool = false
-var nodeSelectionIndicator: Node2D = null
+var is_selected: bool = false
+var selection_indicator: Node2D = null
 
 
 func _ready() -> void:
@@ -17,21 +17,20 @@ func _ready() -> void:
 
 
 func _create_selection_indicator() -> void:
-	nodeSelectionIndicator = Node2D.new()
-	nodeSelectionIndicator.visible = false
-	add_child(nodeSelectionIndicator)
+	selection_indicator = Node2D.new()
+	selection_indicator.visible = false
+	add_child(selection_indicator)
 
-	# Draw a simple ring around the probe when selected
 	var ring := Line2D.new()
 	ring.width = 2.0
-	ring.default_color = Color(1.0, 0.9, 0.2, 0.8)  # Yellow
+	ring.default_color = Color(1.0, 0.9, 0.2, 0.8)
 	var points: Array[Vector2] = []
 	var radius := 18.0
 	for i in range(17):
 		var angle := i * TAU / 16
 		points.append(Vector2(cos(angle), sin(angle)) * radius)
 	ring.points = points
-	nodeSelectionIndicator.add_child(ring)
+	selection_indicator.add_child(ring)
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
@@ -40,15 +39,15 @@ func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> voi
 
 
 func set_selected(selected: bool) -> void:
-	boolSelected = selected
-	nodeSelectionIndicator.visible = selected
+	is_selected = selected
+	selection_indicator.visible = selected
 
 
 func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> void:
 	if state == State.MOVING:
 		return
 
-	var old_node_id := intCurrentNodeId
+	var old_node_id := current_node_id
 	state = State.MOVING
 	var tween := create_tween()
 	tween.tween_property(self, "position", target_pos, duration)
@@ -56,6 +55,6 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> v
 
 
 func _on_arrival(node_id: int, _old_node_id: int) -> void:
-	intCurrentNodeId = node_id
+	current_node_id = node_id
 	state = State.IDLE
 	arrived.emit(self, node_id)

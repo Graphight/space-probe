@@ -35,6 +35,4 @@ Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 - Use type hinting for function and class parameters
 - No emojis or glyphs, only use standard keyboard options
 
-### Variable Naming Convention
-Follow VBA-style `typeGroupThing` naming (Hungarian notation with semantic grouping):
 

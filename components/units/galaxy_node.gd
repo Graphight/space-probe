@@ -2,16 +2,11 @@ extends Area2D
 
 signal clicked(node_id: int)
 
-# NodeState: 0=NEUTRAL, 1=PLAYER_DORMANT, 2=PLAYER_ACTIVE, 3=ENEMY_DORMANT, 4=ENEMY_ACTIVE
-const STATE_NEUTRAL := 0
-const STATE_PLAYER_DORMANT := 1
-const STATE_PLAYER_ACTIVE := 2
-const STATE_ENEMY_DORMANT := 3
-const STATE_ENEMY_ACTIVE := 4
+enum NodeState { NEUTRAL, PLAYER_DORMANT, PLAYER_ACTIVE, ENEMY_DORMANT, ENEMY_ACTIVE }
 
-var intNodeId: int = -1
-var intStateCurrent: int = STATE_NEUTRAL
-var tweenPulse: Tween = null
+var node_id: int = -1
+var current_state: NodeState = NodeState.NEUTRAL
+var pulse_tween: Tween = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -22,24 +17,24 @@ func _ready() -> void:
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		clicked.emit(intNodeId)
+		clicked.emit(node_id)
 
 
-func set_state(new_state: int) -> void:
-	intStateCurrent = new_state
+func set_state(new_state: NodeState) -> void:
+	current_state = new_state
 	_stop_pulse()
 
 	match new_state:
-		STATE_NEUTRAL:
+		NodeState.NEUTRAL:
 			sprite.modulate = Color(0.6, 0.6, 0.6)
-		STATE_PLAYER_DORMANT:
+		NodeState.PLAYER_DORMANT:
 			sprite.modulate = Color(0.2, 0.4, 0.5)
-		STATE_PLAYER_ACTIVE:
+		NodeState.PLAYER_ACTIVE:
 			sprite.modulate = Color(0.3, 0.9, 1.0)
 			_start_pulse()
-		STATE_ENEMY_DORMANT:
+		NodeState.ENEMY_DORMANT:
 			sprite.modulate = Color(0.5, 0.2, 0.2)
-		STATE_ENEMY_ACTIVE:
+		NodeState.ENEMY_ACTIVE:
 			sprite.modulate = Color(1.0, 0.4, 0.3)
 			_start_pulse()
 
@@ -48,13 +43,13 @@ func _start_pulse() -> void:
 	var base_scale: Vector2 = sprite.scale
 	var pulse_scale: Vector2 = base_scale * 1.1
 
-	tweenPulse = create_tween()
-	tweenPulse.set_loops()
-	tweenPulse.tween_property(sprite, "scale", pulse_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
-	tweenPulse.tween_property(sprite, "scale", base_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
+	pulse_tween = create_tween()
+	pulse_tween.set_loops()
+	pulse_tween.tween_property(sprite, "scale", pulse_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
+	pulse_tween.tween_property(sprite, "scale", base_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
 
 
 func _stop_pulse() -> void:
-	if tweenPulse and tweenPulse.is_valid():
-		tweenPulse.kill()
-		tweenPulse = null
+	if pulse_tween and pulse_tween.is_valid():
+		pulse_tween.kill()
+		pulse_tween = null

@@ -1,11 +1,15 @@
 extends Node2D
 
+# === CONSTANTS ===
+
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
-const INT_PROBE_COST := 10
+const PROBE_COST := 10
 
-# Hardcoded 10-node galaxy for walking skeleton
-var dictGalaxyNodes := {
+
+# === GALAXY DATA ===
+
+var galaxy_nodes := {
 	0: {"position": Vector2(150, 300), "connections": [1, 2]},
 	1: {"position": Vector2(300, 150), "connections": [0, 3, 4]},
 	2: {"position": Vector2(300, 450), "connections": [0, 5]},
@@ -18,34 +22,39 @@ var dictGalaxyNodes := {
 	9: {"position": Vector2(900, 250), "connections": [6, 7]},
 }
 
-var dictNodeOwnership := {}
-var dictNodeInstances := {}
-var dictNodeProbes := {}  # node_id -> Array of player probes at that node
-var arrProbes: Array[Area2D] = []
-var nodeSelectedProbe: Area2D = null
-var intPlayerMetal := 0
 
-# Enemy AI
-var dictEnemyNodeProbes := {}  # node_id -> Array of enemy probes at that node
-var arrEnemyProbes: Array[Area2D] = []
-const FLOAT_ENEMY_AI_INTERVAL := 3.0
+# === PLAYER STATE ===
 
-# Camera controls
-const FLOAT_ZOOM_MIN := 0.5
-const FLOAT_ZOOM_MAX := 3.0
-const FLOAT_ZOOM_STEP := 0.1
-var boolIsPanning := false
-var vec2PanStart := Vector2.ZERO
+var player_metal := 0
+var probes: Array[Area2D] = []
+var node_probes := {}  # node_id -> Array of player probes at that node
+var selected_probe: Area2D = null
 
-@onready var nodeCamera := $Camera2D
-@onready var nodeConnections := $GalaxyMap/Connections
-@onready var nodeNodes := $GalaxyMap/Nodes
-@onready var labelMetal := $UI/VBoxContainer/MetalLabel
-@onready var labelIncome := $UI/VBoxContainer/IncomeLabel
-@onready var buttonBuildProbe := $UI/VBoxContainer/BuildProbeButton
-@onready var timerResource := $ResourceTimer
-@onready var timerEnemyAI := $EnemyAITimer
 
+# === ENEMY STATE ===
+
+var enemy_probes: Array[Area2D] = []
+var enemy_node_probes := {}  # node_id -> Array of enemy probes at that node
+
+
+# === SHARED STATE ===
+
+var node_ownership := {}
+var node_instances := {}
+
+
+# === NODE REFERENCES ===
+
+@onready var connections_container := $GalaxyMap/Connections
+@onready var nodes_container := $GalaxyMap/Nodes
+@onready var metal_label := $UI/VBoxContainer/MetalLabel
+@onready var income_label := $UI/VBoxContainer/IncomeLabel
+@onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
+@onready var resource_timer := $ResourceTimer
+@onready var enemy_ai_timer := $EnemyAITimer
+
+
+# === LIFECYCLE ===
 
 func _ready() -> void:
 	_initialize_ownership()
@@ -55,84 +64,52 @@ func _ready() -> void:
 	_spawn_initial_enemy()
 	_update_all_node_states()
 	_update_ui()
-	timerResource.timeout.connect(_on_resource_tick)
-	buttonBuildProbe.pressed.connect(_on_build_probe_pressed)
-	timerEnemyAI.timeout.connect(_on_enemy_ai_tick)
+	resource_timer.timeout.connect(_on_resource_tick)
+	build_probe_button.pressed.connect(_on_build_probe_pressed)
+	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_deselect_probe()
 
-	# Camera zoom with scroll wheel
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_camera_zoom(FLOAT_ZOOM_STEP)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_camera_zoom(-FLOAT_ZOOM_STEP)
-		elif event.button_index == MOUSE_BUTTON_MIDDLE:
-			if event.pressed:
-				boolIsPanning = true
-				vec2PanStart = event.position
-			else:
-				boolIsPanning = false
 
-	# Camera pan with middle mouse drag
-	if event is InputEventMouseMotion and boolIsPanning:
-		var delta: Vector2 = event.position - vec2PanStart
-		nodeCamera.position -= delta / nodeCamera.zoom.x
-		vec2PanStart = event.position
-		_clamp_camera_position()
-
-
-func _camera_zoom(delta: float) -> void:
-	var new_zoom: float = clamp(nodeCamera.zoom.x + delta, FLOAT_ZOOM_MIN, FLOAT_ZOOM_MAX)
-	nodeCamera.zoom = Vector2(new_zoom, new_zoom)
-	_clamp_camera_position()
-
-
-func _clamp_camera_position() -> void:
-	# Bounds based on galaxy extent with padding
-	var min_pos := Vector2(50, 0)
-	var max_pos := Vector2(1000, 575)
-	nodeCamera.position.x = clamp(nodeCamera.position.x, min_pos.x, max_pos.x)
-	nodeCamera.position.y = clamp(nodeCamera.position.y, min_pos.y, max_pos.y)
-
+# === GALAXY SETUP ===
 
 func _initialize_ownership() -> void:
-	for node_id in dictGalaxyNodes:
-		dictNodeOwnership[node_id] = "neutral"
-		dictNodeProbes[node_id] = []
-		dictEnemyNodeProbes[node_id] = []
-	dictNodeOwnership[0] = "player"
-	dictNodeOwnership[9] = "enemy"
+	for id in galaxy_nodes:
+		node_ownership[id] = "neutral"
+		node_probes[id] = []
+		enemy_node_probes[id] = []
+	node_ownership[0] = "player"
+	node_ownership[9] = "enemy"
 
 
 func _spawn_galaxy_nodes() -> void:
-	for node_id in dictGalaxyNodes:
-		var node_data: Dictionary = dictGalaxyNodes[node_id]
+	for id in galaxy_nodes:
+		var node_data: Dictionary = galaxy_nodes[id]
 		var instance: Area2D = SCENE_GALAXY_NODE.instantiate()
-		instance.intNodeId = node_id
+		instance.node_id = id
 		instance.position = node_data["position"]
 		instance.clicked.connect(_on_node_clicked)
-		nodeNodes.add_child(instance)
-		dictNodeInstances[node_id] = instance
+		nodes_container.add_child(instance)
+		node_instances[id] = instance
 
 
 func _draw_connections() -> void:
 	var drawn_pairs := {}
 
-	for node_id in dictGalaxyNodes:
-		var node_data: Dictionary = dictGalaxyNodes[node_id]
+	for id in galaxy_nodes:
+		var node_data: Dictionary = galaxy_nodes[id]
 		var from_pos: Vector2 = node_data["position"]
 
 		for connected_id in node_data["connections"]:
-			var pair_key := _make_pair_key(node_id, connected_id)
+			var pair_key := _make_pair_key(id, connected_id)
 			if pair_key in drawn_pairs:
 				continue
 
 			drawn_pairs[pair_key] = true
-			var to_pos: Vector2 = dictGalaxyNodes[connected_id]["position"]
+			var to_pos: Vector2 = galaxy_nodes[connected_id]["position"]
 			_create_connection_line(from_pos, to_pos)
 
 
@@ -147,8 +124,10 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
 	line.points = [from_pos, to_pos]
 	line.width = 2.0
 	line.default_color = Color(0.4, 0.4, 0.4, 0.6)
-	nodeConnections.add_child(line)
+	connections_container.add_child(line)
 
+
+# === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
 	var probe := _create_probe_at_node(0)
@@ -159,39 +138,38 @@ func _spawn_initial_enemy() -> void:
 	_create_enemy_probe_at_node(9)
 
 
-func _create_probe_at_node(node_id: int) -> Area2D:
+func _create_probe_at_node(id: int) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.position = dictGalaxyNodes[node_id]["position"]
-	probe.intCurrentNodeId = node_id
+	probe.position = galaxy_nodes[id]["position"]
+	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
 	probe.clicked.connect(_on_probe_clicked)
 	add_child(probe)
 
-	arrProbes.append(probe)
-	dictNodeProbes[node_id].append(probe)
+	probes.append(probe)
+	node_probes[id].append(probe)
 
 	return probe
 
 
-func _create_enemy_probe_at_node(node_id: int) -> Area2D:
+func _create_enemy_probe_at_node(id: int) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.position = dictGalaxyNodes[node_id]["position"]
-	probe.intCurrentNodeId = node_id
+	probe.position = galaxy_nodes[id]["position"]
+	probe.current_node_id = id
 	probe.arrived.connect(_on_enemy_probe_arrived)
-	# Enemy probes are red-tinted
 	probe.modulate = Color(1.0, 0.5, 0.5)
 	add_child(probe)
 
-	arrEnemyProbes.append(probe)
-	dictEnemyNodeProbes[node_id].append(probe)
+	enemy_probes.append(probe)
+	enemy_node_probes[id].append(probe)
 
 	return probe
 
 
 func _select_probe(probe: Area2D) -> void:
-	if nodeSelectedProbe:
-		nodeSelectedProbe.set_selected(false)
-	nodeSelectedProbe = probe
+	if selected_probe:
+		selected_probe.set_selected(false)
+	selected_probe = probe
 	if probe:
 		probe.set_selected(true)
 
@@ -201,10 +179,9 @@ func _deselect_probe() -> void:
 
 
 func _on_probe_clicked(probe: Area2D) -> void:
-	if nodeSelectedProbe == probe:
-		# Clicking selected probe cycles to next probe at same node if any
-		var node_id: int = probe.intCurrentNodeId
-		var probes_at_node: Array = dictNodeProbes[node_id]
+	if selected_probe == probe:
+		var id: int = probe.current_node_id
+		var probes_at_node: Array = node_probes[id]
 		if probes_at_node.size() > 1:
 			var idx := probes_at_node.find(probe)
 			var next_idx := (idx + 1) % probes_at_node.size()
@@ -213,153 +190,144 @@ func _on_probe_clicked(probe: Area2D) -> void:
 		_select_probe(probe)
 
 
-func _on_node_clicked(node_id: int) -> void:
-	# Check if there's a probe at this node to select
-	var probes_at_node: Array = dictNodeProbes[node_id]
+func _on_node_clicked(id: int) -> void:
+	var probes_at_node: Array = node_probes[id]
 	if probes_at_node.size() > 0:
-		# If we already have a probe selected at this node, the probe click handler deals with it
-		# Otherwise select the first probe at this node
-		if not nodeSelectedProbe or nodeSelectedProbe.intCurrentNodeId != node_id:
+		if not selected_probe or selected_probe.current_node_id != id:
 			_select_probe(probes_at_node[0])
 		return
 
-	# Try to move selected probe to this node
-	if not nodeSelectedProbe:
+	if not selected_probe:
 		return
-	if nodeSelectedProbe.state != nodeSelectedProbe.State.IDLE:
+	if selected_probe.state != selected_probe.State.IDLE:
 		return
 
-	var current_node_id: int = nodeSelectedProbe.intCurrentNodeId
-	var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
+	var current_id: int = selected_probe.current_node_id
+	var connections: Array = galaxy_nodes[current_id]["connections"]
 
-	if node_id in connections:
-		# Block movement to enemy-occupied nodes (has probe), but allow taking dormant enemy nodes
-		if dictNodeOwnership[node_id] == "enemy" and dictEnemyNodeProbes[node_id].size() > 0:
+	if id in connections:
+		if node_ownership[id] == "enemy" and enemy_node_probes[id].size() > 0:
 			return
 
-		# Remove probe from current node tracking
-		dictNodeProbes[current_node_id].erase(nodeSelectedProbe)
-		_update_node_state(current_node_id)
+		node_probes[current_id].erase(selected_probe)
+		_update_node_state(current_id)
 
-		var target_pos: Vector2 = dictGalaxyNodes[node_id]["position"]
-		nodeSelectedProbe.move_to_node(target_pos, node_id)
-
-
-func _on_probe_arrived(probe: Area2D, node_id: int) -> void:
-	# Add probe to new node
-	dictNodeProbes[node_id].append(probe)
-
-	# Claim if neutral or dormant enemy (no enemy probes present)
-	if dictNodeOwnership[node_id] != "player":
-		dictNodeOwnership[node_id] = "player"
-
-	_update_node_state(node_id)
+		var target_pos: Vector2 = galaxy_nodes[id]["position"]
+		selected_probe.move_to_node(target_pos, id)
 
 
-func _on_enemy_probe_arrived(probe: Area2D, node_id: int) -> void:
-	# Add probe to new node
-	dictEnemyNodeProbes[node_id].append(probe)
+func _on_probe_arrived(probe: Area2D, id: int) -> void:
+	node_probes[id].append(probe)
 
-	# Claim if neutral or dormant player (no player probes present)
-	if dictNodeOwnership[node_id] != "enemy":
-		dictNodeOwnership[node_id] = "enemy"
+	if node_ownership[id] != "player":
+		node_ownership[id] = "player"
 
-	_update_node_state(node_id)
+	_update_node_state(id)
 
 
-func _on_enemy_ai_tick() -> void:
-	# Find an idle enemy probe
-	for probe in arrEnemyProbes:
-		if probe.state != probe.State.IDLE:
-			continue
+func _on_enemy_probe_arrived(probe: Area2D, id: int) -> void:
+	enemy_node_probes[id].append(probe)
 
-		var current_node_id: int = probe.intCurrentNodeId
-		var connections: Array = dictGalaxyNodes[current_node_id]["connections"]
+	if node_ownership[id] != "enemy":
+		node_ownership[id] = "enemy"
 
-		# Find a valid adjacent node: neutral or dormant player (undefended)
-		var target_node_id := -1
-		for connected_id in connections:
-			var ownership: String = dictNodeOwnership[connected_id]
-			var is_undefended: bool = dictNodeProbes[connected_id].size() == 0
-
-			if ownership == "neutral":
-				target_node_id = connected_id
-				break
-			elif ownership == "player" and is_undefended:
-				# Prioritize attacking dormant player nodes
-				target_node_id = connected_id
-				break
-
-		if target_node_id >= 0:
-			# Move this probe
-			dictEnemyNodeProbes[current_node_id].erase(probe)
-			_update_node_state(current_node_id)
-
-			var target_pos: Vector2 = dictGalaxyNodes[target_node_id]["position"]
-			probe.move_to_node(target_pos, target_node_id)
-			break  # Only move one probe per tick
+	_update_node_state(id)
 
 
-func _update_node_state(node_id: int) -> void:
-	var node_instance: Area2D = dictNodeInstances[node_id]
-	var ownership: String = dictNodeOwnership[node_id]
-	var has_player_probe: bool = dictNodeProbes[node_id].size() > 0
-	var has_enemy_probe: bool = dictEnemyNodeProbes[node_id].size() > 0
+# === NODE STATE ===
 
-	# States: 0=NEUTRAL, 1=PLAYER_DORMANT, 2=PLAYER_ACTIVE, 3=ENEMY_DORMANT, 4=ENEMY_ACTIVE
+func _update_node_state(id: int) -> void:
+	var node_instance: Area2D = node_instances[id]
+	var ownership: String = node_ownership[id]
+	var has_player_probe: bool = node_probes[id].size() > 0
+	var has_enemy_probe: bool = enemy_node_probes[id].size() > 0
+
 	if ownership == "neutral":
-		node_instance.set_state(0)
+		node_instance.set_state(node_instance.NodeState.NEUTRAL)
 	elif ownership == "player":
 		if has_player_probe:
-			node_instance.set_state(2)  # PLAYER_ACTIVE
+			node_instance.set_state(node_instance.NodeState.PLAYER_ACTIVE)
 		else:
-			node_instance.set_state(1)  # PLAYER_DORMANT
+			node_instance.set_state(node_instance.NodeState.PLAYER_DORMANT)
 	elif ownership == "enemy":
 		if has_enemy_probe:
-			node_instance.set_state(4)  # ENEMY_ACTIVE
+			node_instance.set_state(node_instance.NodeState.ENEMY_ACTIVE)
 		else:
-			node_instance.set_state(3)  # ENEMY_DORMANT
+			node_instance.set_state(node_instance.NodeState.ENEMY_DORMANT)
 
 
 func _update_all_node_states() -> void:
-	for node_id in dictGalaxyNodes:
-		_update_node_state(node_id)
+	for id in galaxy_nodes:
+		_update_node_state(id)
 
+
+# === ECONOMY ===
 
 func _on_resource_tick() -> void:
 	var metal_rate := _calculate_income_rate()
-	intPlayerMetal += metal_rate
+	player_metal += metal_rate
 	_update_ui()
 
 
 func _calculate_income_rate() -> int:
 	var rate := 0
-	for node_id in dictNodeProbes:
-		# Only count player-owned nodes with player probes
-		if dictNodeProbes[node_id].size() > 0 and dictNodeOwnership[node_id] == "player":
+	for id in node_probes:
+		if node_probes[id].size() > 0 and node_ownership[id] == "player":
 			rate += 1
 	return rate
 
 
 func _on_build_probe_pressed() -> void:
-	if intPlayerMetal < INT_PROBE_COST:
+	if player_metal < PROBE_COST:
 		return
 
-	# Determine spawn location
-	var spawn_node_id := 0
-	if nodeSelectedProbe:
-		spawn_node_id = nodeSelectedProbe.intCurrentNodeId
+	var spawn_id := 0
+	if selected_probe:
+		spawn_id = selected_probe.current_node_id
 
-	intPlayerMetal -= INT_PROBE_COST
-	var new_probe := _create_probe_at_node(spawn_node_id)
-	_update_node_state(spawn_node_id)
+	player_metal -= PROBE_COST
+	var new_probe := _create_probe_at_node(spawn_id)
+	_update_node_state(spawn_id)
 	_select_probe(new_probe)
 	_update_ui()
 
 
+# === ENEMY AI ===
+
+func _on_enemy_ai_tick() -> void:
+	for probe in enemy_probes:
+		if probe.state != probe.State.IDLE:
+			continue
+
+		var current_id: int = probe.current_node_id
+		var connections: Array = galaxy_nodes[current_id]["connections"]
+
+		var target_id := -1
+		for connected_id in connections:
+			var ownership: String = node_ownership[connected_id]
+			var is_undefended: bool = node_probes[connected_id].size() == 0
+
+			if ownership == "neutral":
+				target_id = connected_id
+				break
+			elif ownership == "player" and is_undefended:
+				target_id = connected_id
+				break
+
+		if target_id >= 0:
+			enemy_node_probes[current_id].erase(probe)
+			_update_node_state(current_id)
+
+			var target_pos: Vector2 = galaxy_nodes[target_id]["position"]
+			probe.move_to_node(target_pos, target_id)
+			break
+
+
+# === UI ===
+
 func _update_ui() -> void:
 	var income_rate := _calculate_income_rate()
-	labelMetal.text = "Metal: %d" % intPlayerMetal
-	labelIncome.text = "Income: +%d/sec" % income_rate
-	buttonBuildProbe.text = "Build Probe (%d)" % INT_PROBE_COST
-	buttonBuildProbe.disabled = intPlayerMetal < INT_PROBE_COST
+	metal_label.text = "Metal: %d" % player_metal
+	income_label.text = "Income: +%d/sec" % income_rate
+	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
+	build_probe_button.disabled = player_metal < PROBE_COST

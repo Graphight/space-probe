@@ -1,89 +1,89 @@
 # SpaceProbe - Roadmap
 
-## Phase 0: Walking Skeleton (CURRENT)
+## Phase 0: Walking Skeleton [COMPLETE]
 
 **Goal:** Playable loop in 2-3 sessions. Prove the core is fun before building features.
 
-- [ ] Hardcoded 10-node galaxy (skip procedural generation)
-- [ ] Static connections between nodes
-- [ ] Visual rendering of nodes and connections
-- [ ] One probe, click-to-move along connections
-- [ ] Node ownership (player-controlled vs neutral)
-- [ ] Metal resource ticks up from controlled nodes
-- [ ] Basic UI showing metal count
+- [x] Hardcoded 10-node galaxy (skip procedural generation)
+- [x] Static connections between nodes
+- [x] Visual rendering of nodes and connections
+- [x] One probe, click-to-move along connections
+- [x] Node ownership (player-controlled vs neutral)
+- [x] Metal resource ticks up from controlled nodes
+- [x] Basic UI showing metal count
 
-**Not included:** Research, enemies, win condition, procedural gen, automation.
-
-**Exit criteria:** Clicking around the map and watching numbers go up feels at least mildly satisfying.
+**Exit criteria:** Clicking around the map and watching numbers go up feels at least mildly satisfying. [PASSED]
 
 ---
 
-## Phase 1: Core Foundation
+## Phase 1: Probe Economy [COMPLETE]
 
-### Milestone 1.1: Galaxy Generation
-- [ ] Procedural node placement algorithm
-- [ ] Connection generation (ensure connectivity)
-- [ ] Visual rendering of nodes and connections
-- [ ] Click-to-select node interaction
-
-### Milestone 1.2: Probe System
-- [ ] Probe data structure
-- [ ] Probe spawning at controlled nodes
-- [ ] Movement along connections
-- [ ] Visual representation
-
-### Milestone 1.3: Economy
-- [ ] Metal resource tracking
-- [ ] Per-node generation rates
-- [ ] Build cost deduction
-- [ ] UI display of resources
-
-### Milestone 1.4: Manual Controls
-- [ ] Build probe button
-- [ ] Send probe to node (right-click)
-- [ ] Node control assignment
+- [x] Probe-presence income (only active nodes generate metal)
+- [x] Node states: Neutral / Dormant / Active with visual distinction
+- [x] Probe selection system (click to select, visual indicator)
+- [x] Build probe button with metal cost
+- [x] Multiple probes with selection cycling
+- [x] Camera controls (zoom, pan)
 
 ---
 
-## Phase 2: Automation & Research
+## Phase 2: Enemy AI [PARTIAL]
 
-### Milestone 2.1: Research Tree
+- [x] Enemy faction spawning
+- [x] AI decision logic (greedy expansion)
+- [x] Visual distinction (red probes, orange nodes)
+- [x] Dormant node capture (territory is contestable)
+- [ ] Enemy probe building
+- [ ] Smarter AI (backtracking, strategic targeting)
+
+---
+
+## Phase 3: Combat
+
+- [ ] Numeric superiority resolution
+- [ ] Probe destruction on defeat
+- [ ] Node capture mechanics (contested nodes)
+- [ ] Combat feedback (visual/audio)
+
+---
+
+## Phase 4: Node Variety
+
+- [ ] Variable metal yields per node
+- [ ] Special node types (homeworld, asteroid belt, etc.)
+- [ ] Connection distance affecting travel time
+
+---
+
+## Phase 5: Research & Automation
+
 - [ ] Research data structure
 - [ ] Research UI menu
 - [ ] Unlock mechanics
-
-### Milestone 2.2: Automation Upgrades
 - [ ] Auto-construction
 - [ ] Auto-expansion
-- [ ] Configuration options
 
 ---
 
-## Phase 3: Competition
+## Phase 6: Polish & Win Condition
 
-### Milestone 3.1: Enemy AI
-- [ ] Faction spawning
-- [ ] AI decision logic
-- [ ] Visual distinction
-
-### Milestone 3.2: Conflict
-- [ ] Numeric superiority resolution
-- [ ] Node capture mechanics
-- [ ] Win/lose conditions
+- [ ] Win condition (control 60% of galaxy)
+- [ ] Lose condition (enemy controls 60%)
+- [ ] Procedural galaxy generation (50 nodes)
+- [ ] Game restart
 
 ---
 
-## MVP Checklist
+## Current State: Proof of Concept
 
-**Must Have:**
-- [ ] 50-node procedural galaxy
-- [ ] Basic probe construction and movement
-- [ ] Metal generation and accumulation
-- [ ] Manual controls (build, send)
-- [ ] Win condition: Control 60% of galaxy
+A playable prototype exists with:
+- Territory control via probe placement
+- Economic tradeoff (expansion vs income)
+- Simple enemy AI competition
+- Contestable dormant nodes
 
-**Should Have:**
-- [ ] 3-5 research upgrades
-- [ ] Auto-construction and auto-expansion
-- [ ] Simple enemy AI (1 faction)
-- [ ] Conflict resolution (numeric superiority)
+**Known limitations:**
+- Enemy has only 1 probe (no building)
+- No direct combat
+- AI can get trapped
+- No win/lose state
