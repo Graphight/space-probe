@@ -5,8 +5,6 @@ extends Node2D
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const PROBE_COST := 10
-const PLAYER_HOME := 0
-const ENEMY_HOME := 9
 const HOLD_DURATION := 10.0
 
 
@@ -28,12 +26,10 @@ var galaxy_nodes := {
 
 # === FACTION STATE ===
 
-var player: Faction
-var node_probes := {}  # node_id -> Array of player probes at that node
+var player := Faction.new()
 var selected_probe: Area2D = null
 
-var enemy: Faction
-var enemy_node_probes := {}  # node_id -> Array of enemy probes at that node
+var enemy := Faction.new()
 var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 
 
@@ -74,6 +70,16 @@ var node_instances := {}
 # === LIFECYCLE ===
 
 func _ready() -> void:
+	player.id = "player"
+	player.colour = Color(0.3, 0.9, 0.1)
+	player.home_node_id = 0
+	player.is_player_controlled = true
+	
+	enemy.id = "enemy"
+	enemy.colour = Color(1.0, 0.3, 0.3)
+	enemy.home_node_id = 9
+	enemy.is_player_controlled = false
+	
 	_initialize_ownership()
 	_spawn_galaxy_nodes()
 	_draw_connections()
@@ -108,8 +114,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _initialize_ownership() -> void:
 	for id: int in galaxy_nodes:
 		node_ownership[id] = "neutral"
-		node_probes[id] = []
-		enemy_node_probes[id] = []
 	node_ownership[0] = "player"
 	node_ownership[9] = "enemy"
 
@@ -170,15 +174,16 @@ func _spawn_initial_enemy() -> void:
 
 func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
+	probe.initialise(faction, id)
 	probe.position = galaxy_nodes[id]["position"]
 	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
 	probe.clicked.connect(_on_probe_clicked)
-	probe.died.connect(_on_player_probe_died)
-	probe.initialise(faction, id)
+	if faction == player:
+		probe.died.connect(_on_player_probe_died)
+	else:
+		probe.died.connect(_on_enemy_probe_died)
 	add_child(probe)
-
-	node_probes[id].append(probe)
 
 	return probe
 
@@ -195,10 +200,18 @@ func _deselect_probe() -> void:
 	_select_probe(null)
 
 
+func get_probes_at_node(node_id: int, faction: Faction = null) -> Array:
+	var all_probes: Array = get_tree().get_nodes_in_group("probes")
+	var at_node: Array = all_probes.filter(func(p: Area2D) -> bool: return p.current_node_id == node_id)
+	if faction:
+		return at_node.filter(func(p: Area2D) -> bool: return p.faction == faction)
+	return at_node
+
+
 func _on_probe_clicked(probe: Area2D) -> void:
 	if selected_probe == probe:
 		var id: int = probe.current_node_id
-		var probes_at_node: Array = node_probes[id]
+		var probes_at_node: Array = get_probes_at_node(id)
 		if probes_at_node.size() > 1:
 			var idx := probes_at_node.find(probe)
 			var next_idx := (idx + 1) % probes_at_node.size()
@@ -208,7 +221,7 @@ func _on_probe_clicked(probe: Area2D) -> void:
 
 
 func _on_node_left_clicked(id: int) -> void:
-	var probes_at_node: Array = node_probes[id]
+	var probes_at_node: Array = get_probes_at_node(id)
 	if probes_at_node.is_empty():
 		return
 
@@ -239,7 +252,7 @@ func _on_node_right_clicked(id: int) -> void:
 
 	# Handle retreat - take parting damage if leaving combat
 	if current_id in active_combats:
-		var enemy_probes_here: Array = enemy_node_probes[current_id]
+		var enemy_probes_here: Array = get_probes_at_node(current_id, enemy)
 		if enemy_probes_here.size() > 0:
 			var enemy_s := _pool_stat(enemy_probes_here, "strength")
 			var player_d: int = selected_probe.defence
@@ -249,42 +262,33 @@ func _on_node_right_clicked(id: int) -> void:
 			if not selected_probe.is_alive():
 				return
 
-	node_probes[current_id].erase(selected_probe)
-	_update_node_state(current_id)
-
 	var target_pos: Vector2 = galaxy_nodes[id]["position"]
 	selected_probe.move_to_node(target_pos, id)
+	_update_node_state(current_id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
-	node_probes[id].append(probe)
-
-	if enemy_node_probes[id].size() > 0:
+	var players_present: bool = get_probes_at_node(id, player).size() > 0
+	var enemies_present: bool = get_probes_at_node(id, enemy).size() > 0
+	if players_present and enemies_present:
 		_start_combat(id)
-	elif node_ownership[id] != "player":
-		node_ownership[id] = "player"
-
-	_update_node_state(id)
-
-
-func _on_enemy_probe_arrived(probe: Area2D, id: int) -> void:
-	enemy_node_probes[id].append(probe)
-
-	if node_probes[id].size() > 0:
-		_start_combat(id)
-	elif node_ownership[id] != "enemy":
-		node_ownership[id] = "enemy"
+	elif node_ownership[id] != probe.faction.id:
+		node_ownership[id] = probe.faction.id
 
 	_update_node_state(id)
 
 
 # === NODE STATE ===
 
+func sort_by_hp(a: Area2D, b: Area2D) -> bool:
+	return a.hp > b.hp
+
+
 func _update_node_state(id: int) -> void:
 	var node_instance: Area2D = node_instances[id]
 	var ownership: String = node_ownership[id]
-	var player_probes_here: Array = node_probes[id]
-	var enemy_probes_here: Array = enemy_node_probes[id]
+	var player_probes_here: Array = get_probes_at_node(id, player)
+	var enemy_probes_here: Array = get_probes_at_node(id, enemy)
 	var player_count: int = player_probes_here.size()
 	var enemy_count: int = enemy_probes_here.size()
 
@@ -298,12 +302,12 @@ func _update_node_state(id: int) -> void:
 
 	if player_count > 0:
 		# Sort to get actual frontline (highest HP)
-		player_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		player_probes_here.sort_custom(sort_by_hp)
 		player_hp = player_probes_here[0].hp
 		player_max_hp = player_probes_here[0].max_hp
 
 	if enemy_count > 0:
-		enemy_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		enemy_probes_here.sort_custom(sort_by_hp)
 		enemy_hp = enemy_probes_here[0].hp
 		enemy_max_hp = enemy_probes_here[0].max_hp
 
@@ -353,7 +357,7 @@ func _calculate_income(faction: Faction) -> int:
 func _on_build_probe_pressed() -> void:
 	if game_over:
 		return
-	if not player.can_affored(PROBE_COST):
+	if not player.can_afford(PROBE_COST):
 		return
 
 	var spawn_id := 0
@@ -379,17 +383,17 @@ func _start_combat(node_id: int) -> void:
 func _on_combat_tick() -> void:
 	var ended_combats := []
 
-	for node_id in active_combats:
-		var player_probes_here: Array = node_probes[node_id]
-		var enemy_probes_here: Array = enemy_node_probes[node_id]
+	for node_id: int in active_combats:
+		var player_probes_here: Array = get_probes_at_node(node_id, player)
+		var enemy_probes_here: Array = get_probes_at_node(node_id, enemy)
 
 		if player_probes_here.is_empty() or enemy_probes_here.is_empty():
 			ended_combats.append(node_id)
 			continue
 
 		# Sort so highest HP is frontline
-		player_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
-		enemy_probes_here.sort_custom(func(a, b): return a.hp > b.hp)
+		player_probes_here.sort_custom(sort_by_hp)
+		enemy_probes_here.sort_custom(sort_by_hp)
 
 		var player_s := _pool_stat(player_probes_here, "strength")
 		var player_d := _pool_stat(player_probes_here, "defence")
@@ -404,13 +408,13 @@ func _on_combat_tick() -> void:
 
 		_update_node_state(node_id)
 
-	for node_id in ended_combats:
+	for node_id: int in ended_combats:
 		_end_combat(node_id)
 
 
 func _pool_stat(probe_list: Array, stat: String) -> int:
 	var total := 0
-	for probe in probe_list:
+	for probe: Area2D in probe_list:
 		total += probe.get(stat)
 	return total
 
@@ -418,9 +422,9 @@ func _pool_stat(probe_list: Array, stat: String) -> int:
 func _end_combat(node_id: int) -> void:
 	active_combats.erase(node_id)
 
-	if node_probes[node_id].size() > 0:
+	if get_probes_at_node(node_id, player).size() > 0:
 		node_ownership[node_id] = "player"
-	elif enemy_node_probes[node_id].size() > 0:
+	elif get_probes_at_node(node_id, enemy).size() > 0:
 		node_ownership[node_id] = "enemy"
 
 	_update_node_state(node_id)
@@ -428,8 +432,6 @@ func _end_combat(node_id: int) -> void:
 
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
-
-	node_probes[node_id].erase(probe)
 
 	if selected_probe == probe:
 		selected_probe = null
@@ -440,7 +442,6 @@ func _on_player_probe_died(probe: Area2D) -> void:
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 
-	enemy_node_probes[node_id].erase(probe)
 	enemy_last_node.erase(probe)
 
 	_update_node_state(node_id)
@@ -505,11 +506,9 @@ func _enemy_move_probes() -> void:
 
 		if target_id >= 0:
 			enemy_last_node[probe] = current_id
-			enemy_node_probes[current_id].erase(probe)
-			_update_node_state(current_id)
-
 			var target_pos: Vector2 = galaxy_nodes[target_id]["position"]
 			probe.move_to_node(target_pos, target_id)
+			_update_node_state(current_id)
 			break
 
 
@@ -517,7 +516,7 @@ func _enemy_move_probes() -> void:
 
 func _update_hold_timers(delta: float) -> void:
 	# Check if player is holding enemy home
-	if node_ownership[ENEMY_HOME] == "player" and node_probes[ENEMY_HOME].size() > 0:
+	if node_ownership[enemy.home_node_id] == "player" and get_probes_at_node(enemy.home_node_id, player).size() > 0:
 		enemy_home_held_time += delta
 		if enemy_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(true)
@@ -526,7 +525,7 @@ func _update_hold_timers(delta: float) -> void:
 		enemy_home_held_time = 0.0
 
 	# Check if enemy is holding player home
-	if node_ownership[PLAYER_HOME] == "enemy" and enemy_node_probes[PLAYER_HOME].size() > 0:
+	if node_ownership[player.home_node_id] == "enemy" and get_probes_at_node(player.home_node_id, enemy).size() > 0:
 		player_home_held_time += delta
 		if player_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(false)

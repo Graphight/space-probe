@@ -63,11 +63,11 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> v
 	if state == State.MOVING:
 		return
 
-	var old_node_id := current_node_id
+	current_node_id = -1
 	state = State.MOVING
 	var tween := create_tween()
 	tween.tween_property(self, "position", target_pos, duration)
-	tween.tween_callback(_on_arrival.bind(node_id, old_node_id))
+	tween.tween_callback(_on_arrival.bind(node_id))
 
 
 func _on_arrival(node_id: int) -> void:
