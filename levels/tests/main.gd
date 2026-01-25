@@ -33,8 +33,10 @@ var selected_probe: Area2D = null
 
 # === ENEMY STATE ===
 
+var enemy_metal := 0
 var enemy_probes: Array[Area2D] = []
 var enemy_node_probes := {}  # node_id -> Array of enemy probes at that node
+var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 
 
 # === COMBAT STATE ===
@@ -327,15 +329,23 @@ func _update_all_node_states() -> void:
 # === ECONOMY ===
 
 func _on_resource_tick() -> void:
-	var metal_rate := _calculate_income_rate()
-	player_metal += metal_rate
+	player_metal += _calculate_player_income()
+	enemy_metal += _calculate_enemy_income()
 	_update_ui()
 
 
-func _calculate_income_rate() -> int:
+func _calculate_player_income() -> int:
 	var rate := 0
 	for id in node_probes:
 		if node_probes[id].size() > 0 and node_ownership[id] == "player":
+			rate += 1
+	return rate
+
+
+func _calculate_enemy_income() -> int:
+	var rate := 0
+	for id in enemy_node_probes:
+		if enemy_node_probes[id].size() > 0 and node_ownership[id] == "enemy":
 			rate += 1
 	return rate
 
@@ -431,6 +441,7 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 
 	enemy_probes.erase(probe)
 	enemy_node_probes[node_id].erase(probe)
+	enemy_last_node.erase(probe)
 
 	_update_node_state(node_id)
 
@@ -438,15 +449,44 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 # === ENEMY AI ===
 
 func _on_enemy_ai_tick() -> void:
+	_enemy_try_build_probe()
+	_enemy_move_probes()
+
+
+func _enemy_try_build_probe() -> void:
+	if enemy_metal < PROBE_COST:
+		return
+
+	# Find a node with enemy probes to spawn at
+	var spawn_id := -1
+	for id in enemy_node_probes:
+		if enemy_node_probes[id].size() > 0 and node_ownership[id] == "enemy":
+			spawn_id = id
+			break
+
+	if spawn_id < 0:
+		return
+
+	enemy_metal -= PROBE_COST
+	_create_enemy_probe_at_node(spawn_id)
+	_update_node_state(spawn_id)
+
+
+func _enemy_move_probes() -> void:
 	for probe in enemy_probes:
 		if probe.state != probe.State.IDLE:
 			continue
 
 		var current_id: int = probe.current_node_id
 		var connections: Array = galaxy_nodes[current_id]["connections"]
+		var last_visited: int = enemy_last_node.get(probe, -1)
 
 		var target_id := -1
 		for connected_id in connections:
+			# Skip where we just came from (prevents oscillation)
+			if connected_id == last_visited:
+				continue
+
 			var ownership: String = node_ownership[connected_id]
 
 			if ownership == "neutral":
@@ -456,7 +496,16 @@ func _on_enemy_ai_tick() -> void:
 				target_id = connected_id
 				break
 
+		# If no valid target found (only option is where we came from), allow it
+		if target_id < 0 and connections.size() > 0:
+			for connected_id in connections:
+				var ownership: String = node_ownership[connected_id]
+				if ownership != "enemy":
+					target_id = connected_id
+					break
+
 		if target_id >= 0:
+			enemy_last_node[probe] = current_id
 			enemy_node_probes[current_id].erase(probe)
 			_update_node_state(current_id)
 
@@ -468,7 +517,7 @@ func _on_enemy_ai_tick() -> void:
 # === UI ===
 
 func _update_ui() -> void:
-	var income_rate := _calculate_income_rate()
+	var income_rate := _calculate_player_income()
 	metal_label.text = "Metal: %d" % player_metal
 	income_label.text = "Income: +%d/sec" % income_rate
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
