@@ -58,7 +58,7 @@ var node_instances := {}
 @onready var metal_label := $UI/VBoxContainer/MetalLabel
 @onready var income_label := $UI/VBoxContainer/IncomeLabel
 @onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
-@onready var resource_timer := $ResourceTimer
+@onready var economy_system := $EconomySystem
 @onready var enemy_ai_timer := $EnemyAITimer
 @onready var combat_timer := $CombatTimer
 @onready var game_over_overlay := $UI/GameOverOverlay
@@ -87,7 +87,8 @@ func _ready() -> void:
 	_spawn_initial_enemy()
 	_update_all_node_states()
 	_update_ui()
-	resource_timer.timeout.connect(_on_resource_tick)
+	economy_system.factions.assign([player, enemy])
+	economy_system.tick_completed.connect(_on_economy_tick)
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
 	combat_timer.timeout.connect(_on_combat_tick)
@@ -329,19 +330,8 @@ func _update_all_node_states() -> void:
 
 # === ECONOMY ===
 
-func _on_resource_tick() -> void:
-	player.earn(_calculate_income(player))
-	enemy.earn(_calculate_income(enemy))
+func _on_economy_tick() -> void:
 	_update_ui()
-
-
-func _calculate_income(faction: Faction) -> int:
-	var rate := 0
-	var all_probes := get_tree().get_nodes_in_group("probes")
-	for probe in all_probes:
-		if probe.faction == faction:
-			rate += 1
-	return rate
 
 
 func _on_build_probe_pressed() -> void:
@@ -522,7 +512,7 @@ func _update_hold_timers(delta: float) -> void:
 
 func _trigger_game_over(player_won: bool) -> void:
 	game_over = true
-	resource_timer.stop()
+	economy_system.timer.stop()
 	enemy_ai_timer.stop()
 	combat_timer.stop()
 
@@ -543,7 +533,7 @@ func _on_restart_pressed() -> void:
 # === UI ===
 
 func _update_ui() -> void:
-	var income_rate := _calculate_income(player)
+	var income_rate: int = economy_system.calculate_income(player)
 	metal_label.text = "Metal: %d" % player.metal
 	income_label.text = "Income: +%d/sec" % income_rate
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST

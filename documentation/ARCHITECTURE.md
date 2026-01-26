@@ -11,6 +11,9 @@
 │   │   └── camera_controller.gd # Zoom, pan, position clamping
 │   ├── faction/
 │   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
+│   ├── systems/
+│   │   ├── economy_system.gd    # Income calculation and ticking
+│   │   └── economy_system.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
@@ -47,7 +50,7 @@ Main (Node2D) - main.gd
 │       └── VBoxContainer
 │           ├── GameOverLabel
 │           └── RestartButton
-├── ResourceTimer (Timer)        # 1 second - economy ticks
+├── EconomySystem (Node)         # Extracted - owns Timer, factions, income logic
 ├── EnemyAITimer (Timer)         # 3 seconds - AI decision ticks
 └── CombatTimer (Timer)          # 1.5 seconds - combat resolution ticks
 ```
@@ -174,3 +177,7 @@ Main (Node2D) - coordinator only
     └── Owns: hold timers, game_over state
     └── Exposes: signals for game_over
 ```
+
+## Tech Debt
+
+- [ ] All systems should listen for a `game_ended` signal from Main/GameSession instead of Main reaching into each system's timer to stop it
