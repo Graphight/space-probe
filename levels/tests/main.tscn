@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://br1i2xdhfexov"]
+[gd_scene load_steps=7 format=3 uid="uid://br1i2xdhfexov"]
 
 [ext_resource type="Script" uid="uid://bycr72fifuwsd" path="res://levels/tests/main.gd" id="1"]
 [ext_resource type="Script" path="res://components/controller/camera_controller.gd" id="2"]
 [ext_resource type="PackedScene" path="res://components/systems/economy_system.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://components/systems/combat_system.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://components/systems/enemy_ai.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://components/galaxy/galaxy.tscn" id="6"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -14,11 +15,7 @@ position = Vector2(500, 300)
 zoom = Vector2(1.2, 1.2)
 script = ExtResource("2")
 
-[node name="GalaxyMap" type="Node2D" parent="."]
-
-[node name="Connections" type="Node2D" parent="GalaxyMap"]
-
-[node name="Nodes" type="Node2D" parent="GalaxyMap"]
+[node name="Galaxy" parent="." instance=ExtResource("6")]
 
 [node name="UI" type="CanvasLayer" parent="."]
 

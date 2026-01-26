@@ -2,26 +2,10 @@ extends Node2D
 
 # === CONSTANTS ===
 
-const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
+const GALAXY_DATA := preload("res://levels/tests/test_galaxy.tres")
 const PROBE_COST := 10
 const HOLD_DURATION := 10.0
-
-
-# === GALAXY DATA ===
-
-var galaxy_nodes := {
-	0: {"position": Vector2(150, 300), "connections": [1, 2]},
-	1: {"position": Vector2(300, 150), "connections": [0, 3, 4]},
-	2: {"position": Vector2(300, 450), "connections": [0, 5]},
-	3: {"position": Vector2(500, 100), "connections": [1, 6]},
-	4: {"position": Vector2(500, 250), "connections": [1, 5, 6, 7]},
-	5: {"position": Vector2(500, 400), "connections": [2, 4, 8]},
-	6: {"position": Vector2(700, 175), "connections": [3, 4, 7, 9]},
-	7: {"position": Vector2(700, 325), "connections": [4, 6, 8, 9]},
-	8: {"position": Vector2(700, 475), "connections": [5, 7]},
-	9: {"position": Vector2(900, 250), "connections": [6, 7]},
-}
 
 
 # === FACTION STATE ===
@@ -39,16 +23,9 @@ var enemy_home_held_time := 0.0
 var game_over := false
 
 
-# === SHARED STATE ===
-
-var node_ownership := {}
-var node_instances := {}
-
-
 # === NODE REFERENCES ===
 
-@onready var connections_container := $GalaxyMap/Connections
-@onready var nodes_container := $GalaxyMap/Nodes
+@onready var galaxy := $Galaxy
 @onready var metal_label := $UI/VBoxContainer/MetalLabel
 @onready var income_label := $UI/VBoxContainer/IncomeLabel
 @onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
@@ -68,32 +45,37 @@ func _ready() -> void:
 	player.colour = Color(0.3, 0.9, 0.1)
 	player.home_node_id = 0
 	player.is_player_controlled = true
-	
+
 	enemy.id = "enemy"
 	enemy.colour = Color(1.0, 0.3, 0.3)
 	enemy.home_node_id = 9
 	enemy.is_player_controlled = false
-	
-	_initialize_ownership()
-	_spawn_galaxy_nodes()
-	_draw_connections()
+
+	galaxy.initialize(GALAXY_DATA, player.home_node_id, player, enemy.home_node_id, enemy)
+	galaxy.node_left_clicked.connect(_on_node_left_clicked)
+	galaxy.node_right_clicked.connect(_on_node_right_clicked)
+
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
-	_update_all_node_states()
+	galaxy.update_all_displays(combat_system, enemy, player)
 	_update_ui()
+
 	economy_system.factions.assign([player, enemy])
 	economy_system.tick_completed.connect(_on_economy_tick)
+
+	combat_system.galaxy = galaxy
 	combat_system.player_faction = player
 	combat_system.enemy_faction = enemy
 	combat_system.combat_started.connect(_on_combat_started)
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
+
 	enemy_ai.faction = enemy
 	enemy_ai.probe_cost = PROBE_COST
-	enemy_ai.galaxy_nodes = galaxy_nodes
-	enemy_ai.node_ownership = node_ownership
+	enemy_ai.galaxy = galaxy
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
+
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
@@ -113,58 +95,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_deselect_probe()
 
 
-# === GALAXY SETUP ===
-
-func _initialize_ownership() -> void:
-	for id: int in galaxy_nodes:
-		node_ownership[id] = null
-	node_ownership[0] = player
-	node_ownership[9] = enemy
-
-
-func _spawn_galaxy_nodes() -> void:
-	for id: int in galaxy_nodes:
-		var node_data: Dictionary = galaxy_nodes[id]
-		var instance: Area2D = SCENE_GALAXY_NODE.instantiate()
-		instance.node_id = id
-		instance.position = node_data["position"]
-		instance.left_clicked.connect(_on_node_left_clicked)
-		instance.right_clicked.connect(_on_node_right_clicked)
-		nodes_container.add_child(instance)
-		node_instances[id] = instance
-
-
-func _draw_connections() -> void:
-	var drawn_pairs := {}
-
-	for id: int in galaxy_nodes:
-		var node_data: Dictionary = galaxy_nodes[id]
-		var from_pos: Vector2 = node_data["position"]
-
-		for connected_id: int in node_data["connections"]:
-			var pair_key := _make_pair_key(id, connected_id)
-			if pair_key in drawn_pairs:
-				continue
-
-			drawn_pairs[pair_key] = true
-			var to_pos: Vector2 = galaxy_nodes[connected_id]["position"]
-			_create_connection_line(from_pos, to_pos)
-
-
-func _make_pair_key(a: int, b: int) -> String:
-	if a < b:
-		return "%d-%d" % [a, b]
-	return "%d-%d" % [b, a]
-
-
-func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
-	var line := Line2D.new()
-	line.points = [from_pos, to_pos]
-	line.width = 2.0
-	line.default_color = Color(0.4, 0.4, 0.4, 0.6)
-	connections_container.add_child(line)
-
-
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
@@ -179,7 +109,7 @@ func _spawn_initial_enemy() -> void:
 func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
 	probe.initialise(faction, id)
-	probe.position = galaxy_nodes[id]["position"]
+	probe.position = galaxy.get_node_position(id)
 	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
 	probe.clicked.connect(_on_probe_clicked)
@@ -204,18 +134,10 @@ func _deselect_probe() -> void:
 	_select_probe(null)
 
 
-func get_probes_at_node(node_id: int, faction: Faction = null) -> Array:
-	var all_probes: Array = get_tree().get_nodes_in_group("probes")
-	var at_node: Array = all_probes.filter(func(p: Area2D) -> bool: return p.current_node_id == node_id)
-	if faction:
-		return at_node.filter(func(p: Area2D) -> bool: return p.faction == faction)
-	return at_node
-
-
 func _on_probe_clicked(probe: Area2D) -> void:
 	if selected_probe == probe:
 		var id: int = probe.current_node_id
-		var probes_at_node: Array = get_probes_at_node(id)
+		var probes_at_node: Array = galaxy.get_probes_at_node(id)
 		if probes_at_node.size() > 1:
 			var idx := probes_at_node.find(probe)
 			var next_idx := (idx + 1) % probes_at_node.size()
@@ -225,7 +147,7 @@ func _on_probe_clicked(probe: Area2D) -> void:
 
 
 func _on_node_left_clicked(id: int) -> void:
-	var probes_at_node: Array = get_probes_at_node(id)
+	var probes_at_node: Array = galaxy.get_probes_at_node(id)
 	if probes_at_node.is_empty():
 		return
 
@@ -250,8 +172,7 @@ func _on_node_right_clicked(id: int) -> void:
 	if current_id == id:
 		return
 
-	var connections: Array = galaxy_nodes[current_id]["connections"]
-	if id not in connections:
+	if not galaxy.are_nodes_connected(current_id, id):
 		return
 
 	# Handle retreat - take parting damage if leaving combat
@@ -265,69 +186,24 @@ func _on_node_right_clicked(id: int) -> void:
 		if not is_instance_valid(selected_probe) or not selected_probe.is_alive():
 			return
 
-	var target_pos: Vector2 = galaxy_nodes[id]["position"]
+	var target_pos: Vector2 = galaxy.get_node_position(id)
 	selected_probe.move_to_node(target_pos, id)
-	_update_node_state(current_id)
+	_update_node_display(current_id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
-	var players_present: bool = get_probes_at_node(id, player).size() > 0
-	var enemies_present: bool = get_probes_at_node(id, enemy).size() > 0
+	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
+	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
 	if players_present and enemies_present:
 		combat_system.start_combat(id)
-	elif node_ownership[id] != probe.faction:
-		node_ownership[id] = probe.faction
+	elif galaxy.get_node_owner(id) != probe.faction:
+		galaxy.set_node_owner(id, probe.faction)
 
-	_update_node_state(id)
-
-
-# === NODE STATE ===
-
-func sort_by_hp(a: Area2D, b: Area2D) -> bool:
-	return a.hp > b.hp
+	_update_node_display(id)
 
 
-func _update_node_state(id: int) -> void:
-	var node_instance: Area2D = node_instances[id]
-	var owner_faction: Faction = node_ownership[id]
-	var player_probes_here: Array = get_probes_at_node(id, player)
-	var enemy_probes_here: Array = get_probes_at_node(id, enemy)
-	var player_count: int = player_probes_here.size()
-	var enemy_count: int = enemy_probes_here.size()
-
-	var player_hp := 0
-	var player_max_hp := 0
-	var enemy_hp := 0
-	var enemy_max_hp := 0
-
-	if player_count > 0:
-		player_probes_here.sort_custom(sort_by_hp)
-		player_hp = player_probes_here[0].hp
-		player_max_hp = player_probes_here[0].max_hp
-
-	if enemy_count > 0:
-		enemy_probes_here.sort_custom(sort_by_hp)
-		enemy_hp = enemy_probes_here[0].hp
-		enemy_max_hp = enemy_probes_here[0].max_hp
-
-	var is_contested: bool = combat_system.is_node_contested(id)
-	node_instance.update_display(
-		owner_faction,
-		is_contested,
-		enemy,
-		enemy_count,
-		enemy_hp,
-		enemy_max_hp,
-		player,
-		player_count,
-		player_hp,
-		player_max_hp
-	)
-
-
-func _update_all_node_states() -> void:
-	for id: int in galaxy_nodes:
-		_update_node_state(id)
+func _update_node_display(id: int) -> void:
+	galaxy.update_node_display(id, combat_system.is_node_contested(id), enemy, player)
 
 
 # === ECONOMY ===
@@ -348,7 +224,7 @@ func _on_build_probe_pressed() -> void:
 
 	player.spend(PROBE_COST)
 	var new_probe := _create_probe_at_node(spawn_id, player)
-	_update_node_state(spawn_id)
+	_update_node_display(spawn_id)
 	_select_probe(new_probe)
 	_update_ui()
 
@@ -356,17 +232,17 @@ func _on_build_probe_pressed() -> void:
 # === COMBAT ===
 
 func _on_combat_started(node_id: int) -> void:
-	_update_node_state(node_id)
+	_update_node_display(node_id)
 
 
 func _on_combat_tick_completed(node_id: int) -> void:
-	_update_node_state(node_id)
+	_update_node_display(node_id)
 
 
 func _on_combat_ended(node_id: int, winner: Faction) -> void:
 	if winner:
-		node_ownership[node_id] = winner
-	_update_node_state(node_id)
+		galaxy.set_node_owner(node_id, winner)
+	_update_node_display(node_id)
 
 
 func _on_player_probe_died(probe: Area2D) -> void:
@@ -375,31 +251,31 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	if selected_probe == probe:
 		selected_probe = null
 
-	_update_node_state(node_id)
+	_update_node_display(node_id)
 
 
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	enemy_ai.on_probe_died(probe)
-	_update_node_state(node_id)
+	_update_node_display(node_id)
 
 
 # === ENEMY AI ===
 
 func _on_enemy_build_requested(node_id: int) -> void:
 	_create_probe_at_node(node_id, enemy)
-	_update_node_state(node_id)
+	_update_node_display(node_id)
 
 
 func _on_enemy_probe_moved(from_node_id: int) -> void:
-	_update_node_state(from_node_id)
+	_update_node_display(from_node_id)
 
 
 # === WIN/LOSE ===
 
 func _update_hold_timers(delta: float) -> void:
 	# Check if player is holding enemy home
-	if node_ownership[enemy.home_node_id] == player and get_probes_at_node(enemy.home_node_id, player).size() > 0:
+	if galaxy.get_node_owner(enemy.home_node_id) == player and galaxy.get_probes_at_node(enemy.home_node_id, player).size() > 0:
 		enemy_home_held_time += delta
 		if enemy_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(true)
@@ -408,7 +284,7 @@ func _update_hold_timers(delta: float) -> void:
 		enemy_home_held_time = 0.0
 
 	# Check if enemy is holding player home
-	if node_ownership[player.home_node_id] == enemy and get_probes_at_node(player.home_node_id, enemy).size() > 0:
+	if galaxy.get_node_owner(player.home_node_id) == enemy and galaxy.get_probes_at_node(player.home_node_id, enemy).size() > 0:
 		player_home_held_time += delta
 		if player_home_held_time >= HOLD_DURATION:
 			_trigger_game_over(false)

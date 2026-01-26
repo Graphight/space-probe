@@ -35,4 +35,16 @@ Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 - Use type hinting for function and class parameters
 - No emojis or glyphs, only use standard keyboard options
 
+### GDScript Reserved Names
+Avoid these method/property names - they shadow built-in Node/Object methods:
+- `get_position`, `set_position` - Node2D transform
+- `get_owner`, `set_owner` - scene tree ownership
+- `is_connected`, `connect`, `disconnect` - signal connections
+- `get_name`, `set_name`, `get_parent`, `get_node` - scene tree navigation
+- `emit_signal`, `has_signal` - signal emission
+- `get_class`, `is_class` - type checking
+- `duplicate`, `free`, `queue_free` - object lifecycle
+
+When naming methods that could collide, prefix with context (e.g., `get_node_position` instead of `get_position`).
+
 

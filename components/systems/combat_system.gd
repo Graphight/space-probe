@@ -5,6 +5,7 @@ signal combat_started(node_id: int)
 signal combat_tick_completed(node_id: int)
 signal combat_ended(node_id: int, winner: Faction)
 
+var galaxy: Galaxy
 var player_faction: Faction
 var enemy_faction: Faction
 var active_combats := {}
@@ -31,8 +32,8 @@ func _on_timer_timeout() -> void:
 	var ended_combats := []
 
 	for node_id: int in active_combats:
-		var player_probes := _get_probes_at_node(node_id, player_faction)
-		var enemy_probes := _get_probes_at_node(node_id, enemy_faction)
+		var player_probes := galaxy.get_probes_at_node(node_id, player_faction)
+		var enemy_probes := galaxy.get_probes_at_node(node_id, enemy_faction)
 
 		if player_probes.is_empty() or enemy_probes.is_empty():
 			ended_combats.append(node_id)
@@ -61,8 +62,8 @@ func _on_timer_timeout() -> void:
 func _end_combat(node_id: int) -> void:
 	active_combats.erase(node_id)
 
-	var player_probes := _get_probes_at_node(node_id, player_faction)
-	var enemy_probes := _get_probes_at_node(node_id, enemy_faction)
+	var player_probes := galaxy.get_probes_at_node(node_id, player_faction)
+	var enemy_probes := galaxy.get_probes_at_node(node_id, enemy_faction)
 
 	var winner: Faction = null
 	if player_probes.size() > 0:
@@ -74,19 +75,11 @@ func _end_combat(node_id: int) -> void:
 
 
 func get_pooled_stats(node_id: int, faction: Faction) -> Dictionary:
-	var probes := _get_probes_at_node(node_id, faction)
+	var probes := galaxy.get_probes_at_node(node_id, faction)
 	return {
 		"strength": _pool_stat(probes, "strength"),
 		"defence": _pool_stat(probes, "defence")
 	}
-
-
-func _get_probes_at_node(node_id: int, faction: Faction = null) -> Array:
-	var all_probes := get_tree().get_nodes_in_group("probes")
-	var at_node := all_probes.filter(func(p: Area2D) -> bool: return p.current_node_id == node_id)
-	if faction:
-		return at_node.filter(func(p: Area2D) -> bool: return p.faction == faction)
-	return at_node
 
 
 func _sort_by_hp(a: Area2D, b: Area2D) -> bool:

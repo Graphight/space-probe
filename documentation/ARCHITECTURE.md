@@ -11,6 +11,10 @@
 │   │   └── camera_controller.gd # Zoom, pan, position clamping
 │   ├── faction/
 │   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
+│   ├── galaxy/
+│   │   ├── galaxy.gd            # Galaxy data, ownership, display coordination
+│   │   ├── galaxy.tscn          # Scene with Connections/Nodes containers
+│   │   └── galaxy_data.gd       # Resource class for level-specific layouts
 │   ├── systems/
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
@@ -30,8 +34,9 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Main game controller (~560 lines)
-│       └── main.tscn            # Test scene
+│       ├── main.gd              # Level coordinator (~340 lines)
+│       ├── main.tscn            # Test scene
+│       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
 └── README.md
 ```
@@ -41,7 +46,7 @@
 ```
 Main (Node2D) - main.gd
 ├── Camera2D - camera_controller.gd
-├── GalaxyMap (Node2D)
+├── Galaxy (Node2D) - galaxy.gd
 │   ├── Connections (Node2D)     # Line2D children for node connections
 │   └── Nodes (Node2D)           # GalaxyNode children
 ├── UI (CanvasLayer)
@@ -54,9 +59,9 @@ Main (Node2D) - main.gd
 │       └── VBoxContainer
 │           ├── GameOverLabel
 │           └── RestartButton
-├── EconomySystem (Node)         # Extracted - owns Timer, factions, income logic
-├── CombatSystem (Node)          # Extracted - owns Timer, active_combats, damage logic
-└── EnemyAI (Node)               # Extracted - owns Timer, last_visited, decision logic
+├── EconomySystem (Node)         # Owns Timer, factions, income logic
+├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
+└── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
 ```
 
 Probes are added as direct children of Main at runtime.
@@ -117,30 +122,66 @@ signal right_clicked(node_id)
 func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp)
 ```
 
+### GalaxyData (Resource)
+
+```gdscript
+class_name GalaxyData
+extends Resource
+
+@export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int]}
+```
+
+Level-specific galaxy layouts are defined as .tres files using this resource class.
+
+### Galaxy (Node2D)
+
+```gdscript
+class_name Galaxy
+extends Node2D
+
+signal node_left_clicked(node_id: int)
+signal node_right_clicked(node_id: int)
+
+var node_data: Dictionary      # id -> {position, connections}
+var node_ownership: Dictionary # id -> Faction or null
+var node_instances: Dictionary # id -> Area2D
+
+func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction)
+func get_node_position(node_id: int) -> Vector2
+func get_connections(node_id: int) -> Array
+func get_node_owner(node_id: int) -> Faction
+func set_node_owner(node_id: int, faction: Faction)
+func are_nodes_connected(from_id: int, to_id: int) -> bool
+func get_instance(node_id: int) -> Area2D
+func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
+func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
+func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction)
+```
+
 ## Key Patterns
 
 ### Faction-Based Ownership
 
-`node_ownership` dictionary stores `Faction` references (or `null` for neutral):
+`node_ownership` dictionary in Galaxy stores `Faction` references (or `null` for neutral):
 ```gdscript
-var node_ownership := {}  # node_id -> Faction or null
-node_ownership[0] = player
-node_ownership[9] = enemy
-node_ownership[5] = null  # neutral
+# Access via Galaxy methods
+galaxy.get_node_owner(node_id)  # Returns Faction or null
+galaxy.set_node_owner(node_id, faction)
 ```
 
 ### Probe Group Queries
 
-Probes self-register to groups on init. Query scene tree instead of maintaining arrays:
+Probes self-register to groups on init. Galaxy provides the canonical query method:
 ```gdscript
-# All probes
+# All probes at a node
+galaxy.get_probes_at_node(node_id)
+
+# Faction-specific probes at a node
+galaxy.get_probes_at_node(node_id, faction)
+
+# Direct group queries still available
 get_tree().get_nodes_in_group("probes")
-
-# Faction-specific probes
 get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
-
-# Helper function in main.gd
-func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 ```
 
 ### Signal-Based Communication
@@ -149,35 +190,40 @@ func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 - GalaxyNodes emit `left_clicked`, `right_clicked`
 - Main.gd connects to all signals and coordinates systems
 
-## System Responsibilities (Currently in main.gd)
+## System Responsibilities
 
-| System | Responsibility | Timer |
-|--------|---------------|-------|
-| Galaxy Setup | Create nodes, draw connections, init ownership | Once |
-| Probe Management | Spawn probes, handle selection, process movement | On demand |
-| Economy | Calculate income, tick faction metal | ResourceTimer (1s) |
-| Combat | Resolve damage, determine winners | CombatTimer (1.5s) |
-| Enemy AI | Build probes, choose movement targets | EnemyAITimer (3s) |
-| Win/Lose | Check home node capture, show game over | _process (every frame) |
-| UI | Update labels, button state | On demand |
+| System | Location | Responsibility | Timer |
+|--------|----------|---------------|-------|
+| Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries | Once (init) |
+| Probe Management | main.gd | Spawn probes, handle selection, process movement | On demand |
+| Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
+| Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
+| Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
+| Win/Lose | main.gd | Check home node capture, show game over | _process |
+| UI | main.gd | Update labels, button state | On demand |
 
-## Planned Extractions (Phase 5)
+## Current Architecture
 
 ```
-Main (Node2D) - coordinator only
+Main (Node2D) - level coordinator
 ├── Galaxy (Node2D scene)
-│   └── Owns: nodes, connections, node_ownership, node_instances
-│   └── Exposes: get_node_position(), set_owner(), signals for clicks
+│   └── Owns: node_data, node_ownership, node_instances
+│   └── Exposes: get_node_position(), get_node_owner(), set_node_owner(), get_probes_at_node()
+│   └── Signals: node_left_clicked, node_right_clicked
 ├── CombatSystem (Node)
-│   └── Owns: active_combats, CombatTimer
-│   └── Exposes: start_combat(), signals for combat_ended
+│   └── Owns: active_combats, Timer
+│   └── Uses: Galaxy for probe queries
+│   └── Exposes: start_combat(), is_node_contested(), get_pooled_stats()
+│   └── Signals: combat_started, combat_tick_completed, combat_ended
 ├── EconomySystem (Node)
-│   └── Owns: ResourceTimer
-│   └── Exposes: calculate_income(), signals for resource_tick
+│   └── Owns: Timer, factions
+│   └── Exposes: calculate_income()
+│   └── Signals: tick_completed
 ├── EnemyAI (Node)
-│   └── Owns: enemy_last_node, EnemyAITimer
-│   └── Exposes: signals for wants_to_build, wants_to_move
-└── GameSession (Node)
+│   └── Owns: Timer, last_visited
+│   └── Uses: Galaxy for node data and ownership queries
+│   └── Signals: build_requested, probe_moved
+└── [Future] GameSession (Node)
     └── Owns: hold timers, game_over state
     └── Exposes: signals for game_over
 ```

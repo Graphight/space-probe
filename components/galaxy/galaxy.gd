@@ -1,0 +1,157 @@
+class_name Galaxy
+extends Node2D
+
+signal node_left_clicked(node_id: int)
+signal node_right_clicked(node_id: int)
+
+const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
+
+var node_data: Dictionary = {}      # id -> {position: Vector2, connections: Array}
+var node_ownership: Dictionary = {} # id -> Faction or null
+var node_instances: Dictionary = {} # id -> Area2D
+
+@onready var connections_container := $Connections
+@onready var nodes_container := $Nodes
+
+
+func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction) -> void:
+	node_data = data.nodes.duplicate(true)
+
+	for id: int in node_data:
+		node_ownership[id] = null
+	node_ownership[player_home] = player
+	node_ownership[enemy_home] = enemy
+
+	_spawn_nodes()
+	_draw_connections()
+
+
+func get_node_position(node_id: int) -> Vector2:
+	return node_data[node_id]["position"]
+
+
+func get_connections(node_id: int) -> Array:
+	return node_data[node_id]["connections"]
+
+
+func get_node_owner(node_id: int) -> Faction:
+	return node_ownership[node_id]
+
+
+func set_node_owner(node_id: int, faction: Faction) -> void:
+	node_ownership[node_id] = faction
+
+
+func are_nodes_connected(from_id: int, to_id: int) -> bool:
+	var connections: Array = node_data[from_id]["connections"]
+	return to_id in connections
+
+
+func get_instance(node_id: int) -> Area2D:
+	return node_instances[node_id]
+
+
+func get_probes_at_node(node_id: int, faction: Faction = null) -> Array:
+	var all_probes: Array = get_tree().get_nodes_in_group("probes")
+	var at_node: Array = all_probes.filter(func(p: Area2D) -> bool: return p.current_node_id == node_id)
+	if faction:
+		return at_node.filter(func(p: Area2D) -> bool: return p.faction == faction)
+	return at_node
+
+
+func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction) -> void:
+	var node_instance: Area2D = node_instances[node_id]
+	var owner_faction: Faction = node_ownership[node_id]
+	var left_probes: Array = get_probes_at_node(node_id, left_faction)
+	var right_probes: Array = get_probes_at_node(node_id, right_faction)
+	var left_count: int = left_probes.size()
+	var right_count: int = right_probes.size()
+
+	var left_hp := 0
+	var left_max_hp := 0
+	var right_hp := 0
+	var right_max_hp := 0
+
+	if left_count > 0:
+		left_probes.sort_custom(_sort_by_hp)
+		left_hp = left_probes[0].hp
+		left_max_hp = left_probes[0].max_hp
+
+	if right_count > 0:
+		right_probes.sort_custom(_sort_by_hp)
+		right_hp = right_probes[0].hp
+		right_max_hp = right_probes[0].max_hp
+
+	node_instance.update_display(
+		owner_faction,
+		is_contested,
+		left_faction,
+		left_count,
+		left_hp,
+		left_max_hp,
+		right_faction,
+		right_count,
+		right_hp,
+		right_max_hp
+	)
+
+
+func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction) -> void:
+	for id: int in node_data:
+		var is_contested: bool = combat_system.is_node_contested(id)
+		update_node_display(id, is_contested, left_faction, right_faction)
+
+
+func _spawn_nodes() -> void:
+	for id: int in node_data:
+		var data: Dictionary = node_data[id]
+		var instance: Area2D = SCENE_GALAXY_NODE.instantiate()
+		instance.node_id = id
+		instance.position = data["position"]
+		instance.left_clicked.connect(_on_node_left_clicked)
+		instance.right_clicked.connect(_on_node_right_clicked)
+		nodes_container.add_child(instance)
+		node_instances[id] = instance
+
+
+func _draw_connections() -> void:
+	var drawn_pairs := {}
+
+	for id: int in node_data:
+		var data: Dictionary = node_data[id]
+		var from_pos: Vector2 = data["position"]
+
+		for connected_id: int in data["connections"]:
+			var pair_key := _make_pair_key(id, connected_id)
+			if pair_key in drawn_pairs:
+				continue
+
+			drawn_pairs[pair_key] = true
+			var to_pos: Vector2 = node_data[connected_id]["position"]
+			_create_connection_line(from_pos, to_pos)
+
+
+func _make_pair_key(a: int, b: int) -> String:
+	if a < b:
+		return "%d-%d" % [a, b]
+	return "%d-%d" % [b, a]
+
+
+func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
+	var line := Line2D.new()
+	line.points = [from_pos, to_pos]
+	line.width = 2.0
+	line.default_color = Color(0.4, 0.4, 0.4, 0.6)
+	connections_container.add_child(line)
+
+
+func _sort_by_hp(a: Area2D, b: Area2D) -> bool:
+	return a.hp > b.hp
+
+
+func _on_node_left_clicked(id: int) -> void:
+	node_left_clicked.emit(id)
+
+
+func _on_node_right_clicked(id: int) -> void:
+	node_right_clicked.emit(id)
