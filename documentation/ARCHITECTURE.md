@@ -21,7 +21,9 @@
 │   │   ├── economy_system.gd    # Income calculation and ticking
 │   │   ├── economy_system.tscn
 │   │   ├── enemy_ai.gd          # AI decision making and movement
-│   │   └── enemy_ai.tscn
+│   │   ├── enemy_ai.tscn
+│   │   ├── game_session.gd      # Win/lose logic, hold timers
+│   │   └── game_session.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
@@ -34,7 +36,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~340 lines)
+│       ├── main.gd              # Level coordinator (~310 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -61,7 +63,8 @@ Main (Node2D) - main.gd
 │           └── RestartButton
 ├── EconomySystem (Node)         # Owns Timer, factions, income logic
 ├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
-└── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
+├── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
+└── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
 ```
 
 Probes are added as direct children of Main at runtime.
@@ -199,7 +202,7 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
 | Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
-| Win/Lose | main.gd | Check home node capture, show game over | _process |
+| Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
 | UI | main.gd | Update labels, button state | On demand |
 
 ## Current Architecture
@@ -223,9 +226,11 @@ Main (Node2D) - level coordinator
 │   └── Owns: Timer, last_visited
 │   └── Uses: Galaxy for node data and ownership queries
 │   └── Signals: build_requested, probe_moved
-└── [Future] GameSession (Node)
+└── GameSession (Node)
     └── Owns: hold timers, game_over state
-    └── Exposes: signals for game_over
+    └── Uses: Galaxy for ownership and probe queries
+    └── Exposes: is_game_over(), get_hold_progress(), update(delta)
+    └── Signals: game_ended(player_won)
 ```
 
 ## Tech Debt

@@ -5,7 +5,6 @@ extends Node2D
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const GALAXY_DATA := preload("res://levels/tests/test_galaxy.tres")
 const PROBE_COST := 10
-const HOLD_DURATION := 10.0
 
 
 # === FACTION STATE ===
@@ -14,13 +13,6 @@ var player := Faction.new()
 var selected_probe: Area2D = null
 
 var enemy := Faction.new()
-
-
-# === WIN/LOSE STATE ===
-
-var player_home_held_time := 0.0
-var enemy_home_held_time := 0.0
-var game_over := false
 
 
 # === NODE REFERENCES ===
@@ -32,6 +24,7 @@ var game_over := false
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
+@onready var game_session := $GameSession
 @onready var game_over_overlay := $UI/GameOverOverlay
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
@@ -76,20 +69,25 @@ func _ready() -> void:
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
 
+	game_session.galaxy = galaxy
+	game_session.player = player
+	game_session.enemy = enemy
+	game_session.game_ended.connect(_on_game_ended)
+
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
 
 
 func _process(delta: float) -> void:
-	if game_over:
+	if game_session.is_game_over():
 		return
-	_update_hold_timers(delta)
+	game_session.update(delta)
 	_update_hold_progress_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if game_over:
+	if game_session.is_game_over():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_deselect_probe()
@@ -161,7 +159,7 @@ func _on_node_left_clicked(id: int) -> void:
 
 
 func _on_node_right_clicked(id: int) -> void:
-	if game_over:
+	if game_session.is_game_over():
 		return
 	if not selected_probe:
 		return
@@ -213,7 +211,7 @@ func _on_economy_tick() -> void:
 
 
 func _on_build_probe_pressed() -> void:
-	if game_over:
+	if game_session.is_game_over():
 		return
 	if not player.can_afford(PROBE_COST):
 		return
@@ -271,30 +269,9 @@ func _on_enemy_probe_moved(from_node_id: int) -> void:
 	_update_node_display(from_node_id)
 
 
-# === WIN/LOSE ===
+# === GAME SESSION ===
 
-func _update_hold_timers(delta: float) -> void:
-	# Check if player is holding enemy home
-	if galaxy.get_node_owner(enemy.home_node_id) == player and galaxy.get_probes_at_node(enemy.home_node_id, player).size() > 0:
-		enemy_home_held_time += delta
-		if enemy_home_held_time >= HOLD_DURATION:
-			_trigger_game_over(true)
-			return
-	else:
-		enemy_home_held_time = 0.0
-
-	# Check if enemy is holding player home
-	if galaxy.get_node_owner(player.home_node_id) == enemy and galaxy.get_probes_at_node(player.home_node_id, enemy).size() > 0:
-		player_home_held_time += delta
-		if player_home_held_time >= HOLD_DURATION:
-			_trigger_game_over(false)
-			return
-	else:
-		player_home_held_time = 0.0
-
-
-func _trigger_game_over(player_won: bool) -> void:
-	game_over = true
+func _on_game_ended(player_won: bool) -> void:
 	economy_system.timer.stop()
 	combat_system.timer.stop()
 	enemy_ai.timer.stop()
@@ -324,11 +301,12 @@ func _update_ui() -> void:
 
 
 func _update_hold_progress_ui() -> void:
-	if enemy_home_held_time > 0:
-		hold_progress_label.text = "Capturing enemy base: %.1fs / %.1fs" % [enemy_home_held_time, HOLD_DURATION]
+	var progress: Dictionary = game_session.get_hold_progress()
+	if progress["player_capturing"] > 0:
+		hold_progress_label.text = "Capturing enemy base: %.1fs / %.1fs" % [progress["player_capturing"], progress["duration"]]
 		hold_progress_label.show()
-	elif player_home_held_time > 0:
-		hold_progress_label.text = "DEFEND! Enemy capturing: %.1fs / %.1fs" % [player_home_held_time, HOLD_DURATION]
+	elif progress["enemy_capturing"] > 0:
+		hold_progress_label.text = "DEFEND! Enemy capturing: %.1fs / %.1fs" % [progress["enemy_capturing"], progress["duration"]]
 		hold_progress_label.show()
 	else:
 		hold_progress_label.hide()
