@@ -62,24 +62,23 @@
 
 ---
 
-## Phase 5: Architecture Refactor [IN PROGRESS]
+## Phase 5: Architecture Refactor [COMPLETE]
 
 **Goal:** Clean up main.gd, extract systems, improve extensibility.
 
-**Completed:**
 - [x] Faction abstraction (Faction resource with id, colour, metal, helpers)
 - [x] Probe self-registration to node groups
 - [x] Tree queries replace manual array bookkeeping
 - [x] node_ownership stores Faction references (not strings)
 - [x] galaxy_node.gd uses faction colours dynamically
 - [x] Simplified NodeState enum (no faction-specific states)
-
-**Planned (next session):**
-- [ ] Extract Galaxy as its own scene (nodes, connections, ownership)
-- [ ] Extract CombatSystem as a node with its own timer
-- [ ] Extract EconomySystem as a node
-- [ ] Extract EnemyAI as a node
-- [ ] main.gd becomes pure coordinator
+- [x] Extract Galaxy as its own scene (nodes, connections, ownership, display)
+- [x] Extract CombatSystem as a node with its own timer
+- [x] Extract EconomySystem as a node
+- [x] Extract EnemyAI as a node
+- [x] Extract GameSession for win/lose logic
+- [x] GalaxyData resource for level-specific layouts
+- [x] main.gd is now pure coordinator (~310 lines)
 
 ---
 
@@ -109,30 +108,29 @@
 
 ---
 
-## Current State: Prototype Complete
+## Current State: Architecture Complete
 
-A complete competitive game exists with:
+A complete competitive game with clean component architecture:
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
 - Enemy AI with economy and probe building
 - Tick-based combat with pooled stats and HP-based frontline
 - Retreat mechanics with consequences
 - Win/lose conditions (hold enemy home for 10s)
-- Faction abstraction for extensibility
 
-**Architecture improvements completed:**
-- Faction resource replaces hardcoded player/enemy logic
-- Probes self-register to groups, enabling tree queries
-- galaxy_node.gd is faction-agnostic (uses faction colours)
-- node_ownership uses Faction references
+**Architecture:**
+- Galaxy component owns map data, ownership, and display
+- Systems (Economy, Combat, EnemyAI, GameSession) are independent nodes
+- main.gd (~310 lines) is purely a level coordinator
+- GalaxyData resource enables different level layouts
 
 **Known limitations:**
 - AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
 - All nodes identical (no strategic value differences)
-- Hardcoded 10-node galaxy
+- Hardcoded 10-node galaxy (but now easy to swap via GalaxyData)
 
-**Next milestone:** Extract remaining systems from main.gd
+**Next milestone:** Feature development (Phase 6+)
 
 ---
 
@@ -141,5 +139,7 @@ A complete competitive game exists with:
 Items to address when convenient, not blocking progress.
 
 - [x] ~~Node state determination awkward~~ - Resolved with `update_display()` API
-- [ ] **main.gd still large (~560 lines):** Combat, economy, AI, and win/lose all in one file. Extract as separate nodes/scenes.
-- [ ] **Enemy AI hardcoded:** `_enemy_move_probes()` and `_enemy_try_build_probe()` could be a generic AI system that works for any non-player faction.
+- [x] ~~main.gd too large~~ - Reduced from 459 to 312 lines via system extraction
+- [x] ~~Enemy AI hardcoded~~ - EnemyAI is now a separate component
+- [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
+- [ ] Probes in transit still count for income - should only count IDLE probes at nodes

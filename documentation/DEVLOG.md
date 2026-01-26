@@ -243,3 +243,48 @@ Past walking skeleton, at "playable vertical slice" stage. All core systems work
 
 ### Current State
 Prototype complete with win/lose conditions. Architecture significantly cleaner with Faction abstraction. Ready for further system extraction if desired.
+
+---
+
+## 2026-01-26: System Extraction Refactor
+
+### Implemented
+
+**Extracted systems from main.gd:**
+- **EconomySystem** - Timer-based income ticking, faction metal management
+- **CombatSystem** - Damage resolution, active combat tracking, pooled stats
+- **EnemyAI** - Build decisions, movement logic, last-visited tracking
+- **Galaxy** - Node data, ownership, instances, display coordination, probe queries
+- **GameSession** - Win/lose detection, hold timers, game state
+
+**GalaxyData resource:**
+- Created `GalaxyData` resource class for level-specific layouts
+- Level data defined in `.tres` files (e.g., `test_galaxy.tres`)
+- Galaxy system is now 100% generic - swap resource for different levels
+
+**Code reduction:**
+- main.gd: 459 -> 312 lines (32% reduction)
+- All game logic now in dedicated components
+- main.gd is purely a level coordinator (wiring + UI)
+
+### Patterns Learned
+- Godot has many reserved method names (`get_position`, `get_owner`, `is_connected`)
+- Prefix domain-specific methods to avoid collisions (e.g., `get_node_position`)
+- Resources are great for level configuration data
+- Explicit dependencies (Galaxy reference) beat implicit coupling (dict by reference)
+
+### Bug Fixes
+- Build button now checks probe state before using position (fixes spawn bug when probe moving)
+
+### Files Created
+- `components/galaxy/galaxy.gd`
+- `components/galaxy/galaxy.tscn`
+- `components/galaxy/galaxy_data.gd`
+- `components/systems/economy_system.gd` / `.tscn`
+- `components/systems/combat_system.gd` / `.tscn`
+- `components/systems/enemy_ai.gd` / `.tscn`
+- `components/systems/game_session.gd` / `.tscn`
+- `levels/tests/test_galaxy.tres`
+
+### Current State
+Architecture refactor complete. All systems extracted. Ready for feature development.
