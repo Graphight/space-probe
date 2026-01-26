@@ -12,6 +12,8 @@
 │   ├── faction/
 │   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
 │   ├── systems/
+│   │   ├── combat_system.gd     # Combat resolution and damage
+│   │   ├── combat_system.tscn
 │   │   ├── economy_system.gd    # Income calculation and ticking
 │   │   └── economy_system.tscn
 │   └── units/
@@ -51,8 +53,8 @@ Main (Node2D) - main.gd
 │           ├── GameOverLabel
 │           └── RestartButton
 ├── EconomySystem (Node)         # Extracted - owns Timer, factions, income logic
-├── EnemyAITimer (Timer)         # 3 seconds - AI decision ticks
-└── CombatTimer (Timer)          # 1.5 seconds - combat resolution ticks
+├── CombatSystem (Node)          # Extracted - owns Timer, active_combats, damage logic
+└── EnemyAITimer (Timer)         # 3 seconds - AI decision ticks
 ```
 
 Probes are added as direct children of Main at runtime.

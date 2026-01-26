@@ -33,11 +33,6 @@ var enemy := Faction.new()
 var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 
 
-# === COMBAT STATE ===
-
-var active_combats := {}  # node_id -> true (nodes with active combat)
-
-
 # === WIN/LOSE STATE ===
 
 var player_home_held_time := 0.0
@@ -59,8 +54,8 @@ var node_instances := {}
 @onready var income_label := $UI/VBoxContainer/IncomeLabel
 @onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
 @onready var economy_system := $EconomySystem
+@onready var combat_system := $CombatSystem
 @onready var enemy_ai_timer := $EnemyAITimer
-@onready var combat_timer := $CombatTimer
 @onready var game_over_overlay := $UI/GameOverOverlay
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
@@ -89,9 +84,13 @@ func _ready() -> void:
 	_update_ui()
 	economy_system.factions.assign([player, enemy])
 	economy_system.tick_completed.connect(_on_economy_tick)
+	combat_system.player_faction = player
+	combat_system.enemy_faction = enemy
+	combat_system.combat_started.connect(_on_combat_started)
+	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
+	combat_system.combat_ended.connect(_on_combat_ended)
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
 	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
-	combat_timer.timeout.connect(_on_combat_tick)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
 
@@ -252,16 +251,15 @@ func _on_node_right_clicked(id: int) -> void:
 		return
 
 	# Handle retreat - take parting damage if leaving combat
-	if current_id in active_combats:
-		var enemy_probes_here: Array = get_probes_at_node(current_id, enemy)
-		if enemy_probes_here.size() > 0:
-			var enemy_s := _pool_stat(enemy_probes_here, "strength")
-			var player_d: int = selected_probe.defence
-			var parting_damage := maxi(enemy_s - player_d, 1)
-			selected_probe.take_damage(parting_damage)
+	if combat_system.is_node_contested(current_id):
+		var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
+		var enemy_s: int = enemy_stats["strength"]
+		var player_d: int = selected_probe.defence
+		var parting_damage := maxi(enemy_s - player_d, 1)
+		selected_probe.take_damage(parting_damage)
 
-			if not selected_probe.is_alive():
-				return
+		if not is_instance_valid(selected_probe) or not selected_probe.is_alive():
+			return
 
 	var target_pos: Vector2 = galaxy_nodes[id]["position"]
 	selected_probe.move_to_node(target_pos, id)
@@ -272,7 +270,7 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	var players_present: bool = get_probes_at_node(id, player).size() > 0
 	var enemies_present: bool = get_probes_at_node(id, enemy).size() > 0
 	if players_present and enemies_present:
-		_start_combat(id)
+		combat_system.start_combat(id)
 	elif node_ownership[id] != probe.faction:
 		node_ownership[id] = probe.faction
 
@@ -308,7 +306,7 @@ func _update_node_state(id: int) -> void:
 		enemy_hp = enemy_probes_here[0].hp
 		enemy_max_hp = enemy_probes_here[0].max_hp
 
-	var is_contested := id in active_combats
+	var is_contested: bool = combat_system.is_node_contested(id)
 	node_instance.update_display(
 		owner_faction,
 		is_contested,
@@ -353,60 +351,17 @@ func _on_build_probe_pressed() -> void:
 
 # === COMBAT ===
 
-func _start_combat(node_id: int) -> void:
-	if node_id in active_combats:
-		return
-	active_combats[node_id] = true
+func _on_combat_started(node_id: int) -> void:
 	_update_node_state(node_id)
 
 
-func _on_combat_tick() -> void:
-	var ended_combats := []
-
-	for node_id: int in active_combats:
-		var player_probes_here: Array = get_probes_at_node(node_id, player)
-		var enemy_probes_here: Array = get_probes_at_node(node_id, enemy)
-
-		if player_probes_here.is_empty() or enemy_probes_here.is_empty():
-			ended_combats.append(node_id)
-			continue
-
-		# Sort so highest HP is frontline
-		player_probes_here.sort_custom(sort_by_hp)
-		enemy_probes_here.sort_custom(sort_by_hp)
-
-		var player_s := _pool_stat(player_probes_here, "strength")
-		var player_d := _pool_stat(player_probes_here, "defence")
-		var enemy_s := _pool_stat(enemy_probes_here, "strength")
-		var enemy_d := _pool_stat(enemy_probes_here, "defence")
-
-		var damage_to_player := maxi(enemy_s - player_d, 1)
-		var damage_to_enemy := maxi(player_s - enemy_d, 1)
-
-		player_probes_here[0].take_damage(damage_to_player)
-		enemy_probes_here[0].take_damage(damage_to_enemy)
-
-		_update_node_state(node_id)
-
-	for node_id: int in ended_combats:
-		_end_combat(node_id)
+func _on_combat_tick_completed(node_id: int) -> void:
+	_update_node_state(node_id)
 
 
-func _pool_stat(probe_list: Array, stat: String) -> int:
-	var total := 0
-	for probe: Area2D in probe_list:
-		total += probe.get(stat)
-	return total
-
-
-func _end_combat(node_id: int) -> void:
-	active_combats.erase(node_id)
-
-	if get_probes_at_node(node_id, player).size() > 0:
-		node_ownership[node_id] = player
-	elif get_probes_at_node(node_id, enemy).size() > 0:
-		node_ownership[node_id] = enemy
-
+func _on_combat_ended(node_id: int, winner: Faction) -> void:
+	if winner:
+		node_ownership[node_id] = winner
 	_update_node_state(node_id)
 
 
@@ -513,8 +468,8 @@ func _update_hold_timers(delta: float) -> void:
 func _trigger_game_over(player_won: bool) -> void:
 	game_over = true
 	economy_system.timer.stop()
+	combat_system.timer.stop()
 	enemy_ai_timer.stop()
-	combat_timer.stop()
 
 	if player_won:
 		game_over_label.text = "VICTORY"
