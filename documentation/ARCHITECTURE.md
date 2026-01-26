@@ -181,3 +181,5 @@ Main (Node2D) - coordinator only
 ## Tech Debt
 
 - [ ] All systems should listen for a `game_ended` signal from Main/GameSession instead of Main reaching into each system's timer to stop it
+- [ ] `_enemy_try_build_probe()` can blow up with "Out of bounds (-1)" when it picks a probe that's in transit (`current_node_id = -1`) - need to filter for IDLE probes only
+- [ ] Probes in transit still generate income - should probably only count IDLE probes at nodes
