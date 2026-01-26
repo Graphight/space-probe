@@ -216,8 +216,8 @@ func _on_build_probe_pressed() -> void:
 	if not player.can_afford(PROBE_COST):
 		return
 
-	var spawn_id := 0
-	if selected_probe:
+	var spawn_id := player.home_node_id
+	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
 		spawn_id = selected_probe.current_node_id
 
 	player.spend(PROBE_COST)
