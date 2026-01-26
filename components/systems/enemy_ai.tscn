@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://da6g3mfstfd2o"]
+
+[ext_resource type="Script" path="res://components/systems/enemy_ai.gd" id="1"]
+
+[node name="EnemyAI" type="Node"]
+script = ExtResource("1")
+
+[node name="Timer" type="Timer" parent="."]
+wait_time = 3.0
+autostart = true

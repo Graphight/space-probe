@@ -30,7 +30,6 @@ var player := Faction.new()
 var selected_probe: Area2D = null
 
 var enemy := Faction.new()
-var enemy_last_node := {}  # probe -> node_id (to prevent oscillation)
 
 
 # === WIN/LOSE STATE ===
@@ -55,7 +54,7 @@ var node_instances := {}
 @onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
-@onready var enemy_ai_timer := $EnemyAITimer
+@onready var enemy_ai := $EnemyAI
 @onready var game_over_overlay := $UI/GameOverOverlay
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
@@ -89,8 +88,13 @@ func _ready() -> void:
 	combat_system.combat_started.connect(_on_combat_started)
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
+	enemy_ai.faction = enemy
+	enemy_ai.probe_cost = PROBE_COST
+	enemy_ai.galaxy_nodes = galaxy_nodes
+	enemy_ai.node_ownership = node_ownership
+	enemy_ai.build_requested.connect(_on_enemy_build_requested)
+	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
 	build_probe_button.pressed.connect(_on_build_probe_pressed)
-	enemy_ai_timer.timeout.connect(_on_enemy_ai_tick)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
 
@@ -376,71 +380,19 @@ func _on_player_probe_died(probe: Area2D) -> void:
 
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
-
-	enemy_last_node.erase(probe)
-
+	enemy_ai.on_probe_died(probe)
 	_update_node_state(node_id)
 
 
 # === ENEMY AI ===
 
-func _on_enemy_ai_tick() -> void:
-	_enemy_try_build_probe()
-	_enemy_move_probes()
+func _on_enemy_build_requested(node_id: int) -> void:
+	_create_probe_at_node(node_id, enemy)
+	_update_node_state(node_id)
 
 
-func _enemy_try_build_probe() -> void:
-	if not enemy.can_afford(PROBE_COST):
-		return
-
-	# Find a node with enemy probes to spawn at
-	var spawn_id := -1
-	for probe in get_tree().get_nodes_in_group(enemy.get_group_name()):
-		spawn_id = probe.current_node_id
-		break
-
-	if spawn_id < 0:
-		return
-
-	enemy.spend(PROBE_COST)
-	_create_probe_at_node(spawn_id, enemy)
-	_update_node_state(spawn_id)
-
-
-func _enemy_move_probes() -> void:
-	for probe in get_tree().get_nodes_in_group(enemy.get_group_name()):
-		if probe.state != probe.State.IDLE:
-			continue
-
-		var current_id: int = probe.current_node_id
-		var connections: Array = galaxy_nodes[current_id]["connections"]
-		var last_visited: int = enemy_last_node.get(probe, -1)
-
-		var target_id := -1
-		for connected_id: int in connections:
-			if connected_id == last_visited:
-				continue
-
-			var owner_faction: Faction = node_ownership[connected_id]
-
-			if owner_faction == null or owner_faction == player:
-				target_id = connected_id
-				break
-
-		# If no valid target found (only option is where we came from), allow it
-		if target_id < 0 and connections.size() > 0:
-			for connected_id: int in connections:
-				var owner_faction: Faction = node_ownership[connected_id]
-				if owner_faction != enemy:
-					target_id = connected_id
-					break
-
-		if target_id >= 0:
-			enemy_last_node[probe] = current_id
-			var target_pos: Vector2 = galaxy_nodes[target_id]["position"]
-			probe.move_to_node(target_pos, target_id)
-			_update_node_state(current_id)
-			break
+func _on_enemy_probe_moved(from_node_id: int) -> void:
+	_update_node_state(from_node_id)
 
 
 # === WIN/LOSE ===
@@ -469,7 +421,7 @@ func _trigger_game_over(player_won: bool) -> void:
 	game_over = true
 	economy_system.timer.stop()
 	combat_system.timer.stop()
-	enemy_ai_timer.stop()
+	enemy_ai.timer.stop()
 
 	if player_won:
 		game_over_label.text = "VICTORY"

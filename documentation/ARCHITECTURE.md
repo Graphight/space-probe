@@ -15,7 +15,9 @@
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
 │   │   ├── economy_system.gd    # Income calculation and ticking
-│   │   └── economy_system.tscn
+│   │   ├── economy_system.tscn
+│   │   ├── enemy_ai.gd          # AI decision making and movement
+│   │   └── enemy_ai.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
@@ -54,7 +56,7 @@ Main (Node2D) - main.gd
 │           └── RestartButton
 ├── EconomySystem (Node)         # Extracted - owns Timer, factions, income logic
 ├── CombatSystem (Node)          # Extracted - owns Timer, active_combats, damage logic
-└── EnemyAITimer (Timer)         # 3 seconds - AI decision ticks
+└── EnemyAI (Node)               # Extracted - owns Timer, last_visited, decision logic
 ```
 
 Probes are added as direct children of Main at runtime.

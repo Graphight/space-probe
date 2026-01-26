@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://br1i2xdhfexov"]
+[gd_scene load_steps=6 format=3 uid="uid://br1i2xdhfexov"]
 
 [ext_resource type="Script" uid="uid://bycr72fifuwsd" path="res://levels/tests/main.gd" id="1"]
 [ext_resource type="Script" path="res://components/controller/camera_controller.gd" id="2"]
 [ext_resource type="PackedScene" path="res://components/systems/economy_system.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://components/systems/combat_system.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://components/systems/enemy_ai.tscn" id="5"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -79,9 +80,7 @@ text = "Play Again"
 
 [node name="EconomySystem" parent="." instance=ExtResource("3")]
 
-[node name="EnemyAITimer" type="Timer" parent="."]
-wait_time = 3.0
-autostart = true
+[node name="EnemyAI" parent="." instance=ExtResource("5")]
 
 [node name="CombatSystem" parent="." instance=ExtResource("4")]
 
