@@ -95,7 +95,13 @@ func take_damage(amount: int) -> void:
 
 func die() -> void:
 	died.emit(self)
-	queue_free()
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(self, "scale", Vector2(1.5, 1.5), 0.2)
+	tween.tween_property(self, "modulate:a", 0.0, 0.2)
+	tween.chain().tween_callback(queue_free)
 
 
 func is_alive() -> bool:
