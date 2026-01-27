@@ -170,12 +170,13 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> Line2D:
 
 
 func highlight_connections(node_id: int, colour: Color) -> void:
+	var highlight_colour := Color(colour, 0.4)
 	var connections: Array = node_data[node_id]["connections"]
 	for connected_id: int in connections:
 		var pair_key := _make_pair_key(node_id, connected_id)
 		if pair_key in connection_lines:
 			var line: Line2D = connection_lines[pair_key]
-			line.default_color = colour
+			line.default_color = highlight_colour
 			line.width = 3.0
 
 
