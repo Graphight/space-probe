@@ -148,7 +148,11 @@ func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 		probe.died.connect(_on_player_probe_died)
 	else:
 		probe.died.connect(_on_enemy_probe_died)
+	probe.scale = Vector2.ZERO
 	add_child(probe)
+
+	var tween := create_tween()
+	tween.tween_property(probe, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	return probe
 
