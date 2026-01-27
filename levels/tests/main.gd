@@ -12,12 +12,18 @@ const SFX_EXPLOSION := [
 	preload("res://assets/audio/explosionCrunch_001.ogg"),
 	preload("res://assets/audio/explosionCrunch_002.ogg"),
 ]
-const SFX_IMPACT := [
-	preload("res://assets/audio/impactMetal_000.ogg"),
-	preload("res://assets/audio/impactMetal_001.ogg"),
-	preload("res://assets/audio/impactMetal_002.ogg"),
+const SFX_FIGHTING := [
+	preload("res://assets/audio/laserRetro_000.ogg"),
+	preload("res://assets/audio/laserRetro_001.ogg"),
+	preload("res://assets/audio/laserRetro_002.ogg"),
+	preload("res://assets/audio/laserRetro_003.ogg"),
+	preload("res://assets/audio/laserRetro_004.ogg"),
 ]
-const SFX_DEPLETED := preload("res://assets/audio/computerNoise_000.ogg")
+const SFX_DEPLETED := [
+	preload("res://assets/audio/phaserDown1.ogg"),
+	preload("res://assets/audio/phaserDown2.ogg"),
+	preload("res://assets/audio/phaserDown3.ogg"),
+]
 
 
 # === FACTION STATE ===
@@ -260,7 +266,7 @@ func _on_combat_started(node_id: int) -> void:
 
 
 func _on_combat_tick_completed(node_id: int) -> void:
-	_play_sound(SFX_IMPACT.pick_random())
+	_play_sound(SFX_FIGHTING.pick_random())
 	_update_node_display(node_id)
 
 
@@ -346,7 +352,7 @@ func _update_hold_progress_ui() -> void:
 
 
 func _on_node_depleted(_node_id: int) -> void:
-	_play_sound(SFX_DEPLETED, 0.8)
+	_play_sound(SFX_DEPLETED.pick_random(), 0.8)
 
 
 # === AUDIO ===
