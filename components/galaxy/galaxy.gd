@@ -8,10 +8,11 @@ const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const NODE_MAX_RESOURCES := 60.0
 const NODE_REGEN_RATE := 1.0
 
-var node_data: Dictionary = {}       # id -> {position: Vector2, connections: Array}
-var node_ownership: Dictionary = {}  # id -> Faction or null
-var node_instances: Dictionary = {}  # id -> Area2D
-var node_resources: Dictionary = {}  # id -> float (current resources)
+var node_data: Dictionary = {}        # id -> {position: Vector2, connections: Array}
+var node_ownership: Dictionary = {}   # id -> Faction or null
+var node_instances: Dictionary = {}   # id -> Area2D
+var node_resources: Dictionary = {}   # id -> float (current resources)
+var connection_lines: Dictionary = {} # pair_key -> Line2D
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -149,7 +150,8 @@ func _draw_connections() -> void:
 
 			drawn_pairs[pair_key] = true
 			var to_pos: Vector2 = node_data[connected_id]["position"]
-			_create_connection_line(from_pos, to_pos)
+			var line := _create_connection_line(from_pos, to_pos)
+			connection_lines[pair_key] = line
 
 
 func _make_pair_key(a: int, b: int) -> String:
@@ -158,12 +160,29 @@ func _make_pair_key(a: int, b: int) -> String:
 	return "%d-%d" % [b, a]
 
 
-func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> void:
+func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> Line2D:
 	var line := Line2D.new()
 	line.points = [from_pos, to_pos]
 	line.width = 2.0
 	line.default_color = Color(0.4, 0.4, 0.4, 0.6)
 	connections_container.add_child(line)
+	return line
+
+
+func highlight_connections(node_id: int, colour: Color) -> void:
+	var connections: Array = node_data[node_id]["connections"]
+	for connected_id: int in connections:
+		var pair_key := _make_pair_key(node_id, connected_id)
+		if pair_key in connection_lines:
+			var line: Line2D = connection_lines[pair_key]
+			line.default_color = colour
+			line.width = 3.0
+
+
+func clear_connection_highlights() -> void:
+	for line: Line2D in connection_lines.values():
+		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
+		line.width = 2.0
 
 
 func _sort_by_hp(a: Area2D, b: Area2D) -> bool:

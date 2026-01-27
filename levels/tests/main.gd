@@ -155,9 +155,12 @@ func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 func _select_probe(probe: Area2D) -> void:
 	if selected_probe:
 		selected_probe.set_selected(false)
+	galaxy.clear_connection_highlights()
 	selected_probe = probe
 	if probe:
 		probe.set_selected(true)
+		if probe.current_node_id >= 0:
+			galaxy.highlight_connections(probe.current_node_id, probe.faction.colour)
 
 
 func _deselect_probe() -> void:
@@ -218,10 +221,14 @@ func _on_node_right_clicked(id: int) -> void:
 
 	var target_pos: Vector2 = galaxy.get_node_position(id)
 	selected_probe.move_to_node(target_pos, id)
+	galaxy.clear_connection_highlights()
 	_update_node_display(current_id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
+	if probe == selected_probe:
+		galaxy.clear_connection_highlights()
+		galaxy.highlight_connections(id, probe.faction.colour)
 	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
 	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
 	if players_present and enemies_present:
