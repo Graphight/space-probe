@@ -25,6 +25,7 @@ const SFX_DEPLETED := [
 	preload("res://assets/audio/phaserDown2.ogg"),
 	preload("res://assets/audio/phaserDown3.ogg"),
 ]
+const SFX_ERROR := preload("res://assets/audio/error_002.ogg")
 
 
 # === FACTION STATE ===
@@ -199,6 +200,7 @@ func _on_node_right_clicked(id: int) -> void:
 	if not selected_probe:
 		return
 	if selected_probe.state != selected_probe.State.IDLE:
+		_play_sound(SFX_ERROR)
 		return
 
 	var current_id: int = selected_probe.current_node_id
@@ -206,6 +208,7 @@ func _on_node_right_clicked(id: int) -> void:
 		return
 
 	if not galaxy.are_nodes_connected(current_id, id):
+		_play_sound(SFX_ERROR)
 		return
 
 	# Handle retreat - take parting damage if leaving combat
