@@ -72,8 +72,12 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float = 1.2) -> v
 
 	current_node_id = -1
 	state = State.MOVING
+
+	var direction: Vector2 = target_pos - position
+	rotation = direction.angle() + PI / 2
+
 	var tween := create_tween()
-	tween.tween_property(self, "position", target_pos, duration)
+	tween.tween_property(self, "position", target_pos, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_on_arrival.bind(node_id))
 
 
