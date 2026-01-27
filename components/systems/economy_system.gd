@@ -2,9 +2,11 @@ class_name EconomySystem
 extends Node
 
 signal tick_completed()
+signal node_depleted(node_id: int)
 
 var factions: Array[Faction] = []
 var galaxy: Galaxy = null
+var depleted_nodes: Dictionary = {}  # node_id -> true (tracks already-depleted nodes)
 
 @onready var timer := $Timer
 
@@ -31,12 +33,17 @@ func _extraction_pass() -> void:
 			if probe_count > 0:
 				var extracted: float = galaxy.extract_resources(node_id, float(probe_count))
 				income += extracted
+				if galaxy.get_node_resources(node_id) <= 0 and node_id not in depleted_nodes:
+					depleted_nodes[node_id] = true
+					node_depleted.emit(node_id)
 		faction.earn(int(income))
 
 
 func _regen_pass() -> void:
 	for node_id: int in galaxy.node_data:
 		galaxy.regen_resources(node_id, Galaxy.NODE_REGEN_RATE)
+		if node_id in depleted_nodes and galaxy.get_node_resources(node_id) > Galaxy.NODE_MAX_RESOURCES * 0.25:
+			depleted_nodes.erase(node_id)
 
 
 func calculate_income(faction: Faction) -> int:

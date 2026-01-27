@@ -6,6 +6,9 @@ signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
 signal died(probe: Area2D)
 
+const TEXTURE_PLAYER := preload("res://assets/kenney_simple-space/PNG/Default/ship_A.png")
+const TEXTURE_ENEMY := preload("res://assets/kenney_simple-space/PNG/Default/enemy_A.png")
+
 var faction: Faction
 var current_node_id: int = -1
 var state: State = State.IDLE
@@ -18,7 +21,6 @@ var defence: int = 1
 var hp: int = 5
 var max_hp: int = 5
 
-
 func _ready() -> void:
 	_create_selection_indicator()
 	input_event.connect(_on_input_event)
@@ -30,6 +32,11 @@ func initialise(f: Faction, start_node_id: int) -> void:
 	add_to_group("probes")
 	add_to_group(faction.get_group_name())
 	modulate = faction.colour
+	var sprite: Sprite2D = $Sprite2D
+	if faction.is_player_controlled:
+		sprite.texture = TEXTURE_PLAYER
+	else:
+		sprite.texture = TEXTURE_ENEMY
 
 
 func _create_selection_indicator() -> void:

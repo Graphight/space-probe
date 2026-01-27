@@ -6,6 +6,19 @@ const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const GALAXY_DATA := preload("res://levels/tests/test_galaxy.tres")
 const PROBE_COST := 10
 
+# Audio
+const SFX_EXPLOSION := [
+	preload("res://assets/audio/explosionCrunch_000.ogg"),
+	preload("res://assets/audio/explosionCrunch_001.ogg"),
+	preload("res://assets/audio/explosionCrunch_002.ogg"),
+]
+const SFX_IMPACT := [
+	preload("res://assets/audio/impactMetal_000.ogg"),
+	preload("res://assets/audio/impactMetal_001.ogg"),
+	preload("res://assets/audio/impactMetal_002.ogg"),
+]
+const SFX_DEPLETED := preload("res://assets/audio/computerNoise_000.ogg")
+
 
 # === FACTION STATE ===
 
@@ -29,11 +42,21 @@ var enemy := Faction.new()
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
 @onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
+@onready var enemy_metal_label := $UI/DebugContainer/EnemyMetalLabel
+@onready var enemy_income_label := $UI/DebugContainer/EnemyIncomeLabel
+
+const AUDIO_POOL_SIZE := 4
+var audio_pool: Array[AudioStreamPlayer] = []
 
 
 # === LIFECYCLE ===
 
 func _ready() -> void:
+	for i in AUDIO_POOL_SIZE:
+		var player_node := AudioStreamPlayer.new()
+		add_child(player_node)
+		audio_pool.append(player_node)
+
 	player.id = "player"
 	player.colour = Color(0.3, 0.9, 0.1)
 	player.home_node_id = 0
@@ -51,6 +74,7 @@ func _ready() -> void:
 	economy_system.galaxy = galaxy
 	economy_system.factions.assign([player, enemy])
 	economy_system.tick_completed.connect(_on_economy_tick)
+	economy_system.node_depleted.connect(_on_node_depleted)
 
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
@@ -236,6 +260,7 @@ func _on_combat_started(node_id: int) -> void:
 
 
 func _on_combat_tick_completed(node_id: int) -> void:
+	_play_sound(SFX_IMPACT.pick_random())
 	_update_node_display(node_id)
 
 
@@ -247,6 +272,7 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
+	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
 
 	if selected_probe == probe:
 		selected_probe = null
@@ -256,6 +282,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
+	_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
 	enemy_ai.on_probe_died(probe)
 	_update_node_display(node_id)
 
@@ -301,6 +328,10 @@ func _update_ui() -> void:
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
 	build_probe_button.disabled = player.metal < PROBE_COST
 
+	var enemy_income: int = economy_system.calculate_income(enemy)
+	enemy_metal_label.text = "Enemy Metal: %d" % enemy.metal
+	enemy_income_label.text = "Enemy Income: +%d/sec" % enemy_income
+
 
 func _update_hold_progress_ui() -> void:
 	var progress: Dictionary = game_session.get_hold_progress()
@@ -312,3 +343,18 @@ func _update_hold_progress_ui() -> void:
 		hold_progress_label.show()
 	else:
 		hold_progress_label.hide()
+
+
+func _on_node_depleted(_node_id: int) -> void:
+	_play_sound(SFX_DEPLETED, 0.8)
+
+
+# === AUDIO ===
+
+func _play_sound(stream: AudioStream, pitch: float = 1.0) -> void:
+	for player_node in audio_pool:
+		if not player_node.playing:
+			player_node.stream = stream
+			player_node.pitch_scale = pitch + randf_range(-0.1, 0.1)
+			player_node.play()
+			return
