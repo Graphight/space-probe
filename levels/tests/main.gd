@@ -48,13 +48,14 @@ func _ready() -> void:
 	galaxy.node_left_clicked.connect(_on_node_left_clicked)
 	galaxy.node_right_clicked.connect(_on_node_right_clicked)
 
+	economy_system.galaxy = galaxy
+	economy_system.factions.assign([player, enemy])
+	economy_system.tick_completed.connect(_on_economy_tick)
+
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
 	galaxy.update_all_displays(combat_system, enemy, player)
 	_update_ui()
-
-	economy_system.factions.assign([player, enemy])
-	economy_system.tick_completed.connect(_on_economy_tick)
 
 	combat_system.galaxy = galaxy
 	combat_system.player_faction = player

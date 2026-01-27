@@ -4,6 +4,7 @@ extends Node
 signal tick_completed()
 
 var factions: Array[Faction] = []
+var galaxy: Galaxy = null
 
 @onready var timer := $Timer
 
@@ -13,16 +14,39 @@ func _ready() -> void:
 
 
 func _on_timer_timeout() -> void:
-	for faction in factions:
-		var income := calculate_income(faction)
-		faction.earn(income)
+	_extraction_pass()
+	_regen_pass()
 	tick_completed.emit()
+
+
+func _extraction_pass() -> void:
+	for faction in factions:
+		var income := 0.0
+		for node_id: int in galaxy.node_data:
+			if galaxy.get_node_owner(node_id) != faction:
+				continue
+			var probes_at_node: Array = galaxy.get_probes_at_node(node_id, faction)
+			var idle_probes: Array = probes_at_node.filter(func(p: Area2D) -> bool: return p.state == p.State.IDLE)
+			var probe_count: int = idle_probes.size()
+			if probe_count > 0:
+				var extracted: float = galaxy.extract_resources(node_id, float(probe_count))
+				income += extracted
+		faction.earn(int(income))
+
+
+func _regen_pass() -> void:
+	for node_id: int in galaxy.node_data:
+		galaxy.regen_resources(node_id, Galaxy.NODE_REGEN_RATE)
 
 
 func calculate_income(faction: Faction) -> int:
 	var rate := 0
-	var all_probes := get_tree().get_nodes_in_group("probes")
-	for probe in all_probes:
-		if probe.faction == faction:
-			rate += 1
+	for node_id: int in galaxy.node_data:
+		if galaxy.get_node_owner(node_id) != faction:
+			continue
+		var probes_at_node: Array = galaxy.get_probes_at_node(node_id, faction)
+		var idle_probes: Array = probes_at_node.filter(func(p: Area2D) -> bool: return p.state == p.State.IDLE)
+		var probe_count: int = idle_probes.size()
+		var available: float = galaxy.get_node_resources(node_id)
+		rate += int(minf(float(probe_count), available))
 	return rate

@@ -5,10 +5,13 @@ signal node_left_clicked(node_id: int)
 signal node_right_clicked(node_id: int)
 
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
+const NODE_MAX_RESOURCES := 60.0
+const NODE_REGEN_RATE := 1.0
 
-var node_data: Dictionary = {}      # id -> {position: Vector2, connections: Array}
-var node_ownership: Dictionary = {} # id -> Faction or null
-var node_instances: Dictionary = {} # id -> Area2D
+var node_data: Dictionary = {}       # id -> {position: Vector2, connections: Array}
+var node_ownership: Dictionary = {}  # id -> Faction or null
+var node_instances: Dictionary = {}  # id -> Area2D
+var node_resources: Dictionary = {}  # id -> float (current resources)
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -19,6 +22,7 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 
 	for id: int in node_data:
 		node_ownership[id] = null
+		node_resources[id] = NODE_MAX_RESOURCES
 	node_ownership[player_home] = player
 	node_ownership[enemy_home] = enemy
 
@@ -45,6 +49,21 @@ func set_node_owner(node_id: int, faction: Faction) -> void:
 func are_nodes_connected(from_id: int, to_id: int) -> bool:
 	var connections: Array = node_data[from_id]["connections"]
 	return to_id in connections
+
+
+func get_node_resources(node_id: int) -> float:
+	return node_resources[node_id]
+
+
+func extract_resources(node_id: int, amount: float) -> float:
+	var available: float = node_resources[node_id]
+	var extracted: float = minf(amount, available)
+	node_resources[node_id] -= extracted
+	return extracted
+
+
+func regen_resources(node_id: int, amount: float) -> void:
+	node_resources[node_id] = minf(node_resources[node_id] + amount, NODE_MAX_RESOURCES)
 
 
 func get_instance(node_id: int) -> Area2D:
@@ -92,7 +111,9 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 		right_faction,
 		right_count,
 		right_hp,
-		right_max_hp
+		right_max_hp,
+		node_resources[node_id],
+		NODE_MAX_RESOURCES
 	)
 
 

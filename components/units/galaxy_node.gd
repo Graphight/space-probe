@@ -7,9 +7,14 @@ enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 const HP_BAR_WIDTH := 20.0
 const HP_BAR_HEIGHT := 3.0
+const RESOURCE_BAR_WIDTH := 30.0
+const RESOURCE_BAR_HEIGHT := 4.0
 const NEUTRAL_COLOUR := Color(0.6, 0.6, 0.6)
 const CONTESTED_COLOUR := Color(1.0, 0.8, 0.2)
 const DORMANT_MULTIPLIER := 0.4
+const RESOURCE_COLOUR_FULL := Color(0.2, 0.8, 0.2)
+const RESOURCE_COLOUR_MID := Color(0.9, 0.8, 0.2)
+const RESOURCE_COLOUR_LOW := Color(0.9, 0.2, 0.2)
 
 var node_id: int = -1
 var current_state: NodeState = NodeState.NEUTRAL
@@ -23,6 +28,8 @@ var left_hp_bar: ColorRect = null
 var left_hp_bar_bg: ColorRect = null
 var right_hp_bar: ColorRect = null
 var right_hp_bar_bg: ColorRect = null
+var resource_bar: ColorRect = null
+var resource_bar_bg: ColorRect = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -41,6 +48,10 @@ func _create_ui_elements() -> void:
 	right_hp_bar = _create_hp_bar(Vector2(12, 22))
 	left_hp_bar_bg = _create_hp_bar_bg(Vector2(-HP_BAR_WIDTH - 12, 22))
 	left_hp_bar = _create_hp_bar(Vector2(-HP_BAR_WIDTH - 12, 22))
+
+	var resource_bar_pos := Vector2(-RESOURCE_BAR_WIDTH / 2, -24)
+	resource_bar_bg = _create_resource_bar_bg(resource_bar_pos)
+	resource_bar = _create_resource_bar(resource_bar_pos)
 
 
 func _create_count_label(pos: Vector2) -> Label:
@@ -71,6 +82,24 @@ func _create_hp_bar(pos: Vector2) -> ColorRect:
 	return bar
 
 
+func _create_resource_bar_bg(pos: Vector2) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.size = Vector2(RESOURCE_BAR_WIDTH, RESOURCE_BAR_HEIGHT)
+	bar.position = pos
+	bar.color = Color(0.2, 0.2, 0.2, 0.8)
+	add_child(bar)
+	return bar
+
+
+func _create_resource_bar(pos: Vector2) -> ColorRect:
+	var bar := ColorRect.new()
+	bar.size = Vector2(RESOURCE_BAR_WIDTH, RESOURCE_BAR_HEIGHT)
+	bar.position = pos
+	bar.color = RESOURCE_COLOUR_FULL
+	add_child(bar)
+	return bar
+
+
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -89,12 +118,15 @@ func update_display(
 	right_faction: Faction,
 	right_count: int,
 	right_hp: int,
-	right_max_hp: int
+	right_max_hp: int,
+	current_resources: float,
+	max_resources: float
 ) -> void:
 	owning_faction = new_owner
 	_update_state(is_contested, left_count > 0 or right_count > 0)
 	_update_counts(left_faction, left_count, right_faction, right_count)
 	_update_hp_bars(left_faction, left_hp, left_max_hp, right_faction, right_hp, right_max_hp)
+	_update_resource_bar(current_resources, max_resources)
 
 
 func _update_state(is_contested: bool, has_probes: bool) -> void:
@@ -153,6 +185,20 @@ func _update_hp_bars(left_faction: Faction, left_hp: int, left_max_hp: int, righ
 	else:
 		right_hp_bar.visible = false
 		right_hp_bar_bg.visible = false
+
+
+func _update_resource_bar(current: float, max_val: float) -> void:
+	if max_val <= 0:
+		return
+	var ratio: float = current / max_val
+	resource_bar.size.x = RESOURCE_BAR_WIDTH * ratio
+
+	if ratio > 0.5:
+		resource_bar.color = RESOURCE_COLOUR_FULL
+	elif ratio > 0.2:
+		resource_bar.color = RESOURCE_COLOUR_MID
+	else:
+		resource_bar.color = RESOURCE_COLOUR_LOW
 
 
 func _start_pulse() -> void:
