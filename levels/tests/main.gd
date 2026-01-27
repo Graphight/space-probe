@@ -5,6 +5,7 @@ extends Node2D
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const GALAXY_DATA := preload("res://levels/tests/test_galaxy.tres")
 const PROBE_COST := 10
+const TEXTURE_DEATH_EFFECT := preload("res://assets/kenney_simple-space/PNG/Default/effect_yellow.png")
 
 # Audio
 const SFX_EXPLOSION := [
@@ -279,6 +280,7 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
+	_spawn_death_effect(probe.position)
 
 	if selected_probe == probe:
 		selected_probe = null
@@ -289,6 +291,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
+	_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
 	_update_node_display(node_id)
 
@@ -353,6 +356,23 @@ func _update_hold_progress_ui() -> void:
 
 func _on_node_depleted(_node_id: int) -> void:
 	_play_sound(SFX_DEPLETED.pick_random(), 0.8)
+
+
+# === EFFECTS ===
+
+func _spawn_death_effect(pos: Vector2) -> void:
+	var effect := Sprite2D.new()
+	effect.texture = TEXTURE_DEATH_EFFECT
+	effect.position = pos
+	effect.scale = Vector2(0.3, 0.3)
+	effect.modulate.a = 0.9
+	add_child(effect)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(effect, "scale", Vector2(0.8, 0.8), 0.3).set_ease(Tween.EASE_OUT)
+	tween.tween_property(effect, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(effect.queue_free)
 
 
 # === AUDIO ===
