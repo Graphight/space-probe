@@ -12,9 +12,9 @@ const RESOURCE_BAR_HEIGHT := 4.0
 const NEUTRAL_COLOUR := Color(0.6, 0.6, 0.6)
 const CONTESTED_COLOUR := Color(1.0, 0.8, 0.2)
 const DORMANT_MULTIPLIER := 0.4
-const RESOURCE_COLOUR_FULL := Color(0.2, 0.8, 0.2)
-const RESOURCE_COLOUR_MID := Color(0.9, 0.8, 0.2)
-const RESOURCE_COLOUR_LOW := Color(0.9, 0.2, 0.2)
+const RESOURCE_COLOUR_FULL := Color(0.7, 0.7, 0.7)
+const RESOURCE_COLOUR_MID := Color(0.5, 0.5, 0.5)
+const RESOURCE_COLOUR_LOW := Color(0.3, 0.3, 0.3)
 
 var node_id: int = -1
 var current_state: NodeState = NodeState.NEUTRAL

@@ -86,51 +86,10 @@
 
 **Goal:** Fix turtling meta by adding resource depletion to nodes.
 
-### Core Mechanic
-- Nodes have finite resources that deplete as probes mine
-- Resources regenerate slowly over time
-- Stacking probes drains faster, but crashes to regen-rate once empty
-
-### Constants (uniform for now)
-```
-NODE_MAX_RESOURCES = 60
-NODE_REGEN_RATE = 1.0/sec
-```
-
-### Balance Math
-| Probes | Extract/sec | Net drain | Time to empty | Steady-state |
-|--------|-------------|-----------|---------------|--------------|
-| 1 | 1 | 0 | Never | 1/sec |
-| 2 | 2 | -1 | 60s | 1/sec |
-| 3 | 3 | -2 | 30s | 1/sec |
-| 5 | 5 | -4 | 15s | 1/sec |
-
-### Implementation
-
-**Galaxy** - resource tracking:
-- [x] `node_resources: Dictionary` (node_id -> current)
-- [x] Initialize all nodes to max in `initialize()`
-- [x] `get_node_resources(node_id) -> float`
-- [x] `extract_resources(node_id, amount) -> float` (returns actual extracted)
-- [x] `regen_resources(node_id, amount)`
-
-**EconomySystem** - extraction logic:
-- [x] Update tick to extract from `galaxy.node_resources`
-- [x] `extracted = min(probe_count, current_resources)`
-- [x] Add regen pass after income pass
-
-**GalaxyNode** - visual feedback:
-- [x] Add resource bar (above node)
-- [x] Update `update_display()` to accept resource values
-- [x] Color: full=green, depleting=yellow, empty=red
-
-**Main** - wiring:
-- [x] Pass resource data through display updates
-
-### Design Decisions
-- Home nodes: Same rules as other nodes
-- Starting state: Full resources everywhere
-- Variation: Uniform for now, can add per-node values later via GalaxyData
+- [x] Node resources (max 60, regen 1/sec)
+- [x] Extraction logic (probes drain, capped at available)
+- [x] Resource bar visual (grey gradient by fill level)
+- [x] Only IDLE probes at owned nodes generate income
 
 ---
 

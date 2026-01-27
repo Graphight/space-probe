@@ -208,6 +208,7 @@ func _update_node_display(id: int) -> void:
 # === ECONOMY ===
 
 func _on_economy_tick() -> void:
+	galaxy.update_all_displays(combat_system, enemy, player)
 	_update_ui()
 
 
