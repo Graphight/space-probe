@@ -86,7 +86,7 @@ func _ready() -> void:
 
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
-	galaxy.update_all_displays(combat_system, enemy, player)
+	galaxy.update_all_displays(combat_system, player, enemy)
 	_update_ui()
 
 	combat_system.galaxy = galaxy
@@ -250,17 +250,17 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 
 func _reposition_probes(node_id: int) -> void:
-	galaxy.reposition_probes_at_node(node_id, enemy, player)
+	galaxy.reposition_probes_at_node(node_id, player, enemy)
 
 
 func _update_node_display(id: int) -> void:
-	galaxy.update_node_display(id, combat_system.is_node_contested(id), enemy, player)
+	galaxy.update_node_display(id, combat_system.is_node_contested(id), player, enemy)
 
 
 # === ECONOMY ===
 
 func _on_economy_tick() -> void:
-	galaxy.update_all_displays(combat_system, enemy, player)
+	galaxy.update_all_displays(combat_system, player, enemy)
 	_update_ui()
 
 

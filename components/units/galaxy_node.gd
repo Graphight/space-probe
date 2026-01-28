@@ -41,13 +41,13 @@ func _ready() -> void:
 
 
 func _create_ui_elements() -> void:
-	right_count_label = _create_count_label(Vector2(12, 8))
-	left_count_label = _create_count_label(Vector2(-20, 8))
+	right_count_label = _create_count_label(Vector2(12, 30))
+	left_count_label = _create_count_label(Vector2(-20, 30))
 
-	right_hp_bar_bg = _create_hp_bar_bg(Vector2(12, 22))
-	right_hp_bar = _create_hp_bar(Vector2(12, 22))
-	left_hp_bar_bg = _create_hp_bar_bg(Vector2(-HP_BAR_WIDTH - 12, 22))
-	left_hp_bar = _create_hp_bar(Vector2(-HP_BAR_WIDTH - 12, 22))
+	right_hp_bar_bg = _create_hp_bar_bg(Vector2(12, 44))
+	right_hp_bar = _create_hp_bar(Vector2(12, 44))
+	left_hp_bar_bg = _create_hp_bar_bg(Vector2(-HP_BAR_WIDTH - 12, 44))
+	left_hp_bar = _create_hp_bar(Vector2(-HP_BAR_WIDTH - 12, 44))
 
 	var resource_bar_pos := Vector2(-RESOURCE_BAR_WIDTH / 2, -24)
 	resource_bar_bg = _create_resource_bar_bg(resource_bar_pos)
@@ -150,14 +150,14 @@ func _update_state(is_contested: bool, has_probes: bool) -> void:
 
 
 func _update_counts(left_faction: Faction, left_count: int, right_faction: Faction, right_count: int) -> void:
-	if left_count > 1:
+	if left_count >= 5:
 		left_count_label.text = str(left_count)
 		left_count_label.add_theme_color_override("font_color", left_faction.colour)
 		left_count_label.visible = true
 	else:
 		left_count_label.visible = false
 
-	if right_count > 1:
+	if right_count >= 5:
 		right_count_label.text = str(right_count)
 		right_count_label.add_theme_color_override("font_color", right_faction.colour)
 		right_count_label.visible = true
