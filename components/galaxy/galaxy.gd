@@ -9,6 +9,7 @@ const NODE_MAX_RESOURCES := 60.0
 const NODE_REGEN_RATE := 1.0
 const PROBE_OFFSET_DISTANCE := 25.0
 const PROBE_SPACING_ANGLE := PI / 8
+const PROBE_MAX_ARC := deg_to_rad(160.0)
 
 var node_data: Dictionary = {}        # id -> {position: Vector2, connections: Array}
 var node_ownership: Dictionary = {}   # id -> Faction or null
@@ -132,8 +133,11 @@ func _fan_probes(node_id: int, faction: Faction, center: Vector2, base_angle: fl
 	var n: int = probes.size()
 	if n == 0:
 		return
+	var spacing: float = PROBE_SPACING_ANGLE
+	if n > 1:
+		spacing = minf(PROBE_SPACING_ANGLE, PROBE_MAX_ARC / (n - 1))
 	for i in n:
-		var angle: float = base_angle + (i - (n - 1) / 2.0) * PROBE_SPACING_ANGLE
+		var angle: float = base_angle + (i - (n - 1) / 2.0) * spacing
 		var target: Vector2 = center + Vector2(cos(angle), sin(angle)) * PROBE_OFFSET_DISTANCE
 		var tween: Tween = probes[i].create_tween()
 		tween.tween_property(probes[i], "position", target, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
