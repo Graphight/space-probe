@@ -288,3 +288,42 @@ Prototype complete with win/lose conditions. Architecture significantly cleaner 
 
 ### Current State
 Architecture refactor complete. All systems extracted. Ready for feature development.
+
+---
+
+## 2026-01-27: Probe Stacking - Offset Fan Layout
+
+### Implemented
+
+**Probe fan positioning:**
+- Probes at a node now fan out on their faction's side instead of stacking at center
+- Player probes fan left (matching HUD and starting position), enemy probes fan right
+- Offset distance: 25px from node center
+- Base spacing: PI/8 between probes
+- Arc clamped to 160 degrees per side -- spacing compresses to fit when probe count exceeds ~7
+- Repositioning tweens probes over 0.15s (smooth slide into position)
+
+**Reposition triggers:**
+- Probe spawned at node
+- Probe arrives at destination
+- Probe departs (remaining probes redistribute)
+- Probe dies in combat (survivors spread out)
+- Enemy AI moves or builds
+
+**UI adjustments for fan layout:**
+- Count labels and HP bars moved below the probe arc (Y=30 and Y=44, from Y=8 and Y=22)
+- Count label threshold raised from 2+ to 5+ (fan makes small groups visually countable)
+
+**Filtering:**
+- Moving probes (state == MOVING) excluded from repositioning
+- Dying probes (hp <= 0) excluded -- still in tree during 0.2s death animation but filtered out
+
+### Patterns Learned
+- Clamping arc spread with compressed spacing is cleaner than hard cutoff at edges
+- Filtering by both state and hp handles the "dead but not yet freed" edge case
+- Side orientation should match global UI conventions (player HUD side = player probe side)
+
+### Files Modified
+- `components/galaxy/galaxy.gd` - Added `reposition_probes_at_node()`, `_fan_probes()`, constants
+- `components/units/galaxy_node.gd` - Repositioned UI elements, raised count threshold
+- `levels/tests/main.gd` - Added `_reposition_probes()` helper, wired into all relevant call sites

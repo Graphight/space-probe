@@ -95,6 +95,9 @@
 
 ## Phase 7: Node Variety [NEXT]
 
+- [x] Probe fan layout (probes offset per-faction instead of stacking at center)
+- [x] Arc clamping (160 degrees per side, spacing compresses to fit)
+- [x] UI repositioned below probe arc (count labels, HP bars)
 - [ ] Variable max_resources per node (rich vs poor systems)
 - [ ] Variable regen_rate per node
 - [ ] Special node types (homeworld, asteroid belt, etc.)
@@ -120,7 +123,7 @@
 
 ---
 
-## Current State: Node Resources Complete
+## Current State: Node Variety In Progress
 
 A complete competitive game with clean component architecture:
 - Territory control via probe placement
@@ -130,11 +133,12 @@ A complete competitive game with clean component architecture:
 - Tick-based combat with pooled stats and HP-based frontline
 - Retreat mechanics with consequences
 - Win/lose conditions (hold enemy home for 10s)
+- Probe fan layout (faction-sided offset positioning with arc clamping)
 
 **Architecture:**
-- Galaxy component owns map data, ownership, resources, and display
+- Galaxy component owns map data, ownership, resources, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession) are independent nodes
-- main.gd (~315 lines) is purely a level coordinator
+- main.gd (~320 lines) is purely a level coordinator
 - GalaxyData resource enables different level layouts
 
 **Known limitations:**
@@ -143,7 +147,7 @@ A complete competitive game with clean component architecture:
 - All nodes have same max resources and regen rate
 - Hardcoded 10-node galaxy (but now easy to swap via GalaxyData)
 
-**Next milestone:** Node variety (Phase 7)
+**Next up:** Variable node resources and regen rates (Phase 7)
 
 ---
 

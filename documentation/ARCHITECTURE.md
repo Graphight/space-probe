@@ -57,6 +57,9 @@ Main (Node2D) - main.gd
 │   │   ├── IncomeLabel
 │   │   ├── BuildProbeButton
 │   │   └── HoldProgressLabel
+│   ├── DebugContainer (VBoxContainer)
+│   │   ├── EnemyMetalLabel
+│   │   └── EnemyIncomeLabel
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
 │           ├── GameOverLabel
@@ -159,7 +162,10 @@ func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
 func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction)
+func reposition_probes_at_node(node_id: int, left_faction: Faction, right_faction: Faction)
 ```
+
+**Probe fan layout:** `reposition_probes_at_node()` fans IDLE, alive probes on their faction's side (left=PI, right=0) at 25px offset. Arc clamps to 160 degrees; spacing compresses to fit.
 
 ## Key Patterns
 
@@ -236,5 +242,5 @@ Main (Node2D) - level coordinator
 ## Tech Debt
 
 - [ ] All systems should listen for a `game_ended` signal from Main/GameSession instead of Main reaching into each system's timer to stop it
-- [ ] `_enemy_try_build_probe()` can blow up with "Out of bounds (-1)" when it picks a probe that's in transit (`current_node_id = -1`) - need to filter for IDLE probes only
-- [ ] Probes in transit still generate income - should probably only count IDLE probes at nodes
+- [x] ~~`_enemy_try_build_probe()` can blow up with "Out of bounds (-1)"~~ - EnemyAI now a separate system
+- [x] ~~Probes in transit still generate income~~ - Fixed in Phase 6 (only IDLE probes at owned nodes generate income)
