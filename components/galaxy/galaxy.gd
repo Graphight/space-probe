@@ -7,6 +7,7 @@ signal node_right_clicked(node_id: int)
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const NODE_MAX_RESOURCES := 60.0
 const NODE_REGEN_RATE := 1.0
+const TRAVEL_SPEED := 100.0
 const PROBE_OFFSET_DISTANCE := 25.0
 const PROBE_SPACING_ANGLE := PI / 8
 const PROBE_MAX_ARC := deg_to_rad(160.0)
@@ -81,6 +82,10 @@ func get_node_max_resources(node_id: int) -> float:
 
 func get_node_regen_rate(node_id: int) -> float:
 	return node_regen_rates[node_id]
+
+
+func get_travel_duration(from_id: int, to_id: int) -> float:
+	return get_node_position(from_id).distance_to(get_node_position(to_id)) / TRAVEL_SPEED
 
 
 func get_instance(node_id: int) -> Area2D:

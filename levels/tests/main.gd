@@ -228,7 +228,7 @@ func _on_node_right_clicked(id: int) -> void:
 			return
 
 	var target_pos: Vector2 = galaxy.get_node_position(id)
-	selected_probe.move_to_node(target_pos, id)
+	selected_probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id))
 	galaxy.clear_connection_highlights()
 	_reposition_probes(current_id)
 	_update_node_display(current_id)

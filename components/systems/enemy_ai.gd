@@ -55,7 +55,7 @@ func _move_probes() -> void:
 		if target_id >= 0:
 			last_visited[probe] = current_id
 			var target_pos: Vector2 = galaxy.get_node_position(target_id)
-			probe.move_to_node(target_pos, target_id)
+			probe.move_to_node(target_pos, target_id, galaxy.get_travel_duration(current_id, target_id))
 			probe_moved.emit(current_id)
 			break
 
