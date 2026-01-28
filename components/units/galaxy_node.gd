@@ -6,6 +6,8 @@ signal right_clicked(node_id: int)
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 const TEXTURE_HOMEWORLD := preload("res://assets/kenney_simple-space/PNG/Default/station_B.png")
+const TEXTURE_INACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/star_large.png")
+const TEXTURE_ACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/satellite_A.png")
 
 const HP_BAR_WIDTH := 20.0
 const HP_BAR_HEIGHT := 3.0
@@ -19,6 +21,7 @@ const RESOURCE_COLOUR_MID := Color(0.5, 0.5, 0.5)
 const RESOURCE_COLOUR_LOW := Color(0.3, 0.3, 0.3)
 
 var node_id: int = -1
+var is_homeworld: bool = false
 var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
 var pulse_tween: Tween = null
@@ -144,6 +147,7 @@ func _create_regen_label(pos: Vector2) -> Label:
 
 
 func set_homeworld() -> void:
+	is_homeworld = true
 	sprite.texture = TEXTURE_HOMEWORLD
 
 
@@ -192,18 +196,28 @@ func _update_state(is_contested: bool, has_probes: bool) -> void:
 	if is_contested:
 		current_state = NodeState.CONTESTED
 		sprite.modulate = CONTESTED_COLOUR
+		_set_state_texture(true)
 		_start_pulse()
 	elif owning_faction == null:
 		current_state = NodeState.NEUTRAL
 		sprite.modulate = NEUTRAL_COLOUR
+		_set_state_texture(false)
 	elif has_probes:
 		current_state = NodeState.ACTIVE
 		sprite.modulate = owning_faction.colour
+		_set_state_texture(true)
 		_start_pulse()
 	else:
 		current_state = NodeState.DORMANT
 		sprite.modulate = owning_faction.colour * DORMANT_MULTIPLIER
 		sprite.modulate.a = 1.0
+		_set_state_texture(false)
+
+
+func _set_state_texture(active: bool) -> void:
+	if is_homeworld:
+		return
+	sprite.texture = TEXTURE_ACTIVE if active else TEXTURE_INACTIVE
 
 
 func _update_counts(left_faction: Faction, left_count: int, right_faction: Faction, right_count: int) -> void:
