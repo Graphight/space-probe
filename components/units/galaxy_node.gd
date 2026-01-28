@@ -30,6 +30,9 @@ var right_hp_bar: ColorRect = null
 var right_hp_bar_bg: ColorRect = null
 var resource_bar: ColorRect = null
 var resource_bar_bg: ColorRect = null
+var resource_label: Label = null
+var regen_icon: Sprite2D = null
+var regen_label: Label = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -52,6 +55,11 @@ func _create_ui_elements() -> void:
 	var resource_bar_pos := Vector2(-RESOURCE_BAR_WIDTH / 2, -24)
 	resource_bar_bg = _create_resource_bar_bg(resource_bar_pos)
 	resource_bar = _create_resource_bar(resource_bar_pos)
+	resource_label = _create_resource_label(resource_bar_pos)
+
+	var regen_pos := Vector2(-RESOURCE_BAR_WIDTH / 2 - 20, -28)
+	regen_icon = _create_regen_icon(regen_pos)
+	regen_label = _create_regen_label(Vector2(regen_pos.x + 12, regen_pos.y - 2))
 
 
 func _create_count_label(pos: Vector2) -> Label:
@@ -98,6 +106,49 @@ func _create_resource_bar(pos: Vector2) -> ColorRect:
 	bar.color = RESOURCE_COLOUR_FULL
 	add_child(bar)
 	return bar
+
+
+func _create_resource_label(pos: Vector2) -> Label:
+	var label := Label.new()
+	label.position = Vector2(pos.x, pos.y - 2)
+	label.size = Vector2(RESOURCE_BAR_WIDTH, RESOURCE_BAR_HEIGHT + 4)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.9))
+	add_child(label)
+	return label
+
+
+func _create_regen_icon(pos: Vector2) -> Sprite2D:
+	var icon := Sprite2D.new()
+	icon.texture = preload("res://assets/kenney_game-icons/PNG/White/1x/return.png")
+	icon.position = pos
+	icon.scale = Vector2(0.5, 0.5)
+	icon.modulate = Color(1.0, 1.0, 1.0, 0.6)
+	icon.visible = false
+	add_child(icon)
+	return icon
+
+
+func _create_regen_label(pos: Vector2) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.add_theme_font_size_override("font_size", 8)
+	label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.6))
+	label.visible = false
+	add_child(label)
+	return label
+
+
+func set_node_stats(regen_rate: float) -> void:
+	if regen_rate >= 1.0:
+		regen_icon.visible = true
+		regen_label.text = str(int(regen_rate))
+		regen_label.visible = true
+	else:
+		regen_icon.visible = true
+		regen_label.visible = false
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
@@ -192,6 +243,7 @@ func _update_resource_bar(current: float, max_val: float) -> void:
 		return
 	var ratio: float = current / max_val
 	resource_bar.size.x = RESOURCE_BAR_WIDTH * ratio
+	resource_label.text = str(int(current))
 
 	if ratio > 0.5:
 		resource_bar.color = RESOURCE_COLOUR_FULL

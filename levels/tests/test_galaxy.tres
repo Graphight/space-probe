@@ -7,7 +7,9 @@ script = ExtResource("1")
 nodes = {
 0: {
 "connections": [1, 2],
-"position": Vector2(150, 300)
+"max_resources": 80.0,
+"position": Vector2(150, 300),
+"regen_rate": 1.5
 },
 1: {
 "connections": [0, 3, 4],
@@ -19,15 +21,21 @@ nodes = {
 },
 3: {
 "connections": [1, 6],
-"position": Vector2(500, 100)
+"max_resources": 30.0,
+"position": Vector2(500, 100),
+"regen_rate": 2.0
 },
 4: {
 "connections": [1, 5, 6, 7],
-"position": Vector2(500, 250)
+"max_resources": 100.0,
+"position": Vector2(500, 250),
+"regen_rate": 0.5
 },
 5: {
 "connections": [2, 4, 8],
-"position": Vector2(500, 400)
+"max_resources": 30.0,
+"position": Vector2(500, 400),
+"regen_rate": 2.0
 },
 6: {
 "connections": [3, 4, 7, 9],
@@ -35,7 +43,9 @@ nodes = {
 },
 7: {
 "connections": [4, 6, 8, 9],
-"position": Vector2(700, 325)
+"max_resources": 100.0,
+"position": Vector2(700, 325),
+"regen_rate": 0.5
 },
 8: {
 "connections": [5, 7],
@@ -43,6 +53,8 @@ nodes = {
 },
 9: {
 "connections": [6, 7],
-"position": Vector2(900, 250)
+"max_resources": 80.0,
+"position": Vector2(900, 250),
+"regen_rate": 1.5
 }
 }

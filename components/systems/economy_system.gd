@@ -41,8 +41,8 @@ func _extraction_pass() -> void:
 
 func _regen_pass() -> void:
 	for node_id: int in galaxy.node_data:
-		galaxy.regen_resources(node_id, Galaxy.NODE_REGEN_RATE)
-		if node_id in depleted_nodes and galaxy.get_node_resources(node_id) > Galaxy.NODE_MAX_RESOURCES * 0.25:
+		galaxy.regen_resources(node_id)
+		if node_id in depleted_nodes and galaxy.get_node_resources(node_id) > galaxy.get_node_max_resources(node_id) * 0.25:
 			depleted_nodes.erase(node_id)
 
 

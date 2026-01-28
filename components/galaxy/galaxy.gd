@@ -11,11 +11,13 @@ const PROBE_OFFSET_DISTANCE := 25.0
 const PROBE_SPACING_ANGLE := PI / 8
 const PROBE_MAX_ARC := deg_to_rad(160.0)
 
-var node_data: Dictionary = {}        # id -> {position: Vector2, connections: Array}
-var node_ownership: Dictionary = {}   # id -> Faction or null
-var node_instances: Dictionary = {}   # id -> Area2D
-var node_resources: Dictionary = {}   # id -> float (current resources)
-var connection_lines: Dictionary = {} # pair_key -> Line2D
+var node_data: Dictionary = {}          # id -> {position: Vector2, connections: Array}
+var node_ownership: Dictionary = {}     # id -> Faction or null
+var node_instances: Dictionary = {}     # id -> Area2D
+var node_resources: Dictionary = {}     # id -> float (current resources)
+var node_max_resources: Dictionary = {} # id -> float
+var node_regen_rates: Dictionary = {}   # id -> float
+var connection_lines: Dictionary = {}   # pair_key -> Line2D
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -25,8 +27,11 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 	node_data = data.nodes.duplicate(true)
 
 	for id: int in node_data:
+		var entry: Dictionary = node_data[id]
+		node_max_resources[id] = entry.get("max_resources", NODE_MAX_RESOURCES)
+		node_regen_rates[id] = entry.get("regen_rate", NODE_REGEN_RATE)
 		node_ownership[id] = null
-		node_resources[id] = NODE_MAX_RESOURCES
+		node_resources[id] = node_max_resources[id]
 	node_ownership[player_home] = player
 	node_ownership[enemy_home] = enemy
 
@@ -66,8 +71,16 @@ func extract_resources(node_id: int, amount: float) -> float:
 	return extracted
 
 
-func regen_resources(node_id: int, amount: float) -> void:
-	node_resources[node_id] = minf(node_resources[node_id] + amount, NODE_MAX_RESOURCES)
+func regen_resources(node_id: int) -> void:
+	node_resources[node_id] = minf(node_resources[node_id] + node_regen_rates[node_id], node_max_resources[node_id])
+
+
+func get_node_max_resources(node_id: int) -> float:
+	return node_max_resources[node_id]
+
+
+func get_node_regen_rate(node_id: int) -> float:
+	return node_regen_rates[node_id]
 
 
 func get_instance(node_id: int) -> Area2D:
@@ -117,7 +130,7 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 		right_hp,
 		right_max_hp,
 		node_resources[node_id],
-		NODE_MAX_RESOURCES
+		node_max_resources[node_id]
 	)
 
 
@@ -158,6 +171,7 @@ func _spawn_nodes() -> void:
 		instance.left_clicked.connect(_on_node_left_clicked)
 		instance.right_clicked.connect(_on_node_right_clicked)
 		nodes_container.add_child(instance)
+		instance.set_node_stats(node_regen_rates[id])
 		node_instances[id] = instance
 
 
