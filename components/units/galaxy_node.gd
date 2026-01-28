@@ -5,6 +5,8 @@ signal right_clicked(node_id: int)
 
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
+const TEXTURE_HOMEWORLD := preload("res://assets/kenney_simple-space/PNG/Default/station_B.png")
+
 const HP_BAR_WIDTH := 20.0
 const HP_BAR_HEIGHT := 3.0
 const RESOURCE_BAR_WIDTH := 30.0
@@ -139,6 +141,10 @@ func _create_regen_label(pos: Vector2) -> Label:
 	label.visible = false
 	add_child(label)
 	return label
+
+
+func set_homeworld() -> void:
+	sprite.texture = TEXTURE_HOMEWORLD
 
 
 func set_node_stats(regen_rate: float) -> void:

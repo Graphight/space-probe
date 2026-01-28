@@ -37,6 +37,8 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 	node_ownership[enemy_home] = enemy
 
 	_spawn_nodes()
+	node_instances[player_home].set_homeworld()
+	node_instances[enemy_home].set_homeworld()
 	_draw_connections()
 
 
