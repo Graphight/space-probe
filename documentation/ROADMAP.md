@@ -93,15 +93,18 @@
 
 ---
 
-## Phase 7: Node Variety [NEXT]
+## Phase 7: Node Variety [COMPLETE]
 
 - [x] Probe fan layout (probes offset per-faction instead of stacking at center)
 - [x] Arc clamping (160 degrees per side, spacing compresses to fit)
 - [x] UI repositioned below probe arc (count labels, HP bars)
-- [ ] Variable max_resources per node (rich vs poor systems)
-- [ ] Variable regen_rate per node
-- [ ] Special node types (homeworld, asteroid belt, etc.)
-- [ ] Connection distance affecting travel time
+- [x] Variable max_resources per node (rich vs poor systems)
+- [x] Variable regen_rate per node
+- [x] Node stat display (resource count in bar, regen icon + rate label)
+- [x] Distance-based travel time (Euclidean distance / TRAVEL_SPEED)
+- [x] Homeworld icon (station_B.png, distinct from regular nodes)
+- [x] State-based node sprites (star_large for inactive, satellite_A for active)
+- [ ] Additional special node types (asteroid belt, etc.) - deferred
 
 ---
 
@@ -123,12 +126,14 @@
 
 ---
 
-## Current State: Node Variety In Progress
+## Current State: Phase 7 Complete
 
-A complete competitive game with clean component architecture:
+A complete competitive game with strategic node differentiation:
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
-- Node resource depletion (stacking probes drains nodes)
+- Node resource depletion with per-node max and regen rates
+- Distance-based travel time (longer connections = slower movement)
+- Visual node identity (homeworlds, active/inactive state sprites, stat display)
 - Enemy AI with economy and probe building
 - Tick-based combat with pooled stats and HP-based frontline
 - Retreat mechanics with consequences
@@ -139,15 +144,14 @@ A complete competitive game with clean component architecture:
 - Galaxy component owns map data, ownership, resources, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession) are independent nodes
 - main.gd (~320 lines) is purely a level coordinator
-- GalaxyData resource enables different level layouts
+- GalaxyData resource enables different level layouts with per-node properties
 
 **Known limitations:**
 - AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
-- All nodes have same max resources and regen rate
 - Hardcoded 10-node galaxy (but now easy to swap via GalaxyData)
 
-**Next up:** Variable node resources and regen rates (Phase 7)
+**Next up:** Research & Automation (Phase 8) or AI improvements
 
 ---
 

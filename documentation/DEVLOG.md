@@ -327,3 +327,48 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 - `components/galaxy/galaxy.gd` - Added `reposition_probes_at_node()`, `_fan_probes()`, constants
 - `components/units/galaxy_node.gd` - Repositioned UI elements, raised count threshold
 - `levels/tests/main.gd` - Added `_reposition_probes()` helper, wired into all relevant call sites
+
+---
+
+## 2026-01-28: Variable Node Resources + Travel Time + Visual Identity
+
+### Implemented
+
+**Variable node resources:**
+- Each node can define its own `max_resources` and `regen_rate` in `test_galaxy.tres`
+- Galaxy reads per-node values during `initialize()` with fallback to constants (60.0 / 1.0)
+- Economy system uses per-node regen rate and max for regen passes and depleted thresholds
+- Strategic layout: homeworlds (80 max, 1.5 regen), central hubs (100 max, 0.5 regen), junctions (30 max, 2.0 regen), corridors (default)
+
+**Node stat display:**
+- Resource amount shown as integer text inside the resource bar
+- Regen rate icon (circular arrow) + integer label to the left of the resource bar
+- Sub-1 regen rates show icon only (no number) -- visual signal of slow regen
+- Regen icon uses Sprite2D (not TextureRect) to avoid Control layout issues under Area2D parent
+
+**Distance-based travel time:**
+- `TRAVEL_SPEED` constant (100.0 px/sec) controls probe movement speed
+- `get_travel_duration(from_id, to_id)` calculates duration from Euclidean distance between node positions
+- `probe.move_to_node()` duration parameter is now required (no default)
+- Both player movement and enemy AI pass calculated duration
+
+**Node visual identity:**
+- Homeworld nodes use `station_B.png` sprite (set once via `set_homeworld()`)
+- Neutral/dormant nodes use `star_large.png` (inactive state)
+- Active/contested nodes use `satellite_A.png` (original sprite)
+- Homeworlds always keep their station texture regardless of state
+
+### Patterns Learned
+- `TextureRect` under a Node2D parent ignores `size` constraints -- use `Sprite2D` with `scale` instead
+- Variable shadowing (reusing `data` inside a loop where `data` is a function parameter) causes GDScript parse errors
+- Distance-derived travel time gives natural results without needing per-connection weight data
+- Separating static setup (`set_homeworld`, `set_node_stats`) from per-tick updates (`update_display`) keeps the interface clean
+
+### Files Modified
+- `components/galaxy/galaxy.gd` - Per-node resource dicts, regen/travel methods, homeworld setup
+- `components/units/galaxy_node.gd` - Resource label, regen icon/label, state-based texture swaps, homeworld flag
+- `components/systems/economy_system.gd` - Uses per-node regen rate and max
+- `components/units/probe.gd` - Duration parameter now required
+- `levels/tests/main.gd` - Passes calculated travel duration
+- `components/systems/enemy_ai.gd` - Passes calculated travel duration
+- `levels/tests/test_galaxy.tres` - Per-node max_resources and regen_rate values

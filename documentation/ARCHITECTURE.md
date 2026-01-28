@@ -109,7 +109,7 @@ signal clicked(probe)
 signal died(probe)
 
 func initialise(f: Faction, start_node_id: int)  # Sets faction, adds to groups
-func move_to_node(target_pos, node_id, duration)
+func move_to_node(target_pos, node_id, duration)  # duration is required (no default)
 func take_damage(amount: int)
 ```
 
@@ -119,13 +119,16 @@ func take_damage(amount: int)
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 var node_id: int
+var is_homeworld: bool = false
 var owning_faction: Faction = null
 var current_state: NodeState
 
 signal left_clicked(node_id)
 signal right_clicked(node_id)
 
-func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp)
+func set_homeworld()           # Sets homeworld flag and station_B texture
+func set_node_stats(regen_rate: float)  # Sets regen icon/label visibility
+func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp, current_resources, max_resources)
 ```
 
 ### GalaxyData (Resource)
@@ -134,10 +137,10 @@ func update_display(owner, is_contested, left_faction, left_count, left_hp, left
 class_name GalaxyData
 extends Resource
 
-@export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int]}
+@export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int], max_resources?: float, regen_rate?: float}
 ```
 
-Level-specific galaxy layouts are defined as .tres files using this resource class.
+Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants.
 
 ### Galaxy (Node2D)
 
@@ -148,9 +151,12 @@ extends Node2D
 signal node_left_clicked(node_id: int)
 signal node_right_clicked(node_id: int)
 
-var node_data: Dictionary      # id -> {position, connections}
-var node_ownership: Dictionary # id -> Faction or null
-var node_instances: Dictionary # id -> Area2D
+var node_data: Dictionary          # id -> {position, connections, max_resources?, regen_rate?}
+var node_ownership: Dictionary     # id -> Faction or null
+var node_instances: Dictionary     # id -> Area2D
+var node_resources: Dictionary     # id -> float (current resources)
+var node_max_resources: Dictionary  # id -> float (per-node max, from data or default)
+var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
 
 func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction)
 func get_node_position(node_id: int) -> Vector2
@@ -158,6 +164,12 @@ func get_connections(node_id: int) -> Array
 func get_node_owner(node_id: int) -> Faction
 func set_node_owner(node_id: int, faction: Faction)
 func are_nodes_connected(from_id: int, to_id: int) -> bool
+func get_node_resources(node_id: int) -> float
+func extract_resources(node_id: int, amount: float) -> float
+func regen_resources(node_id: int)                    # Uses per-node rate and max
+func get_node_max_resources(node_id: int) -> float
+func get_node_regen_rate(node_id: int) -> float
+func get_travel_duration(from_id: int, to_id: int) -> float  # Distance / TRAVEL_SPEED
 func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
