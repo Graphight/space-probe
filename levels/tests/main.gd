@@ -154,6 +154,7 @@ func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 	var tween := create_tween()
 	tween.tween_property(probe, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+	_reposition_probes(id)
 	return probe
 
 
@@ -229,6 +230,7 @@ func _on_node_right_clicked(id: int) -> void:
 	var target_pos: Vector2 = galaxy.get_node_position(id)
 	selected_probe.move_to_node(target_pos, id)
 	galaxy.clear_connection_highlights()
+	_reposition_probes(current_id)
 	_update_node_display(current_id)
 
 
@@ -243,7 +245,12 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	elif galaxy.get_node_owner(id) != probe.faction:
 		galaxy.set_node_owner(id, probe.faction)
 
+	_reposition_probes(id)
 	_update_node_display(id)
+
+
+func _reposition_probes(node_id: int) -> void:
+	galaxy.reposition_probes_at_node(node_id, enemy, player)
 
 
 func _update_node_display(id: int) -> void:
@@ -299,6 +306,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	if selected_probe == probe:
 		selected_probe = null
 
+	_reposition_probes(node_id)
 	_update_node_display(node_id)
 
 
@@ -307,6 +315,7 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 	_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
 	_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
+	_reposition_probes(node_id)
 	_update_node_display(node_id)
 
 
@@ -318,6 +327,7 @@ func _on_enemy_build_requested(node_id: int) -> void:
 
 
 func _on_enemy_probe_moved(from_node_id: int) -> void:
+	_reposition_probes(from_node_id)
 	_update_node_display(from_node_id)
 
 

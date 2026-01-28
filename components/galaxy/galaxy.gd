@@ -7,6 +7,8 @@ signal node_right_clicked(node_id: int)
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
 const NODE_MAX_RESOURCES := 60.0
 const NODE_REGEN_RATE := 1.0
+const PROBE_OFFSET_DISTANCE := 25.0
+const PROBE_SPACING_ANGLE := PI / 8
 
 var node_data: Dictionary = {}        # id -> {position: Vector2, connections: Array}
 var node_ownership: Dictionary = {}   # id -> Faction or null
@@ -116,6 +118,25 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 		node_resources[node_id],
 		NODE_MAX_RESOURCES
 	)
+
+
+func reposition_probes_at_node(node_id: int, left_faction: Faction, right_faction: Faction) -> void:
+	var center: Vector2 = get_node_position(node_id)
+	_fan_probes(node_id, left_faction, center, PI)
+	_fan_probes(node_id, right_faction, center, 0.0)
+
+
+func _fan_probes(node_id: int, faction: Faction, center: Vector2, base_angle: float) -> void:
+	var probes: Array = get_probes_at_node(node_id, faction)
+	probes = probes.filter(func(p: Area2D) -> bool: return p.state == p.State.IDLE and p.hp > 0)
+	var n: int = probes.size()
+	if n == 0:
+		return
+	for i in n:
+		var angle: float = base_angle + (i - (n - 1) / 2.0) * PROBE_SPACING_ANGLE
+		var target: Vector2 = center + Vector2(cos(angle), sin(angle)) * PROBE_OFFSET_DISTANCE
+		var tween: Tween = probes[i].create_tween()
+		tween.tween_property(probes[i], "position", target, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction) -> void:
