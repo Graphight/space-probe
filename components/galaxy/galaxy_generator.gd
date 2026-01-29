@@ -13,6 +13,34 @@ const MAX_RETRY_ATTEMPTS := 10
 const POISSON_CANDIDATES := 30
 
 
+static func get_preset(preset_name: String) -> Dictionary:
+	match preset_name:
+		"dense_cluster":
+			return {
+				"node_count": 35,
+				"map_size": Vector2(800, 600),
+				"min_spacing": 65.0,
+				"connection_radius": 150.0,
+			}
+		"corridor":
+			return {
+				"node_count": 25,
+				"map_size": Vector2(1600, 400),
+				"min_spacing": 90.0,
+				"connection_radius": 250.0,
+				"max_connections": 3,
+			}
+		"open_field":
+			return {
+				"node_count": 20,
+				"map_size": Vector2(1400, 900),
+				"min_spacing": 100.0,
+				"connection_radius": 250.0,
+			}
+		_:
+			return {}
+
+
 static func generate(config: Dictionary = {}) -> Dictionary:
 	var node_count: int = config.get("node_count", DEFAULT_NODE_COUNT)
 	var map_size: Vector2 = config.get("map_size", DEFAULT_MAP_SIZE)
@@ -54,6 +82,7 @@ static func generate(config: Dictionary = {}) -> Dictionary:
 			"galaxy_data": galaxy_data,
 			"player_home_id": player_home,
 			"enemy_home_id": enemy_home,
+			"seed": base_seed + attempt,
 		}
 
 	# All attempts failed -- fall back to hardcoded galaxy
@@ -359,4 +388,5 @@ static func _fallback_galaxy() -> Dictionary:
 		"galaxy_data": galaxy_data,
 		"player_home_id": 0,
 		"enemy_home_id": 9,
+		"seed": -1,
 	}
