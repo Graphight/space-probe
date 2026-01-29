@@ -108,21 +108,90 @@
 
 ---
 
-## Phase 8: Research & Automation (Future)
+## Phase 8: Procedural Generation (Future)
 
-- [ ] Research data structure
-- [ ] Research UI menu
-- [ ] Unlock mechanics
-- [ ] Auto-construction
-- [ ] Auto-expansion
-
----
-
-## Phase 9: Procedural Generation (Future)
+**Goal:** Varied maps that require adaptation, not memorization.
 
 - [ ] Procedural galaxy generation (50+ nodes)
 - [ ] Ensure connected graph (no isolated clusters)
 - [ ] Position nodes with minimum spacing
+- [ ] Randomized node properties (resources, regen rates)
+- [ ] Strategic chokepoints and clusters emerge naturally
+
+---
+
+## Phase 9: Fog of War (Future)
+
+**Goal:** Add uncertainty and tension without changing core mechanics.
+
+- [ ] Visibility system (only see nodes where you have probes)
+- [ ] Hidden enemy positions (can't see probe counts at unseen nodes)
+- [ ] Partial info on owned nodes (see faction color but not probe count?)
+- [ ] Reveal on arrival (moving to a node shows what's there)
+- [ ] Visual treatment for fog (dimmed/greyed nodes)
+
+---
+
+## Phase 10: Probe Types (Future)
+
+**Goal:** Meaningful build decisions - "what should I make?" becomes a real question.
+
+- [ ] Scout: Fast movement, good vision range(?), weak combat
+- [ ] Fighter: Strong combat stats, standard speed, no special abilities
+- [ ] (Maybe) Extractor: Slow, poor combat, bonus resource extraction
+- [ ] Build menu UI for selecting probe type
+- [ ] Different costs per type
+- [ ] Visual distinction per type
+
+**Note:** Consider whether mining stats matter if stations handle extraction (Phase 11). May want to swap Phase 10 and 11 order.
+
+---
+
+## Phase 11: Station Claiming (Future)
+
+**Goal:** Expansion requires investment - creates "expand vs consolidate" tension.
+
+- [ ] Stations as buildable structures (expensive, not probe-consuming)
+- [ ] Stations required to claim/hold territory
+- [ ] Stations provide passive defense (damage enemy probes?)
+- [ ] Homeworld starts with a station
+- [ ] Adjacency requirement for building new stations (must connect to existing network)
+- [ ] Station destruction mechanics (how do you lose a station?)
+
+**Design questions to resolve:**
+- Do probes still extract, or only stations?
+- Can stations be upgraded?
+- What happens to probes at a destroyed station's node?
+
+---
+
+## Phase 12: AI Overhaul (Future)
+
+**Goal:** An opponent worth fighting.
+
+- [ ] Randomize decision timing (less mechanical feel)
+- [ ] Priority-based goal selection (defend home > exploit weakness > expand)
+- [ ] Threat evaluation before movement (don't walk into death)
+- [ ] Retreat logic (pull back damaged probes)
+- [ ] Probe type selection (once types exist)
+- [ ] Station placement strategy (once stations exist)
+- [ ] Fog of war reasoning (if AI has fog too)
+
+**Deferred until core mechanics are stable. No point teaching AI systems that don't exist yet.**
+
+---
+
+## Phase 13: Meta Progression / Research (Future)
+
+**Goal:** Roguelike-style unlocks that add variety to runs.
+
+- [ ] Persistent currency earned per run (win or lose)
+- [ ] Research tree UI
+- [ ] Unlocks that expand the possibility space (new probe types, station upgrades, node abilities)
+- [ ] Automation unlocks (quality-of-life for experienced players)
+- [ ] Balance: unlocks should add options, not raw power
+
+**Deferred until core loop is proven fun and stable.**
 
 ---
 
@@ -150,8 +219,11 @@ A complete competitive game with strategic node differentiation:
 - AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
 - Hardcoded 10-node galaxy (but now easy to swap via GalaxyData)
+- Game becomes stale after one session (no tension, no uncertainty)
 
-**Next up:** Research & Automation (Phase 8) or AI improvements
+**Next up:** Procedural Generation (Phase 8) - foundation for map variety
+
+**Strategic direction:** Build core tension systems (fog, probe types, stations) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
 
 ---
 
