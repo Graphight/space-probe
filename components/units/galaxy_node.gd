@@ -63,7 +63,7 @@ func _create_ui_elements() -> void:
 	resource_label = _create_resource_label(resource_bar_pos)
 
 	var regen_pos := Vector2(-RESOURCE_BAR_WIDTH / 2 - 20, -28)
-	regen_icon = _create_regen_icon(regen_pos)
+	#regen_icon = _create_regen_icon(regen_pos)
 	regen_label = _create_regen_label(Vector2(regen_pos.x + 12, regen_pos.y - 2))
 
 
