@@ -3,7 +3,6 @@ extends Node2D
 # === CONSTANTS ===
 
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
-const GALAXY_DATA := preload("res://levels/tests/test_galaxy.tres")
 const PROBE_COST := 10
 const TEXTURE_DEATH_EFFECT := preload("res://assets/kenney_simple-space/PNG/Default/effect_yellow.png")
 
@@ -67,15 +66,22 @@ func _ready() -> void:
 
 	player.id = "player"
 	player.colour = Color(0.3, 0.9, 0.1)
-	player.home_node_id = 0
 	player.is_player_controlled = true
 
 	enemy.id = "enemy"
 	enemy.colour = Color(1.0, 0.3, 0.3)
-	enemy.home_node_id = 9
 	enemy.is_player_controlled = false
 
-	galaxy.initialize(GALAXY_DATA, player.home_node_id, player, enemy.home_node_id, enemy)
+	var galaxy_config := {
+		"node_count": 30,
+		"map_size": Vector2(1200, 800),
+	}
+	var result: Dictionary = GalaxyGenerator.generate(galaxy_config)
+	var galaxy_data: GalaxyData = result["galaxy_data"]
+	player.home_node_id = result["player_home_id"]
+	enemy.home_node_id = result["enemy_home_id"]
+
+	galaxy.initialize(galaxy_data, player.home_node_id, player, enemy.home_node_id, enemy)
 	galaxy.node_left_clicked.connect(_on_node_left_clicked)
 	galaxy.node_right_clicked.connect(_on_node_right_clicked)
 
@@ -129,12 +135,12 @@ func _unhandled_input(event: InputEvent) -> void:
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
-	var probe := _create_probe_at_node(0, player)
+	var probe := _create_probe_at_node(player.home_node_id, player)
 	_select_probe(probe)
 
 
 func _spawn_initial_enemy() -> void:
-	_create_probe_at_node(9, enemy)
+	_create_probe_at_node(enemy.home_node_id, enemy)
 
 
 func _create_probe_at_node(id: int, faction: Faction) -> Area2D:

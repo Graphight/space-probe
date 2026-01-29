@@ -1,0 +1,362 @@
+class_name GalaxyGenerator
+extends RefCounted
+
+# Default generation parameters
+const DEFAULT_NODE_COUNT := 30
+const DEFAULT_MAP_SIZE := Vector2(1200, 800)
+const DEFAULT_MIN_SPACING := 80.0
+const DEFAULT_CONNECTION_RADIUS := 200.0
+const DEFAULT_MAX_CONNECTIONS := 4
+const DEFAULT_MARGIN := 60.0
+const MIN_VIABLE_NODES := 15
+const MAX_RETRY_ATTEMPTS := 10
+const POISSON_CANDIDATES := 30
+
+
+static func generate(config: Dictionary = {}) -> Dictionary:
+	var node_count: int = config.get("node_count", DEFAULT_NODE_COUNT)
+	var map_size: Vector2 = config.get("map_size", DEFAULT_MAP_SIZE)
+	var min_spacing: float = config.get("min_spacing", DEFAULT_MIN_SPACING)
+	var connection_radius: float = config.get("connection_radius", DEFAULT_CONNECTION_RADIUS)
+	var max_connections: int = config.get("max_connections", DEFAULT_MAX_CONNECTIONS)
+	var base_seed: int = config.get("seed", -1)
+	var margin: float = config.get("margin", DEFAULT_MARGIN)
+
+	if base_seed == -1:
+		base_seed = randi()
+
+	for attempt in MAX_RETRY_ATTEMPTS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = base_seed + attempt
+
+		var points: Array[Vector2] = _poisson_disc_sample(rng, node_count, map_size, min_spacing, margin)
+		if points.size() < MIN_VIABLE_NODES:
+			continue
+
+		var connections: Array[Array] = _build_proximity_graph(points, connection_radius, max_connections)
+		_ensure_connectivity(points, connections, connection_radius)
+
+		var homeworlds: Dictionary = _place_homeworlds(connections)
+		if homeworlds.is_empty():
+			continue
+
+		var player_home: int = homeworlds["player"]
+		var enemy_home: int = homeworlds["enemy"]
+
+		# Validate minimum hop distance between homeworlds
+		var hop_dist: int = homeworlds["distance"]
+		if hop_dist < ceili(points.size() / 4.0):
+			continue
+
+		var galaxy_data := _build_galaxy_data(points, connections, player_home, enemy_home)
+
+		return {
+			"galaxy_data": galaxy_data,
+			"player_home_id": player_home,
+			"enemy_home_id": enemy_home,
+		}
+
+	# All attempts failed -- fall back to hardcoded galaxy
+	push_warning("GalaxyGenerator: all attempts failed, using fallback galaxy")
+	return _fallback_galaxy()
+
+
+# -- Step 1: Bridson's Poisson Disc Sampling --
+
+static func _poisson_disc_sample(
+	rng: RandomNumberGenerator,
+	target_count: int,
+	map_size: Vector2,
+	min_dist: float,
+	margin: float
+) -> Array[Vector2]:
+	var cell_size: float = min_dist / sqrt(2.0)
+	var grid_w: int = ceili(map_size.x / cell_size)
+	var grid_h: int = ceili(map_size.y / cell_size)
+
+	# -1 means empty cell
+	var grid: Array[int] = []
+	grid.resize(grid_w * grid_h)
+	grid.fill(-1)
+
+	var points: Array[Vector2] = []
+	var active: Array[int] = []
+
+	var bounds_min := Vector2(margin, margin)
+	var bounds_max := map_size - Vector2(margin, margin)
+
+	# Seed point
+	var first := Vector2(
+		rng.randf_range(bounds_min.x, bounds_max.x),
+		rng.randf_range(bounds_min.y, bounds_max.y)
+	)
+	points.append(first)
+	active.append(0)
+	var gx: int = int(first.x / cell_size)
+	var gy: int = int(first.y / cell_size)
+	grid[gy * grid_w + gx] = 0
+
+	while active.size() > 0 and points.size() < target_count:
+		var idx: int = rng.randi_range(0, active.size() - 1)
+		var point: Vector2 = points[active[idx]]
+		var found := false
+
+		for _k in POISSON_CANDIDATES:
+			var angle: float = rng.randf() * TAU
+			var dist: float = rng.randf_range(min_dist, 2.0 * min_dist)
+			var candidate := point + Vector2(cos(angle), sin(angle)) * dist
+
+			if candidate.x < bounds_min.x or candidate.x > bounds_max.x:
+				continue
+			if candidate.y < bounds_min.y or candidate.y > bounds_max.y:
+				continue
+
+			var cgx: int = int(candidate.x / cell_size)
+			var cgy: int = int(candidate.y / cell_size)
+
+			if _has_nearby_point(grid, grid_w, grid_h, cgx, cgy, points, candidate, min_dist):
+				continue
+
+			var new_idx: int = points.size()
+			points.append(candidate)
+			active.append(new_idx)
+			grid[cgy * grid_w + cgx] = new_idx
+			found = true
+			break
+
+		if not found:
+			active.remove_at(idx)
+
+	return points
+
+
+static func _has_nearby_point(
+	grid: Array[int],
+	grid_w: int,
+	grid_h: int,
+	cx: int,
+	cy: int,
+	points: Array[Vector2],
+	candidate: Vector2,
+	min_dist: float
+) -> bool:
+	var min_dist_sq: float = min_dist * min_dist
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var nx: int = cx + dx
+			var ny: int = cy + dy
+			if nx < 0 or nx >= grid_w or ny < 0 or ny >= grid_h:
+				continue
+			var point_idx: int = grid[ny * grid_w + nx]
+			if point_idx == -1:
+				continue
+			if candidate.distance_squared_to(points[point_idx]) < min_dist_sq:
+				return true
+	return false
+
+
+# -- Step 2: Proximity Graph --
+
+static func _build_proximity_graph(
+	points: Array[Vector2],
+	connection_radius: float,
+	max_connections: int
+) -> Array[Array]:
+	var n: int = points.size()
+	var connections: Array[Array] = []
+	for i in n:
+		connections.append([])
+
+	# Collect all valid edges sorted by distance
+	var edges: Array[Dictionary] = []
+	var radius_sq: float = connection_radius * connection_radius
+	for i in range(n):
+		for j in range(i + 1, n):
+			var dist_sq: float = points[i].distance_squared_to(points[j])
+			if dist_sq <= radius_sq:
+				edges.append({"a": i, "b": j, "dist_sq": dist_sq})
+
+	edges.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["dist_sq"] < y["dist_sq"])
+
+	for edge in edges:
+		var a: int = edge["a"]
+		var b: int = edge["b"]
+		if connections[a].size() < max_connections and connections[b].size() < max_connections:
+			connections[a].append(b)
+			connections[b].append(a)
+
+	return connections
+
+
+# -- Step 3: Ensure Connectivity via BFS Patch --
+
+static func _ensure_connectivity(
+	points: Array[Vector2],
+	connections: Array[Array],
+	connection_radius: float
+) -> void:
+	var n: int = points.size()
+	var reachable: Array[bool] = []
+	reachable.resize(n)
+	reachable.fill(false)
+
+	# BFS from node 0
+	var queue: Array[int] = [0]
+	reachable[0] = true
+	while queue.size() > 0:
+		var current: int = queue.pop_front()
+		for neighbor: int in connections[current]:
+			if not reachable[neighbor]:
+				reachable[neighbor] = true
+				queue.append(neighbor)
+
+	# Connect unreachable nodes to their nearest reachable node
+	var max_bridge_dist: float = connection_radius * 2.0
+	for i in n:
+		if reachable[i]:
+			continue
+
+		var best_idx := -1
+		var best_dist_sq := INF
+		for j in n:
+			if not reachable[j]:
+				continue
+			var d_sq: float = points[i].distance_squared_to(points[j])
+			if d_sq < best_dist_sq:
+				best_dist_sq = d_sq
+				best_idx = j
+
+		if best_idx == -1 or sqrt(best_dist_sq) > max_bridge_dist:
+			continue
+
+		connections[i].append(best_idx)
+		connections[best_idx].append(i)
+
+		# BFS from newly connected node to mark its component as reachable
+		var patch_queue: Array[int] = [i]
+		reachable[i] = true
+		while patch_queue.size() > 0:
+			var current: int = patch_queue.pop_front()
+			for neighbor: int in connections[current]:
+				if not reachable[neighbor]:
+					reachable[neighbor] = true
+					patch_queue.append(neighbor)
+
+
+# -- Step 4: Place Homeworlds at Max Graph Distance --
+
+static func _place_homeworlds(connections: Array[Array]) -> Dictionary:
+	var n: int = connections.size()
+	if n < 2:
+		return {}
+
+	# All-pairs BFS (hop count)
+	var distances: Array[Array] = []
+	for i in n:
+		distances.append(_bfs_distances(i, connections, n))
+
+	var best_a := -1
+	var best_b := -1
+	var best_dist := -1
+
+	for i in n:
+		if connections[i].size() < 2:
+			continue
+		for j in range(i + 1, n):
+			if connections[j].size() < 2:
+				continue
+			if distances[i][j] > best_dist:
+				best_dist = distances[i][j]
+				best_a = i
+				best_b = j
+
+	if best_a == -1:
+		return {}
+
+	return {"player": best_a, "enemy": best_b, "distance": best_dist}
+
+
+static func _bfs_distances(start: int, connections: Array[Array], n: int) -> Array[int]:
+	var dist: Array[int] = []
+	dist.resize(n)
+	dist.fill(-1)
+	dist[start] = 0
+
+	var queue: Array[int] = [start]
+	while queue.size() > 0:
+		var current: int = queue.pop_front()
+		for neighbor: int in connections[current]:
+			if dist[neighbor] == -1:
+				dist[neighbor] = dist[current] + 1
+				queue.append(neighbor)
+	return dist
+
+
+# -- Step 5: Assign Resources Based on Distance Gradient --
+
+static func _assign_resources(
+	node_id: int,
+	player_dist: int,
+	enemy_dist: int,
+	rng: RandomNumberGenerator
+) -> Dictionary:
+	var min_home_dist: int = mini(player_dist, enemy_dist)
+	var dist_diff: int = absi(player_dist - enemy_dist)
+
+	# Frontier: roughly equidistant from both homes (diff <= 1)
+	if dist_diff <= 1 and min_home_dist >= 2:
+		return {
+			"max_resources": rng.randf_range(80.0, 100.0),
+			"regen_rate": rng.randf_range(0.3, 0.6),
+		}
+
+	# Near home (0-1 hops from nearest homeworld)
+	if min_home_dist <= 1:
+		return {
+			"max_resources": rng.randf_range(50.0, 70.0),
+			"regen_rate": rng.randf_range(1.5, 2.0),
+		}
+
+	# Mid-range
+	return {
+		"max_resources": rng.randf_range(40.0, 60.0),
+		"regen_rate": rng.randf_range(0.8, 1.2),
+	}
+
+
+# -- Step 6: Build GalaxyData Resource --
+
+static func _build_galaxy_data(
+	points: Array[Vector2],
+	connections: Array[Array],
+	player_home: int,
+	enemy_home: int
+) -> GalaxyData:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(points.size()) + str(player_home))
+
+	var n: int = points.size()
+	var player_dists: Array[int] = _bfs_distances(player_home, connections, n)
+	var enemy_dists: Array[int] = _bfs_distances(enemy_home, connections, n)
+
+	var data := GalaxyData.new()
+	for i in n:
+		var resources: Dictionary = _assign_resources(i, player_dists[i], enemy_dists[i], rng)
+		data.nodes[i] = {
+			"position": points[i],
+			"connections": connections[i].duplicate(),
+			"max_resources": resources["max_resources"],
+			"regen_rate": resources["regen_rate"],
+		}
+	return data
+
+
+# -- Fallback: Load Hardcoded Galaxy --
+
+static func _fallback_galaxy() -> Dictionary:
+	var galaxy_data: GalaxyData = load("res://levels/tests/test_galaxy.tres")
+	return {
+		"galaxy_data": galaxy_data,
+		"player_home_id": 0,
+		"enemy_home_id": 9,
+	}
