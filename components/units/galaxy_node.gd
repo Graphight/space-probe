@@ -153,11 +153,11 @@ func set_homeworld() -> void:
 
 func set_node_stats(regen_rate: float) -> void:
 	if regen_rate >= 1.0:
-		regen_icon.visible = true
+		#regen_icon.visible = true
 		regen_label.text = str(int(regen_rate))
 		regen_label.visible = true
 	else:
-		regen_icon.visible = true
+		#regen_icon.visible = true
 		regen_label.visible = false
 
 
