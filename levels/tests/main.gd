@@ -51,6 +51,8 @@ var enemy := Faction.new()
 @onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
 @onready var enemy_metal_label := $UI/DebugContainer/EnemyMetalLabel
 @onready var enemy_income_label := $UI/DebugContainer/EnemyIncomeLabel
+@onready var seed_label := $UI/SeedLabel
+@onready var camera := $Camera2D
 
 const AUDIO_POOL_SIZE := 4
 var audio_pool: Array[AudioStreamPlayer] = []
@@ -72,16 +74,18 @@ func _ready() -> void:
 	enemy.colour = Color(1.0, 0.3, 0.3)
 	enemy.is_player_controlled = false
 
-	var galaxy_config := {
-		"node_count": 30,
-		"map_size": Vector2(1200, 800),
-	}
+	var presets := ["dense_cluster", "corridor", "open_field"]
+	var preset_name: String = presets.pick_random()
+	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
+
 	var result: Dictionary = GalaxyGenerator.generate(galaxy_config)
 	var galaxy_data: GalaxyData = result["galaxy_data"]
 	player.home_node_id = result["player_home_id"]
 	enemy.home_node_id = result["enemy_home_id"]
 
 	galaxy.initialize(galaxy_data, player.home_node_id, player, enemy.home_node_id, enemy)
+	seed_label.text = "Seed: %d | %s" % [result["seed"], preset_name]
+	_fit_camera_to_galaxy(galaxy_data)
 	galaxy.node_left_clicked.connect(_on_node_left_clicked)
 	galaxy.node_right_clicked.connect(_on_node_right_clicked)
 
@@ -386,6 +390,26 @@ func _update_hold_progress_ui() -> void:
 
 func _on_node_depleted(_node_id: int) -> void:
 	_play_sound(SFX_DEPLETED.pick_random(), 0.8)
+
+
+# === CAMERA ===
+
+func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
+	var bbox_min := Vector2(INF, INF)
+	var bbox_max := Vector2(-INF, -INF)
+	for id: int in galaxy_data.nodes:
+		var pos: Vector2 = galaxy_data.nodes[id]["position"]
+		bbox_min = bbox_min.min(pos)
+		bbox_max = bbox_max.max(pos)
+
+	var padding := 80.0
+	camera.position = (bbox_min + bbox_max) / 2.0
+	camera.set_bounds(bbox_min - Vector2(padding, padding), bbox_max + Vector2(padding, padding))
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var bbox_size := bbox_max - bbox_min + Vector2(padding * 2, padding * 2)
+	var fit_zoom := minf(viewport_size.x / bbox_size.x, viewport_size.y / bbox_size.y)
+	camera.zoom = Vector2(fit_zoom, fit_zoom).clampf(0.5, 3.0)
 
 
 # === EFFECTS ===
