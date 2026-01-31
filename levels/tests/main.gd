@@ -332,7 +332,8 @@ func _on_combat_started(node_id: int) -> void:
 
 
 func _on_combat_tick_completed(node_id: int) -> void:
-	_play_sound(SFX_FIGHTING.pick_random())
+	if visibility_system.is_visible(node_id):
+		_play_sound(SFX_FIGHTING.pick_random())
 	_update_node_display(node_id)
 
 
@@ -357,8 +358,9 @@ func _on_player_probe_died(probe: Area2D) -> void:
 
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
-	_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
-	_spawn_death_effect(probe.position)
+	if visibility_system.is_visible(node_id):
+		_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
+		_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
 	_reposition_probes(node_id)
 	_update_node_display(node_id)
@@ -408,9 +410,8 @@ func _update_ui() -> void:
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
 	build_probe_button.disabled = player.metal < PROBE_COST
 
-	var enemy_income: int = economy_system.calculate_income(enemy)
-	enemy_metal_label.text = "Enemy Metal: %d" % enemy.metal
-	enemy_income_label.text = "Enemy Income: +%d/sec" % enemy_income
+	enemy_metal_label.text = "Enemy Metal: ???"
+	enemy_income_label.text = "Enemy Income: ???"
 
 
 func _update_hold_progress_ui() -> void:
