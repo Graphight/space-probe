@@ -49,8 +49,6 @@ var enemy := Faction.new()
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
 @onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
-@onready var enemy_metal_label := $UI/DebugContainer/EnemyMetalLabel
-@onready var enemy_income_label := $UI/DebugContainer/EnemyIncomeLabel
 @onready var seed_label := $UI/SeedLabel
 @onready var camera := $Camera2D
 @onready var visibility_system := $VisibilitySystem
@@ -410,8 +408,6 @@ func _update_ui() -> void:
 	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
 	build_probe_button.disabled = player.metal < PROBE_COST
 
-	enemy_metal_label.text = "Enemy Metal: ???"
-	enemy_income_label.text = "Enemy Income: ???"
 
 
 func _update_hold_progress_ui() -> void:
