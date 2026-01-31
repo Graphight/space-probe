@@ -104,7 +104,7 @@ func _ready() -> void:
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
 	_update_visibility()
-	galaxy.update_all_displays(combat_system, player, enemy)
+	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
 	_update_ui()
 
 	combat_system.galaxy = galaxy
@@ -277,7 +277,11 @@ func _reposition_probes(node_id: int) -> void:
 
 
 func _update_node_display(id: int) -> void:
-	galaxy.update_node_display(id, combat_system.is_node_contested(id), player, enemy)
+	var visibility: int = visibility_system.get_node_visibility(id)
+	if visibility == VisibilitySystem.Visibility.VISIBLE:
+		galaxy.update_node_display(id, combat_system.is_node_contested(id), player, enemy)
+	else:
+		galaxy.update_node_display_fogged(id, visibility, visibility_system.get_remembered_owner(id))
 
 
 func _update_visibility() -> void:
@@ -287,7 +291,7 @@ func _update_visibility() -> void:
 # === ECONOMY ===
 
 func _on_economy_tick() -> void:
-	galaxy.update_all_displays(combat_system, player, enemy)
+	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
 	_update_ui()
 
 

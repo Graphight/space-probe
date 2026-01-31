@@ -163,10 +163,24 @@ func _fan_probes(node_id: int, faction: Faction, center: Vector2, base_angle: fl
 		tween.tween_property(probes[i], "position", target, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
-func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction) -> void:
+func update_node_display_fogged(node_id: int, visibility: int, remembered_owner: Faction) -> void:
+	if visibility == VisibilitySystem.Visibility.VISIBLE:
+		return
+	node_instances[node_id].apply_fog_display(remembered_owner)
+
+
+func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction, vis_system: VisibilitySystem = null) -> void:
 	for id: int in node_data:
-		var is_contested: bool = combat_system.is_node_contested(id)
-		update_node_display(id, is_contested, left_faction, right_faction)
+		var visibility: int = VisibilitySystem.Visibility.VISIBLE
+		if vis_system:
+			visibility = vis_system.get_node_visibility(id)
+
+		if visibility == VisibilitySystem.Visibility.VISIBLE:
+			var is_contested: bool = combat_system.is_node_contested(id)
+			update_node_display(id, is_contested, left_faction, right_faction)
+		else:
+			var remembered_owner: Faction = vis_system.get_remembered_owner(id) if vis_system else null
+			node_instances[id].apply_fog_display(remembered_owner)
 
 
 func _spawn_nodes() -> void:

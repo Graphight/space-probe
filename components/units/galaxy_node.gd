@@ -16,6 +16,8 @@ const RESOURCE_BAR_HEIGHT := 4.0
 const NEUTRAL_COLOUR := Color(0.6, 0.6, 0.6)
 const CONTESTED_COLOUR := Color(1.0, 0.8, 0.2)
 const DORMANT_MULTIPLIER := 0.4
+const FOG_UNKNOWN_ALPHA := 0.15
+const FOG_REMEMBERED_ALPHA := 0.35
 const RESOURCE_COLOUR_FULL := Color(0.7, 0.7, 0.7)
 const RESOURCE_COLOUR_MID := Color(0.5, 0.5, 0.5)
 const RESOURCE_COLOUR_LOW := Color(0.3, 0.3, 0.3)
@@ -38,6 +40,7 @@ var resource_bar_bg: ColorRect = null
 var resource_label: Label = null
 var regen_icon: Sprite2D = null
 var regen_label: Label = null
+var show_regen_label: bool = false
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -153,12 +156,12 @@ func set_homeworld() -> void:
 
 func set_node_stats(regen_rate: float) -> void:
 	if regen_rate >= 1.0:
-		#regen_icon.visible = true
 		regen_label.text = str(int(regen_rate))
 		regen_label.visible = true
+		show_regen_label = true
 	else:
-		#regen_icon.visible = true
 		regen_label.visible = false
+		show_regen_label = false
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
@@ -188,6 +191,36 @@ func update_display(
 	_update_counts(left_faction, left_count, right_faction, right_count)
 	_update_hp_bars(left_faction, left_hp, left_max_hp, right_faction, right_hp, right_max_hp)
 	_update_resource_bar(current_resources, max_resources)
+	if regen_label:
+		regen_label.visible = show_regen_label
+
+
+func apply_fog_display(remembered_owner: Faction) -> void:
+	_stop_pulse()
+	_hide_all_ui()
+
+	if remembered_owner:
+		sprite.modulate = remembered_owner.colour * DORMANT_MULTIPLIER
+		sprite.modulate.a = FOG_REMEMBERED_ALPHA
+		_set_state_texture(false)
+	else:
+		sprite.modulate = NEUTRAL_COLOUR
+		sprite.modulate.a = FOG_UNKNOWN_ALPHA
+		_set_state_texture(false)
+
+
+func _hide_all_ui() -> void:
+	left_count_label.visible = false
+	right_count_label.visible = false
+	left_hp_bar.visible = false
+	left_hp_bar_bg.visible = false
+	right_hp_bar.visible = false
+	right_hp_bar_bg.visible = false
+	resource_bar.visible = false
+	resource_bar_bg.visible = false
+	resource_label.visible = false
+	if regen_label:
+		regen_label.visible = false
 
 
 func _update_state(is_contested: bool, has_probes: bool) -> void:
@@ -259,6 +292,9 @@ func _update_hp_bars(left_faction: Faction, left_hp: int, left_max_hp: int, righ
 
 
 func _update_resource_bar(current: float, max_val: float) -> void:
+	resource_bar.visible = true
+	resource_bar_bg.visible = true
+	resource_label.visible = true
 	if max_val <= 0:
 		return
 	var ratio: float = current / max_val
