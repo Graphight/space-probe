@@ -254,15 +254,28 @@ func clear_connection_highlights(vis_system: VisibilitySystem = null) -> void:
 func update_connection_fog(vis_system: VisibilitySystem) -> void:
 	for pair_key: String in connection_lines:
 		var line: Line2D = connection_lines[pair_key]
-		var nodes: Array = connection_nodes[pair_key]
-		var vis_a: int = vis_system.get_node_visibility(nodes[0])
-		var vis_b: int = vis_system.get_node_visibility(nodes[1])
+		var nodes_pair: Array = connection_nodes[pair_key]
+		var vis_a: int = vis_system.get_node_visibility(nodes_pair[0])
+		var vis_b: int = vis_system.get_node_visibility(nodes_pair[1])
 
+		# Both unknown -- fully hidden
+		if vis_a == VisibilitySystem.Visibility.UNKNOWN and vis_b == VisibilitySystem.Visibility.UNKNOWN:
+			line.visible = false
+			continue
+
+		line.visible = true
 		var alpha: float
 		if vis_a == VisibilitySystem.Visibility.VISIBLE or vis_b == VisibilitySystem.Visibility.VISIBLE:
-			alpha = 0.6
+			# One end visible -- show connection leading into fog
+			if vis_a == VisibilitySystem.Visibility.UNKNOWN or vis_b == VisibilitySystem.Visibility.UNKNOWN:
+				alpha = 0.25
+			else:
+				alpha = 0.6
 		elif vis_a == VisibilitySystem.Visibility.REMEMBERED or vis_b == VisibilitySystem.Visibility.REMEMBERED:
-			alpha = 0.2
+			if vis_a == VisibilitySystem.Visibility.UNKNOWN or vis_b == VisibilitySystem.Visibility.UNKNOWN:
+				alpha = 0.1
+			else:
+				alpha = 0.2
 		else:
 			alpha = 0.07
 
