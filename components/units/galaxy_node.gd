@@ -188,6 +188,7 @@ func update_display(
 	max_resources: float
 ) -> void:
 	owning_faction = new_owner
+	sprite.visible = true
 	_update_state(is_contested, left_count > 0 or right_count > 0)
 	_update_counts(left_faction, left_count, right_faction, right_count)
 	_update_hp_bars(left_faction, left_hp, left_max_hp, right_faction, right_hp, right_max_hp)
@@ -201,14 +202,15 @@ func apply_fog_display(remembered_owner: Faction) -> void:
 	_hide_all_ui()
 	_set_state_texture(false)
 
-	var target_colour: Color
-	if remembered_owner:
-		target_colour = remembered_owner.colour * DORMANT_MULTIPLIER
-		target_colour.a = FOG_REMEMBERED_ALPHA
-	else:
-		target_colour = NEUTRAL_COLOUR
-		target_colour.a = FOG_UNKNOWN_ALPHA
+	if remembered_owner == null:
+		# UNKNOWN -- fully hidden
+		sprite.visible = false
+		return
 
+	# REMEMBERED -- dimmed with faction tint
+	sprite.visible = true
+	var target_colour: Color = remembered_owner.colour * DORMANT_MULTIPLIER
+	target_colour.a = FOG_REMEMBERED_ALPHA
 	_tween_fog(target_colour)
 
 
