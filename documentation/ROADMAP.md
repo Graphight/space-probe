@@ -125,15 +125,18 @@
 
 ---
 
-## Phase 9: Fog of War (Future)
+## Phase 9: Fog of War [COMPLETE]
 
 **Goal:** Add uncertainty and tension without changing core mechanics.
 
-- [ ] Visibility system (only see nodes connected to where you have probes)
-- [ ] Hidden enemy positions (can't see probe counts at unseen nodes)
-- [ ] Partial info on nearby opposition nodes (see faction color but not probe count?)
-- [ ] Reveal on arrival (moving to a node shows what's there)
-- [ ] Visual treatment for fog (dimmed/greyed nodes)
+- [x] VisibilitySystem with three-tier model (UNKNOWN / REMEMBERED / VISIBLE)
+- [x] Hidden enemy positions (probes invisible at fogged nodes, hidden in transit)
+- [x] Remembered ownership (faction colour persists after leaving, probe counts hidden)
+- [x] Discovery reveal (0.5s pause + scanner sound before combat at fogged nodes)
+- [x] Visual fog treatment (dimmed nodes, faded connections, UI elements hidden)
+- [x] Sound/effect gating (combat sounds, explosions, depletion hidden in fog)
+- [x] Fade transitions on fog state changes
+- [x] AI remains omniscient (designed for per-faction fog in Phase 12)
 
 ---
 
@@ -200,9 +203,12 @@
 
 ---
 
-## Current State: Phase 8 Complete
+## Current State: Phase 9 Complete
 
-A complete competitive game with procedurally generated galaxies:
+A competitive strategy game with procedurally generated galaxies and fog of war:
+- Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
+- Discovery mechanic with reveal delay before combat at fogged nodes
+- Enemy probes hidden in fog, sounds/effects gated by visibility
 - Procedural galaxy generation via Poisson disc sampling + proximity graph
 - Three named presets (dense_cluster, corridor, open_field) randomly selected per game
 - Resource gradient creates natural economic pressure toward contested frontier
@@ -222,19 +228,20 @@ A complete competitive game with procedurally generated galaxies:
 **Architecture:**
 - GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
 - Galaxy component owns map data, ownership, resources, display, and probe repositioning
-- Systems (Economy, Combat, EnemyAI, GameSession) are independent nodes
-- main.gd (~340 lines) is purely a level coordinator
+- Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
+- VisibilitySystem is faction-aware (player-only for now, Phase 12 can add AI fog)
+- main.gd (~460 lines) is purely a level coordinator
 - GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**
 - AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
 - No preset selection UI (random only, manual selection deferred)
-- Game becomes stale after one session (no tension, no uncertainty)
+- No multi-unit movement (sending probes one-by-one into fog stacks is a death sentence)
 
-**Next up:** Fog of War (Phase 9) - add uncertainty and tension
+**Next up:** Probe Types (Phase 10) - meaningful build decisions
 
-**Strategic direction:** Build core tension systems (fog, probe types, stations) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
+**Strategic direction:** Build core tension systems (probe types, stations) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
 
 ---
 
