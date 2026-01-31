@@ -260,6 +260,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 	if probe.faction == player:
 		_update_visibility()
+	else:
+		probe.visible = visibility_system.is_visible(id)
 
 	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
 	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
@@ -365,7 +367,9 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 # === ENEMY AI ===
 
 func _on_enemy_build_requested(node_id: int) -> void:
-	_create_probe_at_node(node_id, enemy)
+	var probe := _create_probe_at_node(node_id, enemy)
+	if not visibility_system.is_visible(node_id):
+		probe.visible = false
 	_update_node_display(node_id)
 
 
