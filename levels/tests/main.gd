@@ -98,10 +98,10 @@ func _ready() -> void:
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
-	# Both homeworlds start as remembered (you know where the enemy is)
+	# Only player homeworld starts as known
 	visibility_system.initialize_remembered(
-		[player.home_node_id, enemy.home_node_id],
-		[player, enemy]
+		[player.home_node_id],
+		[player]
 	)
 
 	_spawn_initial_probe()
@@ -452,13 +452,11 @@ func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
 		bbox_max = bbox_max.max(pos)
 
 	var padding := 80.0
-	camera.position = (bbox_min + bbox_max) / 2.0
 	camera.set_bounds(bbox_min - Vector2(padding, padding), bbox_max + Vector2(padding, padding))
 
-	var viewport_size := get_viewport().get_visible_rect().size
-	var bbox_size := bbox_max - bbox_min + Vector2(padding * 2, padding * 2)
-	var fit_zoom := minf(viewport_size.x / bbox_size.x, viewport_size.y / bbox_size.y)
-	camera.zoom = Vector2(fit_zoom, fit_zoom).clampf(0.5, 3.0)
+	# Start zoomed in on player home -- galaxy is hidden until explored
+	camera.position = galaxy.get_node_position(player.home_node_id)
+	camera.zoom = Vector2(2.0, 2.0)
 
 
 # === EFFECTS ===
