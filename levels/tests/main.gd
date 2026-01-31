@@ -280,6 +280,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 			await get_tree().create_timer(DISCOVERY_DELAY).timeout
 			if not is_instance_valid(probe) or game_session.is_game_over():
 				return
+			if combat_system.is_node_contested(id):
+				return
 		combat_system.start_combat(id)
 	elif galaxy.get_node_owner(id) != probe.faction:
 		galaxy.set_node_owner(id, probe.faction)
@@ -422,7 +424,6 @@ func _update_ui() -> void:
 	build_probe_button.disabled = player.metal < PROBE_COST
 
 
-
 func _update_hold_progress_ui() -> void:
 	var progress: Dictionary = game_session.get_hold_progress()
 	if progress["player_capturing"] > 0:
@@ -435,8 +436,9 @@ func _update_hold_progress_ui() -> void:
 		hold_progress_label.hide()
 
 
-func _on_node_depleted(_node_id: int) -> void:
-	_play_sound(SFX_DEPLETED.pick_random(), 0.8)
+func _on_node_depleted(node_id: int) -> void:
+	if visibility_system.is_visible(node_id):
+		_play_sound(SFX_DEPLETED.pick_random(), 0.8)
 
 
 # === CAMERA ===
