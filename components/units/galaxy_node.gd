@@ -27,6 +27,7 @@ var is_homeworld: bool = false
 var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
 var pulse_tween: Tween = null
+var fog_tween: Tween = null
 var base_sprite_scale: Vector2
 
 var left_count_label: Label = null
@@ -198,15 +199,24 @@ func update_display(
 func apply_fog_display(remembered_owner: Faction) -> void:
 	_stop_pulse()
 	_hide_all_ui()
+	_set_state_texture(false)
 
+	var target_colour: Color
 	if remembered_owner:
-		sprite.modulate = remembered_owner.colour * DORMANT_MULTIPLIER
-		sprite.modulate.a = FOG_REMEMBERED_ALPHA
-		_set_state_texture(false)
+		target_colour = remembered_owner.colour * DORMANT_MULTIPLIER
+		target_colour.a = FOG_REMEMBERED_ALPHA
 	else:
-		sprite.modulate = NEUTRAL_COLOUR
-		sprite.modulate.a = FOG_UNKNOWN_ALPHA
-		_set_state_texture(false)
+		target_colour = NEUTRAL_COLOUR
+		target_colour.a = FOG_UNKNOWN_ALPHA
+
+	_tween_fog(target_colour)
+
+
+func _tween_fog(target: Color) -> void:
+	if fog_tween and fog_tween.is_valid():
+		fog_tween.kill()
+	fog_tween = create_tween()
+	fog_tween.tween_property(sprite, "modulate", target, 0.3).set_ease(Tween.EASE_IN_OUT)
 
 
 func _hide_all_ui() -> void:
@@ -225,6 +235,9 @@ func _hide_all_ui() -> void:
 
 func _update_state(is_contested: bool, has_probes: bool) -> void:
 	_stop_pulse()
+	if fog_tween and fog_tween.is_valid():
+		fog_tween.kill()
+		fog_tween = null
 
 	if is_contested:
 		current_state = NodeState.CONTESTED
