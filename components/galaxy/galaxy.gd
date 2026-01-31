@@ -19,6 +19,7 @@ var node_resources: Dictionary = {}     # id -> float (current resources)
 var node_max_resources: Dictionary = {} # id -> float
 var node_regen_rates: Dictionary = {}   # id -> float
 var connection_lines: Dictionary = {}   # pair_key -> Line2D
+var connection_nodes: Dictionary = {}   # pair_key -> [int, int]
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -212,6 +213,7 @@ func _draw_connections() -> void:
 			var to_pos: Vector2 = node_data[connected_id]["position"]
 			var line := _create_connection_line(from_pos, to_pos)
 			connection_lines[pair_key] = line
+			connection_nodes[pair_key] = [id, connected_id]
 
 
 func _make_pair_key(a: int, b: int) -> String:
@@ -240,9 +242,31 @@ func highlight_connections(node_id: int, colour: Color) -> void:
 			line.width = 3.0
 
 
-func clear_connection_highlights() -> void:
-	for line: Line2D in connection_lines.values():
-		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
+func clear_connection_highlights(vis_system: VisibilitySystem = null) -> void:
+	if vis_system:
+		update_connection_fog(vis_system)
+	else:
+		for line: Line2D in connection_lines.values():
+			line.default_color = Color(0.4, 0.4, 0.4, 0.6)
+			line.width = 2.0
+
+
+func update_connection_fog(vis_system: VisibilitySystem) -> void:
+	for pair_key: String in connection_lines:
+		var line: Line2D = connection_lines[pair_key]
+		var nodes: Array = connection_nodes[pair_key]
+		var vis_a: int = vis_system.get_node_visibility(nodes[0])
+		var vis_b: int = vis_system.get_node_visibility(nodes[1])
+
+		var alpha: float
+		if vis_a == VisibilitySystem.Visibility.VISIBLE or vis_b == VisibilitySystem.Visibility.VISIBLE:
+			alpha = 0.6
+		elif vis_a == VisibilitySystem.Visibility.REMEMBERED or vis_b == VisibilitySystem.Visibility.REMEMBERED:
+			alpha = 0.2
+		else:
+			alpha = 0.07
+
+		line.default_color = Color(0.4, 0.4, 0.4, alpha)
 		line.width = 2.0
 
 

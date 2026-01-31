@@ -179,7 +179,7 @@ func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
 func _select_probe(probe: Area2D) -> void:
 	if selected_probe:
 		selected_probe.set_selected(false)
-	galaxy.clear_connection_highlights()
+	galaxy.clear_connection_highlights(visibility_system)
 	selected_probe = probe
 	if probe:
 		probe.set_selected(true)
@@ -248,14 +248,14 @@ func _on_node_right_clicked(id: int) -> void:
 	var target_pos: Vector2 = galaxy.get_node_position(id)
 	selected_probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id))
 	_update_visibility()
-	galaxy.clear_connection_highlights()
+	galaxy.clear_connection_highlights(visibility_system)
 	_reposition_probes(current_id)
 	_update_node_display(current_id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	if probe == selected_probe:
-		galaxy.clear_connection_highlights()
+		galaxy.clear_connection_highlights(visibility_system)
 		galaxy.highlight_connections(id, probe.faction.colour)
 
 	if probe.faction == player:
@@ -286,6 +286,16 @@ func _update_node_display(id: int) -> void:
 
 func _update_visibility() -> void:
 	visibility_system.update_visibility(galaxy, player)
+	_update_enemy_probe_visibility()
+	galaxy.update_connection_fog(visibility_system)
+
+
+func _update_enemy_probe_visibility() -> void:
+	for probe in get_tree().get_nodes_in_group(enemy.get_group_name()):
+		if probe.current_node_id < 0:
+			probe.visible = false
+		else:
+			probe.visible = visibility_system.is_visible(probe.current_node_id)
 
 
 # === ECONOMY ===
