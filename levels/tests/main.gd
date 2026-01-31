@@ -25,6 +25,11 @@ const SFX_DEPLETED := [
 	preload("res://assets/audio/phaserDown3.ogg"),
 ]
 const SFX_ERROR := preload("res://assets/audio/error_002.ogg")
+const SFX_DISCOVERY := [
+	preload("res://assets/audio/confirmation_003.ogg"),
+	preload("res://assets/audio/confirmation_004.ogg"),
+]
+const DISCOVERY_DELAY := 0.5
 
 
 # === FACTION STATE ===
@@ -252,6 +257,8 @@ func _on_node_right_clicked(id: int) -> void:
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
+	var was_fogged: bool = not visibility_system.is_visible(id)
+
 	if probe == selected_probe:
 		galaxy.clear_connection_highlights(visibility_system)
 		galaxy.highlight_connections(id, probe.faction.colour)
@@ -261,15 +268,21 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	else:
 		probe.visible = visibility_system.is_visible(id)
 
+	_reposition_probes(id)
+	_update_node_display(id)
+
 	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
 	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
+
 	if players_present and enemies_present:
+		if was_fogged and probe.faction == player:
+			_play_sound(SFX_DISCOVERY.pick_random(), 0.8)
+			await get_tree().create_timer(DISCOVERY_DELAY).timeout
+			if not is_instance_valid(probe) or game_session.is_game_over():
+				return
 		combat_system.start_combat(id)
 	elif galaxy.get_node_owner(id) != probe.faction:
 		galaxy.set_node_owner(id, probe.faction)
-
-	_reposition_probes(id)
-	_update_node_display(id)
 
 
 func _reposition_probes(node_id: int) -> void:
