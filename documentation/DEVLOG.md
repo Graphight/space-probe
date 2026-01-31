@@ -372,3 +372,68 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 - `levels/tests/main.gd` - Passes calculated travel duration
 - `components/systems/enemy_ai.gd` - Passes calculated travel duration
 - `levels/tests/test_galaxy.tres` - Per-node max_resources and regen_rate values
+
+---
+
+## 2026-01-31: Procedural Galaxy Generation
+
+### Implemented
+
+**Poisson disc sampling (Bridson's algorithm):**
+- Places nodes with guaranteed minimum spacing using a background grid for O(1) neighbor lookups
+- Configurable target node count, map size, minimum spacing, and margin from edges
+- K=30 candidate attempts per active point
+
+**Proximity graph connections:**
+- Collects all candidate edges within connection radius, sorts by distance
+- Greedily adds shortest edges first, capped at max connections per node
+- Naturally creates dense local clusters with sparser long-range connections
+
+**BFS connectivity patch:**
+- Detects disconnected components via BFS from node 0
+- Bridges unreachable nodes to their nearest reachable neighbor
+- Drops nodes that are too far to bridge (>2x connection radius)
+
+**Homeworld placement:**
+- All-pairs BFS computes hop distances between all node pairs
+- Selects the pair with maximum graph distance (both must have degree >= 2)
+- Guarantees homeworlds are on opposite ends regardless of map shape
+
+**Resource gradient:**
+- Near-home nodes (0-1 hops): moderate max (50-70), high regen (1.5-2.0) -- safe income
+- Mid-range nodes (2-3 hops): standard max (40-60), standard regen (0.8-1.2)
+- Frontier nodes (equidistant from both homes): high max (80-100), low regen (0.3-0.6) -- contested boom/bust territory
+
+**Validation with retry:**
+- Checks: node count >= 15, graph connected, homeworld hop distance >= node_count/4, homeworlds have >= 2 connections
+- Up to 10 attempts with incremented seed
+- Falls back to hardcoded test_galaxy.tres if all fail
+
+**Named presets:**
+- dense_cluster: 35 nodes in 800x600, tight spacing (65px), short connection radius (150px)
+- corridor: 25 nodes in 1600x400, wider spacing (90px), max 3 connections
+- open_field: 20 nodes in 1400x900, wide spacing (100px), long connection radius (250px)
+- Random preset selected per game
+
+**Seed display:**
+- Bottom-left UI label showing seed number and preset name
+- Small font (12px), low alpha (0.4) -- informational, not distracting
+
+**Camera auto-fit:**
+- Computes bounding box of all generated node positions
+- Centers camera on bounding box center
+- Sets camera pan bounds with 80px padding
+- Calculates initial zoom to fit full map in viewport (clamped to [0.5, 3.0])
+
+### Patterns Learned
+- Bridson's algorithm is well-suited for game map generation -- simple to implement (~40 lines core), guarantees minimum spacing
+- One parameterized generator beats multiple bespoke generators -- presets are just dictionaries
+- Distance gradient for resources creates natural economic pressure without explicit zone design
+- All-pairs BFS is O(n^2) but irrelevant at 30 nodes -- correctness over premature optimization
+
+### Files Created
+- `components/galaxy/galaxy_generator.gd` - Static utility class for procedural generation
+
+### Files Modified
+- `levels/tests/main.gd` - Random preset selection, generator integration, seed display, camera auto-fit
+- `levels/tests/main.tscn` - Added SeedLabel to UI

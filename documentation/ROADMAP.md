@@ -108,15 +108,20 @@
 
 ---
 
-## Phase 8: Procedural Generation (Future)
+## Phase 8: Procedural Generation [COMPLETE]
 
 **Goal:** Varied maps that require adaptation, not memorization.
 
-- [ ] Procedural galaxy generation (50+ nodes)
-- [ ] Ensure connected graph (no isolated clusters)
-- [ ] Position nodes with minimum spacing
-- [ ] Randomized node properties (resources, regen rates)
-- [ ] Strategic chokepoints and clusters emerge naturally
+- [x] Poisson disc sampling for node placement (Bridson's algorithm, guaranteed minimum spacing)
+- [x] Proximity graph connections (shortest-first greedy, capped per node)
+- [x] BFS connectivity patch (no isolated clusters)
+- [x] Homeworld placement at maximum graph distance
+- [x] Resource gradient (near-home: high regen, frontier: high cap/low regen)
+- [x] Validation with retry (min nodes, connectivity, homeworld distance)
+- [x] Fallback to hardcoded galaxy if generation fails
+- [x] Named presets: dense_cluster, corridor, open_field (random selection per game)
+- [x] Seed display in UI (bottom-left label)
+- [x] Camera auto-fit to generated map bounds
 
 ---
 
@@ -195,9 +200,14 @@
 
 ---
 
-## Current State: Phase 7 Complete
+## Current State: Phase 8 Complete
 
-A complete competitive game with strategic node differentiation:
+A complete competitive game with procedurally generated galaxies:
+- Procedural galaxy generation via Poisson disc sampling + proximity graph
+- Three named presets (dense_cluster, corridor, open_field) randomly selected per game
+- Resource gradient creates natural economic pressure toward contested frontier
+- Camera auto-fits to generated map bounds
+- Seed displayed for reproducibility
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
 - Node resource depletion with per-node max and regen rates
@@ -210,18 +220,19 @@ A complete competitive game with strategic node differentiation:
 - Probe fan layout (faction-sided offset positioning with arc clamping)
 
 **Architecture:**
+- GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
 - Galaxy component owns map data, ownership, resources, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession) are independent nodes
-- main.gd (~320 lines) is purely a level coordinator
-- GalaxyData resource enables different level layouts with per-node properties
+- main.gd (~340 lines) is purely a level coordinator
+- GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**
 - AI is greedy (no retreat, no coordination, no home defense)
 - All probes identical (no variety)
-- Hardcoded 10-node galaxy (but now easy to swap via GalaxyData)
+- No preset selection UI (random only, manual selection deferred)
 - Game becomes stale after one session (no tension, no uncertainty)
 
-**Next up:** Procedural Generation (Phase 8) - foundation for map variety
+**Next up:** Fog of War (Phase 9) - add uncertainty and tension
 
 **Strategic direction:** Build core tension systems (fog, probe types, stations) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
 

@@ -14,7 +14,8 @@
 │   ├── galaxy/
 │   │   ├── galaxy.gd            # Galaxy data, ownership, display coordination
 │   │   ├── galaxy.tscn          # Scene with Connections/Nodes containers
-│   │   └── galaxy_data.gd       # Resource class for level-specific layouts
+│   │   ├── galaxy_data.gd       # Resource class for level-specific layouts
+│   │   └── galaxy_generator.gd  # Procedural galaxy generation (Poisson disc + proximity graph)
 │   ├── systems/
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
@@ -36,7 +37,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~310 lines)
+│       ├── main.gd              # Level coordinator (~340 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -60,6 +61,7 @@ Main (Node2D) - main.gd
 │   ├── DebugContainer (VBoxContainer)
 │   │   ├── EnemyMetalLabel
 │   │   └── EnemyIncomeLabel
+│   ├── SeedLabel                    # Bottom-left, shows seed + preset name
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
 │           ├── GameOverLabel
@@ -140,7 +142,21 @@ extends Resource
 @export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int], max_resources?: float, regen_rate?: float}
 ```
 
-Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants.
+Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants. Used for both procedurally generated and handcrafted layouts.
+
+### GalaxyGenerator (Static Utility)
+
+```gdscript
+class_name GalaxyGenerator
+extends RefCounted
+
+static func get_preset(preset_name: String) -> Dictionary  # "dense_cluster", "corridor", "open_field"
+static func generate(config: Dictionary = {}) -> Dictionary  # Returns {galaxy_data, player_home_id, enemy_home_id, seed}
+```
+
+Generates galaxies via Poisson disc sampling + proximity graph. Config keys: `node_count`, `map_size`, `min_spacing`, `connection_radius`, `max_connections`, `seed`, `margin`. Validates output (connectivity, homeworld distance, minimum node count) with up to 10 retry attempts. Falls back to hardcoded `test_galaxy.tres` if all fail.
+
+**Generation pipeline:** Place nodes (Bridson's) -> Connect (proximity graph) -> Patch connectivity (BFS) -> Place homeworlds (max graph distance) -> Assign resources (distance gradient) -> Validate
 
 ### Galaxy (Node2D)
 
@@ -215,13 +231,14 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 
 | System | Location | Responsibility | Timer |
 |--------|----------|---------------|-------|
+| Galaxy Generator | components/galaxy | Procedural map generation (static utility, no timer) | Once (startup) |
 | Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries | Once (init) |
 | Probe Management | main.gd | Spawn probes, handle selection, process movement | On demand |
 | Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
 | Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
-| UI | main.gd | Update labels, button state | On demand |
+| UI | main.gd | Update labels, button state, seed display | On demand |
 
 ## Current Architecture
 
