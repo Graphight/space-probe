@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://c08qsvowh1i51"]
+
+[ext_resource type="Script" path="res://components/systems/visibility_system.gd" id="1_script"]
+
+[node name="VisibilitySystem" type="Node"]
+script = ExtResource("1_script")

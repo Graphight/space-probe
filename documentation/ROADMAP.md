@@ -129,9 +129,9 @@
 
 **Goal:** Add uncertainty and tension without changing core mechanics.
 
-- [ ] Visibility system (only see nodes where you have probes)
+- [ ] Visibility system (only see nodes connected to where you have probes)
 - [ ] Hidden enemy positions (can't see probe counts at unseen nodes)
-- [ ] Partial info on owned nodes (see faction color but not probe count?)
+- [ ] Partial info on nearby opposition nodes (see faction color but not probe count?)
 - [ ] Reveal on arrival (moving to a node shows what's there)
 - [ ] Visual treatment for fog (dimmed/greyed nodes)
 

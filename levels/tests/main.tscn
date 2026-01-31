@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://br1i2xdhfexov"]
+[gd_scene load_steps=9 format=3 uid="uid://br1i2xdhfexov"]
 
 [ext_resource type="Script" uid="uid://bycr72fifuwsd" path="res://levels/tests/main.gd" id="1"]
 [ext_resource type="Script" path="res://components/controller/camera_controller.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://da6g3mfstfd2o" path="res://components/systems/enemy_ai.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://components/galaxy/galaxy.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://components/systems/game_session.tscn" id="7"]
+[ext_resource type="PackedScene" uid="uid://d0v8fogvisibility" path="res://components/systems/visibility_system.tscn" id="8"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -114,3 +115,5 @@ theme_override_font_sizes/font_size = 12
 [node name="CombatSystem" parent="." instance=ExtResource("4")]
 
 [node name="GameSession" parent="." instance=ExtResource("7")]
+
+[node name="VisibilitySystem" parent="." instance=ExtResource("8")]

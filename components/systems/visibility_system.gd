@@ -1,0 +1,57 @@
+class_name VisibilitySystem
+extends Node
+
+enum Visibility { UNKNOWN, REMEMBERED, VISIBLE }
+
+signal visibility_changed
+
+var visible_nodes: Dictionary = {}     # node_id -> true
+var remembered_nodes: Dictionary = {}  # node_id -> {faction: Faction}
+
+
+func initialize_remembered(node_ids: Array, factions: Array) -> void:
+	for i in node_ids.size():
+		remembered_nodes[node_ids[i]] = {"faction": factions[i]}
+
+
+func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
+	var old_visible := visible_nodes.duplicate()
+	visible_nodes.clear()
+
+	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
+		var node_id: int = probe.current_node_id
+		if node_id < 0:
+			continue
+		visible_nodes[node_id] = true
+
+	# Snapshot ownership for nodes that just lost visibility
+	for node_id: int in old_visible:
+		if node_id not in visible_nodes:
+			var owner: Faction = galaxy.get_node_owner(node_id)
+			remembered_nodes[node_id] = {"faction": owner}
+
+	# Snapshot ownership for newly visible nodes too (keeps remembered current while visible)
+	for node_id: int in visible_nodes:
+		var owner: Faction = galaxy.get_node_owner(node_id)
+		remembered_nodes[node_id] = {"faction": owner}
+
+	if old_visible != visible_nodes:
+		visibility_changed.emit()
+
+
+func get_node_visibility(node_id: int) -> Visibility:
+	if node_id in visible_nodes:
+		return Visibility.VISIBLE
+	if node_id in remembered_nodes:
+		return Visibility.REMEMBERED
+	return Visibility.UNKNOWN
+
+
+func get_remembered_owner(node_id: int) -> Faction:
+	if node_id in remembered_nodes:
+		return remembered_nodes[node_id]["faction"]
+	return null
+
+
+func is_visible(node_id: int) -> bool:
+	return node_id in visible_nodes

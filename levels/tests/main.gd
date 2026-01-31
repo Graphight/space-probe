@@ -53,6 +53,7 @@ var enemy := Faction.new()
 @onready var enemy_income_label := $UI/DebugContainer/EnemyIncomeLabel
 @onready var seed_label := $UI/SeedLabel
 @onready var camera := $Camera2D
+@onready var visibility_system := $VisibilitySystem
 
 const AUDIO_POOL_SIZE := 4
 var audio_pool: Array[AudioStreamPlayer] = []
@@ -94,8 +95,15 @@ func _ready() -> void:
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
+	# Both homeworlds start as remembered (you know where the enemy is)
+	visibility_system.initialize_remembered(
+		[player.home_node_id, enemy.home_node_id],
+		[player, enemy]
+	)
+
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
+	_update_visibility()
 	galaxy.update_all_displays(combat_system, player, enemy)
 	_update_ui()
 
@@ -239,6 +247,7 @@ func _on_node_right_clicked(id: int) -> void:
 
 	var target_pos: Vector2 = galaxy.get_node_position(id)
 	selected_probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id))
+	_update_visibility()
 	galaxy.clear_connection_highlights()
 	_reposition_probes(current_id)
 	_update_node_display(current_id)
@@ -248,6 +257,10 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	if probe == selected_probe:
 		galaxy.clear_connection_highlights()
 		galaxy.highlight_connections(id, probe.faction.colour)
+
+	if probe.faction == player:
+		_update_visibility()
+
 	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
 	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
 	if players_present and enemies_present:
@@ -265,6 +278,10 @@ func _reposition_probes(node_id: int) -> void:
 
 func _update_node_display(id: int) -> void:
 	galaxy.update_node_display(id, combat_system.is_node_contested(id), player, enemy)
+
+
+func _update_visibility() -> void:
+	visibility_system.update_visibility(galaxy, player)
 
 
 # === ECONOMY ===
@@ -286,6 +303,7 @@ func _on_build_probe_pressed() -> void:
 
 	player.spend(PROBE_COST)
 	var new_probe := _create_probe_at_node(spawn_id, player)
+	_update_visibility()
 	_update_node_display(spawn_id)
 	_select_probe(new_probe)
 	_update_ui()
@@ -316,6 +334,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	if selected_probe == probe:
 		selected_probe = null
 
+	_update_visibility()
 	_reposition_probes(node_id)
 	_update_node_display(node_id)
 
