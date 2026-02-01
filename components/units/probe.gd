@@ -1,42 +1,76 @@
+class_name Probe
 extends Area2D
 
 enum State { IDLE, MOVING }
+enum ProbeType { SCOUT, FIGHTER }
 
 signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
 signal died(probe: Area2D)
 
-const TEXTURE_PLAYER := preload("res://assets/kenney_simple-space/PNG/Default/ship_A.png")
-const TEXTURE_ENEMY := preload("res://assets/kenney_simple-space/PNG/Default/enemy_A.png")
+const PROBE_STATS := {
+	ProbeType.SCOUT: {
+		"strength": 1, "defence": 0, "hp": 3, "max_hp": 3,
+		"cost": 7, "speed_multiplier": 1.5, "has_extended_vision": true,
+	},
+	ProbeType.FIGHTER: {
+		"strength": 2, "defence": 1, "hp": 6, "max_hp": 6,
+		"cost": 14, "speed_multiplier": 1.0, "has_extended_vision": false,
+	},
+}
+
+const TEXTURES := {
+	ProbeType.SCOUT: {
+		true: preload("res://assets/kenney_simple-space/PNG/Default/ship_B.png"),
+		false: preload("res://assets/kenney_simple-space/PNG/Default/enemy_B.png"),
+	},
+	ProbeType.FIGHTER: {
+		true: preload("res://assets/kenney_simple-space/PNG/Default/ship_A.png"),
+		false: preload("res://assets/kenney_simple-space/PNG/Default/enemy_A.png"),
+	},
+}
 
 var faction: Faction
 var current_node_id: int = -1
 var state: State = State.IDLE
 var is_selected: bool = false
 var selection_indicator: Node2D = null
+var probe_type: ProbeType = ProbeType.SCOUT
+var speed_multiplier: float = 1.0
+var has_extended_vision: bool = false
 
-# Combat stats
 var strength: int = 1
-var defence: int = 1
-var hp: int = 5
-var max_hp: int = 5
+var defence: int = 0
+var hp: int = 3
+var max_hp: int = 3
+
+
+static func get_cost(type: ProbeType) -> int:
+	return PROBE_STATS[type]["cost"]
+
 
 func _ready() -> void:
 	_create_selection_indicator()
 	input_event.connect(_on_input_event)
 
 
-func initialise(f: Faction, start_node_id: int) -> void:
+func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT) -> void:
+	probe_type = type
 	faction = f
 	current_node_id = start_node_id
+
+	var stats: Dictionary = PROBE_STATS[type]
+	strength = stats["strength"]
+	defence = stats["defence"]
+	hp = stats["hp"]
+	max_hp = stats["max_hp"]
+	speed_multiplier = stats["speed_multiplier"]
+	has_extended_vision = stats["has_extended_vision"]
+
 	add_to_group("probes")
 	add_to_group(faction.get_group_name())
 	modulate = faction.colour
-	var sprite: Sprite2D = $Sprite2D
-	if faction.is_player_controlled:
-		sprite.texture = TEXTURE_PLAYER
-	else:
-		sprite.texture = TEXTURE_ENEMY
+	$Sprite2D.texture = TEXTURES[type][faction.is_player_controlled]
 
 
 func _create_selection_indicator() -> void:

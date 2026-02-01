@@ -87,8 +87,8 @@ func get_node_regen_rate(node_id: int) -> float:
 	return node_regen_rates[node_id]
 
 
-func get_travel_duration(from_id: int, to_id: int) -> float:
-	return get_node_position(from_id).distance_to(get_node_position(to_id)) / TRAVEL_SPEED
+func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float:
+	return get_node_position(from_id).distance_to(get_node_position(to_id)) / (TRAVEL_SPEED * speed_multiplier)
 
 
 func get_instance(node_id: int) -> Area2D:
