@@ -137,6 +137,9 @@
 - [x] Sound/effect gating (combat sounds, explosions, depletion hidden in fog)
 - [x] Fade transitions on fog state changes
 - [x] AI remains omniscient (designed for per-faction fog in Phase 12)
+- [x] Unknown nodes fully hidden (not just dimmed -- true exploration)
+- [x] Enemy homeworld hidden until discovered
+- [x] Camera starts zoomed in on player home (galaxy revealed through play)
 
 ---
 
@@ -207,12 +210,14 @@
 
 A competitive strategy game with procedurally generated galaxies and fog of war:
 - Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
+- Unknown nodes fully hidden -- galaxy is discovered through exploration
+- Enemy homeworld hidden until found; camera starts zoomed in on player home
 - Discovery mechanic with reveal delay before combat at fogged nodes
 - Enemy probes hidden in fog, sounds/effects gated by visibility
 - Procedural galaxy generation via Poisson disc sampling + proximity graph
 - Three named presets (dense_cluster, corridor, open_field) randomly selected per game
 - Resource gradient creates natural economic pressure toward contested frontier
-- Camera auto-fits to generated map bounds
+- Camera starts zoomed in on player home, manual zoom/pan to explore
 - Seed displayed for reproducibility
 - Territory control via probe placement
 - Economic tradeoff (expansion vs income)
@@ -230,7 +235,7 @@ A competitive strategy game with procedurally generated galaxies and fog of war:
 - Galaxy component owns map data, ownership, resources, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
 - VisibilitySystem is faction-aware (player-only for now, Phase 12 can add AI fog)
-- main.gd (~460 lines) is purely a level coordinator
+- main.gd (~487 lines) is purely a level coordinator
 - GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**

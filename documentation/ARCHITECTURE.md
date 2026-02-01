@@ -24,7 +24,9 @@
 │   │   ├── enemy_ai.gd          # AI decision making and movement
 │   │   ├── enemy_ai.tscn
 │   │   ├── game_session.gd      # Win/lose logic, hold timers
-│   │   └── game_session.tscn
+│   │   ├── game_session.tscn
+│   │   ├── visibility_system.gd # Fog of war visibility tracking
+│   │   └── visibility_system.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
@@ -37,7 +39,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~340 lines)
+│       ├── main.gd              # Level coordinator (~487 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -58,9 +60,6 @@ Main (Node2D) - main.gd
 │   │   ├── IncomeLabel
 │   │   ├── BuildProbeButton
 │   │   └── HoldProgressLabel
-│   ├── DebugContainer (VBoxContainer)
-│   │   ├── EnemyMetalLabel
-│   │   └── EnemyIncomeLabel
 │   ├── SeedLabel                    # Bottom-left, shows seed + preset name
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
@@ -69,7 +68,8 @@ Main (Node2D) - main.gd
 ├── EconomySystem (Node)         # Owns Timer, factions, income logic
 ├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
 ├── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
-└── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
+├── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
+└── VisibilitySystem (Node)      # Fog of war visibility tracking (uses Galaxy)
 ```
 
 Probes are added as direct children of Main at runtime.
@@ -131,6 +131,7 @@ signal right_clicked(node_id)
 func set_homeworld()           # Sets homeworld flag and station_B texture
 func set_node_stats(regen_rate: float)  # Sets regen icon/label visibility
 func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp, current_resources, max_resources)
+func apply_fog_display(remembered_owner: Faction)  # Fog visual state (hidden if null, dimmed if remembered)
 ```
 
 ### GalaxyData (Resource)
@@ -189,11 +190,36 @@ func get_travel_duration(from_id: int, to_id: int) -> float  # Distance / TRAVEL
 func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
-func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction)
+func update_node_display_fogged(node_id: int, visibility: int, remembered_owner: Faction)
+func update_all_displays(combat_system: CombatSystem, left_faction: Faction, right_faction: Faction, vis_system: VisibilitySystem = null)
 func reposition_probes_at_node(node_id: int, left_faction: Faction, right_faction: Faction)
+func update_connection_fog(vis_system: VisibilitySystem)       # Dims/hides connections based on fog
+func clear_connection_highlights(vis_system: VisibilitySystem = null)  # Re-applies fog when clearing
 ```
 
 **Probe fan layout:** `reposition_probes_at_node()` fans IDLE, alive probes on their faction's side (left=PI, right=0) at 25px offset. Arc clamps to 160 degrees; spacing compresses to fit.
+
+### VisibilitySystem (Node)
+
+```gdscript
+class_name VisibilitySystem
+extends Node
+
+enum Visibility { UNKNOWN, REMEMBERED, VISIBLE }
+
+signal visibility_changed
+
+var visible_nodes: Dictionary    # node_id -> true (player has a probe here)
+var remembered_nodes: Dictionary # node_id -> {faction: Faction} (visited before, probe left)
+
+func initialize_remembered(node_ids: Array, factions: Array)
+func update_visibility(galaxy: Galaxy, faction: Faction)  # Recalculates from probe positions
+func get_node_visibility(node_id: int) -> Visibility
+func get_remembered_owner(node_id: int) -> Faction
+func is_visible(node_id: int) -> bool
+```
+
+Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe present, full info). Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
 
 ## Key Patterns
 
@@ -238,6 +264,7 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
 | Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
+| Visibility | components/systems | Fog of war tracking, three-tier node visibility | On demand |
 | UI | main.gd | Update labels, button state, seed display | On demand |
 
 ## Current Architecture
@@ -261,11 +288,16 @@ Main (Node2D) - level coordinator
 │   └── Owns: Timer, last_visited
 │   └── Uses: Galaxy for node data and ownership queries
 │   └── Signals: build_requested, probe_moved
-└── GameSession (Node)
-    └── Owns: hold timers, game_over state
-    └── Uses: Galaxy for ownership and probe queries
-    └── Exposes: is_game_over(), get_hold_progress(), update(delta)
-    └── Signals: game_ended(player_won)
+├── GameSession (Node)
+│   └── Owns: hold timers, game_over state
+│   └── Uses: Galaxy for ownership and probe queries
+│   └── Exposes: is_game_over(), get_hold_progress(), update(delta)
+│   └── Signals: game_ended(player_won)
+└── VisibilitySystem (Node)
+    └── Owns: visible_nodes, remembered_nodes
+    └── Uses: Galaxy for probe queries and ownership
+    └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible()
+    └── Signals: visibility_changed
 ```
 
 ## Tech Debt

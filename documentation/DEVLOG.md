@@ -437,3 +437,60 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 ### Files Modified
 - `levels/tests/main.gd` - Random preset selection, generator integration, seed display, camera auto-fit
 - `levels/tests/main.tscn` - Added SeedLabel to UI
+
+---
+
+## 2026-02-01: Fog of War
+
+### Implemented
+
+**Three-tier visibility system:**
+- UNKNOWN: Node never visited -- fully hidden (sprite invisible, connections hidden)
+- REMEMBERED: Node visited then left -- dimmed with last-known faction colour, no probe counts or resource info
+- VISIBLE: Player probe present -- full information displayed
+- VisibilitySystem tracks state per-node, faction-aware design (player-only for now)
+
+**Enemy information hiding:**
+- Enemy probes invisible at non-visible nodes and while in transit through fog
+- Enemy probe creation hidden at fogged nodes (no brief flash on spawn)
+- Combat sounds, explosion effects, and depletion sounds suppressed at fogged nodes
+- Removed debug enemy metal/income labels (no longer needed)
+
+**Discovery reveal mechanic:**
+- 0.5s pause with scanner sound before combat starts at fogged nodes
+- Node visuals update first (enemy probes appear, counts show) then combat begins
+- Guard against duplicate combat starts if second probe arrives during delay
+
+**Visual fog treatment:**
+- Connections between two unknown nodes: hidden entirely
+- Connections from known to unknown: faded (leading into the void)
+- Connections between remembered nodes: dimmed
+- Fog-in transitions tweened over 0.3s (smooth dimming, snappy reveal)
+
+**Exploration feel:**
+- Enemy homeworld hidden until discovered (no advance knowledge of enemy location)
+- Camera starts zoomed in (2x) on player home node
+- Galaxy structure revealed through play -- unknown nodes don't exist until found
+- Player can manually zoom out whenever they want
+
+### Design Decisions
+- **Ownership memory over full amnesia:** Remembered nodes show faction colour but hide probe counts. Creates "I think the enemy is there but how many?" tension without being punishing
+- **Current node only vision (no adjacency):** Designed so Phase 10 Scouts can add 1-hop vision as their differentiator
+- **Omniscient AI for now:** Current greedy AI would play terribly blind. Phase 12 (AI Overhaul) can add AI fog without architectural changes
+- **Hidden unknown nodes over dimmed:** Full concealment makes exploration feel like actual discovery
+
+### Patterns Learned
+- Checking visibility *before* updating it enables "was this a discovery?" detection for the reveal mechanic
+- `await` in signal handlers creates coroutines -- need guards after the delay for state that may have changed
+- Tweening fog-in but snapping fog-out (reveal) creates the right feel -- dimming is gradual, discovery is immediate
+- Hiding nodes entirely (not just dimming) changes the emotional tone dramatically
+
+### Files Created
+- `components/systems/visibility_system.gd` - Three-tier visibility tracking system
+- `components/systems/visibility_system.tscn` - Scene wrapper
+
+### Files Modified
+- `components/units/galaxy_node.gd` - Fog display states, UI hiding, sprite visibility, fade tweens
+- `components/galaxy/galaxy.gd` - Fog-aware display routing, connection fog, connection node tracking
+- `levels/tests/main.gd` - Visibility wiring, probe hiding, discovery reveal, sound gating, camera start position
+- `levels/tests/main.tscn` - Added VisibilitySystem, removed DebugContainer
