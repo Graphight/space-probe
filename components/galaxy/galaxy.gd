@@ -18,6 +18,7 @@ var node_instances: Dictionary = {}     # id -> Area2D
 var node_resources: Dictionary = {}     # id -> float (current resources)
 var node_max_resources: Dictionary = {} # id -> float
 var node_regen_rates: Dictionary = {}   # id -> float
+var node_stations: Dictionary = {}      # id -> Station or null
 var connection_lines: Dictionary = {}   # pair_key -> Line2D
 var connection_nodes: Dictionary = {}   # pair_key -> [int, int]
 
@@ -34,8 +35,12 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 		node_regen_rates[id] = entry.get("regen_rate", NODE_REGEN_RATE)
 		node_ownership[id] = null
 		node_resources[id] = node_max_resources[id]
+		node_stations[id] = null
 	node_ownership[player_home] = player
 	node_ownership[enemy_home] = enemy
+
+	add_station(player_home, player)
+	add_station(enemy_home, enemy)
 
 	_spawn_nodes()
 	node_instances[player_home].set_homeworld()
@@ -85,6 +90,64 @@ func get_node_max_resources(node_id: int) -> float:
 
 func get_node_regen_rate(node_id: int) -> float:
 	return node_regen_rates[node_id]
+
+
+func get_station_at_node(node_id: int) -> Station:
+	return node_stations[node_id]
+
+
+func has_faction_station(node_id: int, faction: Faction) -> bool:
+	var station: Station = node_stations[node_id]
+	return station != null and station.faction == faction
+
+
+func get_faction_station_nodes(faction: Faction) -> Array:
+	var result: Array = []
+	for id: int in node_stations:
+		var station: Station = node_stations[id]
+		if station != null and station.faction == faction:
+			result.append(id)
+	return result
+
+
+func add_station(node_id: int, faction: Faction) -> Station:
+	var station := Station.new(faction, node_id)
+	node_stations[node_id] = station
+	return station
+
+
+func remove_station(node_id: int) -> void:
+	node_stations[node_id] = null
+
+
+func can_build_station(node_id: int, faction: Faction) -> bool:
+	if node_stations[node_id] != null:
+		return false
+
+	var owner: Faction = node_ownership[node_id]
+	if owner != null and owner != faction:
+		return false
+
+	var enemy_probes: Array = get_probes_at_node(node_id).filter(
+		func(p: Area2D) -> bool: return p.faction != faction
+	)
+	if enemy_probes.size() > 0:
+		return false
+
+	# Must be graph-adjacent to an existing friendly station
+	var connections: Array = node_data[node_id]["connections"]
+	for connected_id: int in connections:
+		if has_faction_station(connected_id, faction):
+			return true
+	return false
+
+
+func get_valid_station_locations(faction: Faction) -> Array:
+	var result: Array = []
+	for id: int in node_data:
+		if can_build_station(id, faction):
+			result.append(id)
+	return result
 
 
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float:
