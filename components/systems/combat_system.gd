@@ -4,6 +4,7 @@ extends Node
 signal combat_started(node_id: int)
 signal combat_tick_completed(node_id: int)
 signal combat_ended(node_id: int, winner: Faction)
+signal station_destroyed(node_id: int, faction: Faction)
 
 var galaxy: Galaxy
 var player_faction: Faction
@@ -34,24 +35,41 @@ func _on_timer_timeout() -> void:
 	for node_id: int in active_combats:
 		var player_probes := galaxy.get_probes_at_node(node_id, player_faction)
 		var enemy_probes := galaxy.get_probes_at_node(node_id, enemy_faction)
+		var player_station: Station = _get_faction_station(node_id, player_faction)
+		var enemy_station: Station = _get_faction_station(node_id, enemy_faction)
 
-		if player_probes.is_empty() or enemy_probes.is_empty():
+		var player_has_force: bool = not player_probes.is_empty() or player_station != null
+		var enemy_has_force: bool = not enemy_probes.is_empty() or enemy_station != null
+
+		if not player_has_force or not enemy_has_force:
 			ended_combats.append(node_id)
 			continue
 
 		player_probes.sort_custom(_sort_by_hp)
 		enemy_probes.sort_custom(_sort_by_hp)
 
-		var player_s := _pool_stat(player_probes, "strength")
-		var player_d := _pool_stat(player_probes, "defence")
-		var enemy_s := _pool_stat(enemy_probes, "strength")
-		var enemy_d := _pool_stat(enemy_probes, "defence")
+		var player_s := _pool_stat(player_probes, "strength") + _station_stat(player_station, "strength")
+		var player_d := _pool_stat(player_probes, "defence") + _station_stat(player_station, "defence")
+		var enemy_s := _pool_stat(enemy_probes, "strength") + _station_stat(enemy_station, "strength")
+		var enemy_d := _pool_stat(enemy_probes, "defence") + _station_stat(enemy_station, "defence")
 
 		var damage_to_player := maxi(enemy_s - player_d, 1)
 		var damage_to_enemy := maxi(player_s - enemy_d, 1)
 
-		player_probes[0].take_damage(damage_to_player)
-		enemy_probes[0].take_damage(damage_to_enemy)
+		# Probes take damage first, station only when no probes remain
+		if not player_probes.is_empty():
+			player_probes[0].take_damage(damage_to_player)
+		elif player_station:
+			player_station.take_damage(damage_to_player)
+			if not player_station.is_alive():
+				_destroy_station(node_id, player_faction)
+
+		if not enemy_probes.is_empty():
+			enemy_probes[0].take_damage(damage_to_enemy)
+		elif enemy_station:
+			enemy_station.take_damage(damage_to_enemy)
+			if not enemy_station.is_alive():
+				_destroy_station(node_id, enemy_faction)
 
 		combat_tick_completed.emit(node_id)
 
@@ -64,11 +82,13 @@ func _end_combat(node_id: int) -> void:
 
 	var player_probes := galaxy.get_probes_at_node(node_id, player_faction)
 	var enemy_probes := galaxy.get_probes_at_node(node_id, enemy_faction)
+	var player_station: Station = _get_faction_station(node_id, player_faction)
+	var enemy_station: Station = _get_faction_station(node_id, enemy_faction)
 
 	var winner: Faction = null
-	if player_probes.size() > 0:
+	if player_probes.size() > 0 or player_station != null:
 		winner = player_faction
-	elif enemy_probes.size() > 0:
+	elif enemy_probes.size() > 0 or enemy_station != null:
 		winner = enemy_faction
 
 	combat_ended.emit(node_id, winner)
@@ -76,10 +96,30 @@ func _end_combat(node_id: int) -> void:
 
 func get_pooled_stats(node_id: int, faction: Faction) -> Dictionary:
 	var probes := galaxy.get_probes_at_node(node_id, faction)
+	var station: Station = _get_faction_station(node_id, faction)
 	return {
-		"strength": _pool_stat(probes, "strength"),
-		"defence": _pool_stat(probes, "defence")
+		"strength": _pool_stat(probes, "strength") + _station_stat(station, "strength"),
+		"defence": _pool_stat(probes, "defence") + _station_stat(station, "defence")
 	}
+
+
+func _get_faction_station(node_id: int, faction: Faction) -> Station:
+	var station: Station = galaxy.get_station_at_node(node_id)
+	if station != null and station.faction == faction:
+		return station
+	return null
+
+
+func _station_stat(station: Station, stat: String) -> int:
+	if station == null:
+		return 0
+	return station.get(stat)
+
+
+func _destroy_station(node_id: int, faction: Faction) -> void:
+	galaxy.remove_station(node_id)
+	galaxy.set_node_owner(node_id, null)
+	station_destroyed.emit(node_id, faction)
 
 
 func _sort_by_hp(a: Area2D, b: Area2D) -> bool:

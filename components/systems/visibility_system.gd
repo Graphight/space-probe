@@ -18,6 +18,10 @@ func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
 	var old_visible := visible_nodes.duplicate()
 	visible_nodes.clear()
 
+	# Stations grant visibility of their own node
+	for station_node_id: int in galaxy.get_faction_station_nodes(faction):
+		visible_nodes[station_node_id] = true
+
 	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
 		var node_id: int = probe.current_node_id
 		if node_id < 0:

@@ -122,10 +122,12 @@ func _ready() -> void:
 	combat_system.combat_started.connect(_on_combat_started)
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
+	combat_system.station_destroyed.connect(_on_station_destroyed)
 
 	enemy_ai.faction = enemy
 	enemy_ai.galaxy = galaxy
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
+	enemy_ai.station_build_requested.connect(_on_enemy_station_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
 
 	game_session.galaxy = galaxy
@@ -342,6 +344,12 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 	_update_node_display(node_id)
 
 
+func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
+	_play_sound(SFX_EXPLOSION.pick_random(), 0.7)
+	_update_node_display(node_id)
+	_update_ui()
+
+
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
@@ -371,6 +379,13 @@ func _on_enemy_build_requested(node_id: int, probe_type: Probe.ProbeType) -> voi
 	var probe: Probe = probe_manager.create_probe(node_id, enemy, probe_type)
 	if not visibility_system.is_visible(node_id):
 		probe.visible = false
+	_update_node_display(node_id)
+
+
+func _on_enemy_station_build_requested(node_id: int) -> void:
+	galaxy.add_station(node_id, enemy)
+	if galaxy.get_node_owner(node_id) != enemy:
+		galaxy.set_node_owner(node_id, enemy)
 	_update_node_display(node_id)
 
 

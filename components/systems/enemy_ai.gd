@@ -2,6 +2,7 @@ class_name EnemyAI
 extends Node
 
 signal build_requested(node_id: int, probe_type: Probe.ProbeType)
+signal station_build_requested(node_id: int)
 signal probe_moved(from_node_id: int)
 
 var faction: Faction
@@ -17,8 +18,32 @@ func _ready() -> void:
 
 
 func _on_timer_timeout() -> void:
+	_try_build_station()
 	_try_build_probe()
 	_move_probes()
+
+
+func _try_build_station() -> void:
+	var cost: int = Station.get_cost()
+	if not faction.can_afford(cost):
+		return
+
+	var valid_locations: Array = galaxy.get_valid_station_locations(faction)
+	if valid_locations.is_empty():
+		return
+
+	# Prefer nodes the AI already owns
+	var owned: Array = valid_locations.filter(
+		func(id: int) -> bool: return galaxy.get_node_owner(id) == faction
+	)
+	var target_id: int
+	if not owned.is_empty():
+		target_id = owned.pick_random()
+	else:
+		target_id = valid_locations.pick_random()
+
+	faction.spend(cost)
+	station_build_requested.emit(target_id)
 
 
 func _try_build_probe() -> void:
