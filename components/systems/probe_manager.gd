@@ -61,6 +61,9 @@ func build_probe(type: Probe.ProbeType) -> bool:
 	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
 		spawn_id = selected_probe.current_node_id
 
+	if not galaxy.has_faction_station(spawn_id, player):
+		return false
+
 	player.spend(cost)
 	var new_probe := create_probe(spawn_id, player, type)
 	select_probe(new_probe)

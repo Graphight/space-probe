@@ -409,16 +409,21 @@ func _update_ui() -> void:
 	var scout_cost: int = Probe.get_cost(Probe.ProbeType.SCOUT)
 	var fighter_cost: int = Probe.get_cost(Probe.ProbeType.FIGHTER)
 	var station_cost: int = Station.get_cost()
+
+	var at_station := false
+	var selected: Area2D = probe_manager.get_selected()
+	if selected and selected.state == selected.State.IDLE:
+		at_station = galaxy.has_faction_station(selected.current_node_id, player)
+
 	build_scout_button.text = "Build Scout (%d)" % scout_cost
-	build_scout_button.disabled = player.metal < scout_cost
+	build_scout_button.disabled = not at_station or player.metal < scout_cost
 	build_fighter_button.text = "Build Fighter (%d)" % fighter_cost
-	build_fighter_button.disabled = player.metal < fighter_cost
+	build_fighter_button.disabled = not at_station or player.metal < fighter_cost
 
 	var can_afford_station: bool = player.can_afford(station_cost)
 	var can_build_station := false
 	if can_afford_station:
 		galaxy.show_station_build_indicators(player)
-		var selected: Area2D = probe_manager.get_selected()
 		if selected and selected.state == selected.State.IDLE:
 			can_build_station = galaxy.can_build_station(selected.current_node_id, player)
 	else:

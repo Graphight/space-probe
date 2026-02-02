@@ -53,10 +53,10 @@ func _choose_probe_type() -> Probe.ProbeType:
 
 
 func _find_spawn_location() -> int:
-	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
-		if probe.state == probe.State.IDLE and probe.current_node_id >= 0:
-			return probe.current_node_id
-	return -1
+	var station_nodes: Array = galaxy.get_faction_station_nodes(faction)
+	if station_nodes.is_empty():
+		return -1
+	return station_nodes.pick_random()
 
 
 func _move_probes() -> void:
