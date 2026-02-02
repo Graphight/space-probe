@@ -5,6 +5,7 @@ const SCENE_PROBE := preload("res://components/units/probe.tscn")
 
 signal probe_created(probe: Area2D, node_id: int, faction: Faction)
 signal probe_built(node_id: int)
+signal selection_changed
 
 var galaxy: Galaxy
 var visibility_system: VisibilitySystem
@@ -38,6 +39,7 @@ func select_probe(probe: Area2D) -> void:
 		probe.set_selected(true)
 		if probe.current_node_id >= 0:
 			galaxy.highlight_connections(probe.current_node_id, probe.faction.colour)
+	selection_changed.emit()
 
 
 func deselect_probe() -> void:

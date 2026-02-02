@@ -43,6 +43,7 @@ var enemy := Faction.new()
 @onready var income_label := $UI/VBoxContainer/IncomeLabel
 @onready var build_scout_button := $UI/VBoxContainer/BuildScoutButton
 @onready var build_fighter_button := $UI/VBoxContainer/BuildFighterButton
+@onready var build_station_button := $UI/VBoxContainer/BuildStationButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
@@ -107,6 +108,7 @@ func _ready() -> void:
 	probe_manager.player = player
 	probe_manager.probe_created.connect(_on_probe_created)
 	probe_manager.probe_built.connect(_on_probe_built)
+	probe_manager.selection_changed.connect(_on_selection_changed)
 
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
@@ -133,6 +135,7 @@ func _ready() -> void:
 
 	build_scout_button.pressed.connect(_on_build_scout_pressed)
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
+	build_station_button.pressed.connect(_on_build_station_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
 
@@ -174,6 +177,10 @@ func _on_probe_created(probe: Area2D, node_id: int, faction: Faction) -> void:
 func _on_probe_built(node_id: int) -> void:
 	_update_visibility()
 	_update_node_display(node_id)
+	_update_ui()
+
+
+func _on_selection_changed() -> void:
 	_update_ui()
 
 
@@ -292,6 +299,31 @@ func _on_build_fighter_pressed() -> void:
 		_update_ui()
 
 
+func _on_build_station_pressed() -> void:
+	if game_session.is_game_over():
+		return
+	var station_cost: int = Station.get_cost()
+	if not player.can_afford(station_cost):
+		return
+
+	var target_id := -1
+	var selected: Area2D = probe_manager.get_selected()
+	if selected and selected.state == selected.State.IDLE:
+		target_id = selected.current_node_id
+
+	if target_id < 0 or not galaxy.can_build_station(target_id, player):
+		_play_sound(SFX_ERROR)
+		return
+
+	player.spend(station_cost)
+	galaxy.add_station(target_id, player)
+	if galaxy.get_node_owner(target_id) != player:
+		galaxy.set_node_owner(target_id, player)
+	_update_visibility()
+	_update_node_display(target_id)
+	_update_ui()
+
+
 # === COMBAT ===
 
 func _on_combat_started(node_id: int) -> void:
@@ -376,10 +408,19 @@ func _update_ui() -> void:
 	income_label.text = "Income: +%d/sec" % income_rate
 	var scout_cost: int = Probe.get_cost(Probe.ProbeType.SCOUT)
 	var fighter_cost: int = Probe.get_cost(Probe.ProbeType.FIGHTER)
+	var station_cost: int = Station.get_cost()
 	build_scout_button.text = "Build Scout (%d)" % scout_cost
 	build_scout_button.disabled = player.metal < scout_cost
 	build_fighter_button.text = "Build Fighter (%d)" % fighter_cost
 	build_fighter_button.disabled = player.metal < fighter_cost
+
+	var can_build_station := false
+	if player.can_afford(station_cost):
+		var selected: Area2D = probe_manager.get_selected()
+		if selected and selected.state == selected.State.IDLE:
+			can_build_station = galaxy.can_build_station(selected.current_node_id, player)
+	build_station_button.text = "Build Station (%d)" % station_cost
+	build_station_button.disabled = not can_build_station
 
 
 func _update_hold_progress_ui() -> void:

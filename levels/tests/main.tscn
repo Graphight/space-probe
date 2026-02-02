@@ -44,6 +44,10 @@ text = "Build Scout (7)"
 layout_mode = 2
 text = "Build Fighter (14)"
 
+[node name="BuildStationButton" type="Button" parent="UI/VBoxContainer"]
+layout_mode = 2
+text = "Build Station (35)"
+
 [node name="HoldProgressLabel" type="Label" parent="UI/VBoxContainer"]
 visible = false
 layout_mode = 2
