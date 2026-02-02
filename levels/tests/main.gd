@@ -242,8 +242,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	_reposition_probes(id)
 	_update_node_display(id)
 
-	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0
-	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0
+	var players_present: bool = galaxy.get_probes_at_node(id, player).size() > 0 or galaxy.has_faction_station(id, player)
+	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0 or galaxy.has_faction_station(id, enemy)
 
 	if players_present and enemies_present:
 		if was_fogged and probe.faction == player:
