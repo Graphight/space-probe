@@ -6,6 +6,7 @@ signal right_clicked(node_id: int)
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 const TEXTURE_HOMEWORLD := preload("res://assets/kenney_simple-space/PNG/Default/station_B.png")
+const TEXTURE_STATION := preload("res://assets/kenney_simple-space/PNG/Default/station_A.png")
 const TEXTURE_INACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/star_large.png")
 const TEXTURE_ACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/satellite_A.png")
 
@@ -24,6 +25,7 @@ const RESOURCE_COLOUR_LOW := Color(0.3, 0.3, 0.3)
 
 var node_id: int = -1
 var is_homeworld: bool = false
+var has_station: bool = false
 var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
 var pulse_tween: Tween = null
@@ -39,6 +41,8 @@ var right_hp_bar_bg: ColorRect = null
 var resource_bar: ColorRect = null
 var resource_bar_bg: ColorRect = null
 var resource_label: Label = null
+var station_hp_bar: ColorRect = null
+var station_hp_bar_bg: ColorRect = null
 var regen_icon: Sprite2D = null
 var regen_label: Label = null
 var show_regen_label: bool = false
@@ -65,6 +69,15 @@ func _create_ui_elements() -> void:
 	resource_bar_bg = _create_resource_bar_bg(resource_bar_pos)
 	resource_bar = _create_resource_bar(resource_bar_pos)
 	resource_label = _create_resource_label(resource_bar_pos)
+
+	var station_hp_pos := Vector2(-RESOURCE_BAR_WIDTH / 2, -32)
+	station_hp_bar_bg = _create_hp_bar_bg(Vector2(station_hp_pos.x, station_hp_pos.y))
+	station_hp_bar_bg.size.x = RESOURCE_BAR_WIDTH
+	station_hp_bar_bg.visible = false
+	station_hp_bar = _create_hp_bar(Vector2(station_hp_pos.x, station_hp_pos.y))
+	station_hp_bar.size.x = RESOURCE_BAR_WIDTH
+	station_hp_bar.color = Color(0.2, 0.8, 0.4)
+	station_hp_bar.visible = false
 
 	var regen_pos := Vector2(-RESOURCE_BAR_WIDTH / 2 - 20, -28)
 	#regen_icon = _create_regen_icon(regen_pos)
@@ -165,6 +178,17 @@ func set_node_stats(regen_rate: float) -> void:
 		show_regen_label = false
 
 
+func set_station_display(station_present: bool, hp_ratio: float = 0.0) -> void:
+	has_station = station_present
+	if has_station:
+		station_hp_bar.size.x = RESOURCE_BAR_WIDTH * hp_ratio
+		station_hp_bar.visible = true
+		station_hp_bar_bg.visible = true
+	else:
+		station_hp_bar.visible = false
+		station_hp_bar_bg.visible = false
+
+
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -231,6 +255,8 @@ func _hide_all_ui() -> void:
 	resource_bar.visible = false
 	resource_bar_bg.visible = false
 	resource_label.visible = false
+	station_hp_bar.visible = false
+	station_hp_bar_bg.visible = false
 	if regen_label:
 		regen_label.visible = false
 
@@ -265,7 +291,10 @@ func _update_state(is_contested: bool, has_probes: bool) -> void:
 func _set_state_texture(active: bool) -> void:
 	if is_homeworld:
 		return
-	sprite.texture = TEXTURE_ACTIVE if active else TEXTURE_INACTIVE
+	if has_station:
+		sprite.texture = TEXTURE_STATION
+	else:
+		sprite.texture = TEXTURE_ACTIVE if active else TEXTURE_INACTIVE
 
 
 func _update_counts(left_faction: Faction, left_count: int, right_faction: Faction, right_count: int) -> void:

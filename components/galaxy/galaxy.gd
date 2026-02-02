@@ -189,6 +189,13 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 		right_hp = right_probes[0].hp
 		right_max_hp = right_probes[0].max_hp
 
+	var station: Station = node_stations[node_id]
+	var station_present: bool = station != null
+	var station_hp_ratio: float = 0.0
+	if station_present:
+		station_hp_ratio = float(station.hp) / float(station.max_hp)
+	node_instance.set_station_display(station_present, station_hp_ratio)
+
 	node_instance.update_display(
 		owner_faction,
 		is_contested,
