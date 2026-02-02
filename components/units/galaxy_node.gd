@@ -303,7 +303,7 @@ func _update_state(is_contested: bool, has_probes: bool) -> void:
 		current_state = NodeState.NEUTRAL
 		sprite.modulate = NEUTRAL_COLOUR
 		_set_state_texture(false)
-	elif has_probes:
+	elif has_probes or has_station:
 		current_state = NodeState.ACTIVE
 		sprite.modulate = owning_faction.colour
 		_set_state_texture(true)

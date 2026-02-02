@@ -312,6 +312,8 @@ func _on_build_station_pressed() -> void:
 	var selected: Area2D = probe_manager.get_selected()
 	if selected and selected.state == selected.State.IDLE:
 		target_id = selected.current_node_id
+	elif probe_manager.selected_station_node >= 0:
+		target_id = probe_manager.selected_station_node
 
 	if target_id < 0 or not galaxy.can_build_station(target_id, player):
 		_play_sound(SFX_ERROR)
@@ -429,6 +431,8 @@ func _update_ui() -> void:
 	var selected: Area2D = probe_manager.get_selected()
 	if selected and selected.state == selected.State.IDLE:
 		at_station = galaxy.has_faction_station(selected.current_node_id, player)
+	elif probe_manager.selected_station_node >= 0:
+		at_station = true
 
 	build_scout_button.text = "Build Scout (%d)" % scout_cost
 	build_scout_button.disabled = not at_station or player.metal < scout_cost

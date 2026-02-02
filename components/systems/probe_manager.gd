@@ -12,6 +12,7 @@ var visibility_system: VisibilitySystem
 var game_session: GameSession
 var player: Faction
 var selected_probe: Area2D = null
+var selected_station_node: int = -1
 
 
 func create_probe(node_id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT) -> Probe:
@@ -35,10 +36,22 @@ func select_probe(probe: Area2D) -> void:
 		selected_probe.set_selected(false)
 	galaxy.clear_connection_highlights(visibility_system)
 	selected_probe = probe
+	selected_station_node = -1
 	if probe:
 		probe.set_selected(true)
 		if probe.current_node_id >= 0:
 			galaxy.highlight_connections(probe.current_node_id, probe.faction.colour)
+	selection_changed.emit()
+
+
+func select_station_node(node_id: int) -> void:
+	if selected_probe:
+		selected_probe.set_selected(false)
+		selected_probe = null
+	galaxy.clear_connection_highlights(visibility_system)
+	selected_station_node = node_id
+	if node_id >= 0:
+		galaxy.highlight_connections(node_id, player.colour)
 	selection_changed.emit()
 
 
@@ -57,11 +70,13 @@ func build_probe(type: Probe.ProbeType) -> bool:
 	if not player.can_afford(cost):
 		return false
 
-	var spawn_id := player.home_node_id
+	var spawn_id := -1
 	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
 		spawn_id = selected_probe.current_node_id
+	elif selected_station_node >= 0:
+		spawn_id = selected_station_node
 
-	if not galaxy.has_faction_station(spawn_id, player):
+	if spawn_id < 0 or not galaxy.has_faction_station(spawn_id, player):
 		return false
 
 	player.spend(cost)
@@ -77,7 +92,10 @@ func on_probe_clicked(probe: Area2D) -> void:
 
 func on_node_left_clicked(node_id: int) -> void:
 	var probes_at_node: Array = galaxy.get_probes_at_node(node_id)
+
 	if probes_at_node.is_empty():
+		if galaxy.has_faction_station(node_id, player):
+			select_station_node(node_id)
 		return
 
 	if selected_probe and selected_probe.current_node_id == node_id:
