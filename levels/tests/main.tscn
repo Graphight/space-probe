@@ -35,9 +35,13 @@ text = "Metal: 0"
 layout_mode = 2
 text = "Income: +0/sec"
 
-[node name="BuildProbeButton" type="Button" parent="UI/VBoxContainer"]
+[node name="BuildScoutButton" type="Button" parent="UI/VBoxContainer"]
 layout_mode = 2
-text = "Build Probe (10)"
+text = "Build Scout (7)"
+
+[node name="BuildFighterButton" type="Button" parent="UI/VBoxContainer"]
+layout_mode = 2
+text = "Build Fighter (14)"
 
 [node name="HoldProgressLabel" type="Label" parent="UI/VBoxContainer"]
 visible = false

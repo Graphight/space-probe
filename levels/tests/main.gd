@@ -3,7 +3,6 @@ extends Node2D
 # === CONSTANTS ===
 
 const SCENE_PROBE := preload("res://components/units/probe.tscn")
-const PROBE_COST := 10
 const TEXTURE_DEATH_EFFECT := preload("res://assets/kenney_simple-space/PNG/Default/effect_yellow.png")
 
 # Audio
@@ -45,7 +44,8 @@ var enemy := Faction.new()
 @onready var galaxy := $Galaxy
 @onready var metal_label := $UI/VBoxContainer/MetalLabel
 @onready var income_label := $UI/VBoxContainer/IncomeLabel
-@onready var build_probe_button := $UI/VBoxContainer/BuildProbeButton
+@onready var build_scout_button := $UI/VBoxContainer/BuildScoutButton
+@onready var build_fighter_button := $UI/VBoxContainer/BuildFighterButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
@@ -118,7 +118,6 @@ func _ready() -> void:
 	combat_system.combat_ended.connect(_on_combat_ended)
 
 	enemy_ai.faction = enemy
-	enemy_ai.probe_cost = PROBE_COST
 	enemy_ai.galaxy = galaxy
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
@@ -128,7 +127,8 @@ func _ready() -> void:
 	game_session.enemy = enemy
 	game_session.game_ended.connect(_on_game_ended)
 
-	build_probe_button.pressed.connect(_on_build_probe_pressed)
+	build_scout_button.pressed.connect(_on_build_scout_pressed)
+	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
 	game_over_overlay.hide()
 
@@ -158,9 +158,9 @@ func _spawn_initial_enemy() -> void:
 	_create_probe_at_node(enemy.home_node_id, enemy)
 
 
-func _create_probe_at_node(id: int, faction: Faction) -> Area2D:
+func _create_probe_at_node(id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT) -> Area2D:
 	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.initialise(faction, id)
+	probe.initialise(faction, id, type)
 	probe.position = galaxy.get_node_position(id)
 	probe.current_node_id = id
 	probe.arrived.connect(_on_probe_arrived)
@@ -320,18 +320,27 @@ func _on_economy_tick() -> void:
 	_update_ui()
 
 
-func _on_build_probe_pressed() -> void:
+func _on_build_scout_pressed() -> void:
+	_build_probe(Probe.ProbeType.SCOUT)
+
+
+func _on_build_fighter_pressed() -> void:
+	_build_probe(Probe.ProbeType.FIGHTER)
+
+
+func _build_probe(type: Probe.ProbeType) -> void:
 	if game_session.is_game_over():
 		return
-	if not player.can_afford(PROBE_COST):
+	var cost: int = Probe.get_cost(type)
+	if not player.can_afford(cost):
 		return
 
 	var spawn_id := player.home_node_id
 	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
 		spawn_id = selected_probe.current_node_id
 
-	player.spend(PROBE_COST)
-	var new_probe := _create_probe_at_node(spawn_id, player)
+	player.spend(cost)
+	var new_probe := _create_probe_at_node(spawn_id, player, type)
 	_update_visibility()
 	_update_node_display(spawn_id)
 	_select_probe(new_probe)
@@ -420,8 +429,12 @@ func _update_ui() -> void:
 	var income_rate: int = economy_system.calculate_income(player)
 	metal_label.text = "Metal: %d" % player.metal
 	income_label.text = "Income: +%d/sec" % income_rate
-	build_probe_button.text = "Build Probe (%d)" % PROBE_COST
-	build_probe_button.disabled = player.metal < PROBE_COST
+	var scout_cost: int = Probe.get_cost(Probe.ProbeType.SCOUT)
+	var fighter_cost: int = Probe.get_cost(Probe.ProbeType.FIGHTER)
+	build_scout_button.text = "Build Scout (%d)" % scout_cost
+	build_scout_button.disabled = player.metal < scout_cost
+	build_fighter_button.text = "Build Fighter (%d)" % fighter_cost
+	build_fighter_button.disabled = player.metal < fighter_cost
 
 
 func _update_hold_progress_ui() -> void:
