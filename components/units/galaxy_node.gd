@@ -46,6 +46,7 @@ var station_hp_bar_bg: ColorRect = null
 var regen_icon: Sprite2D = null
 var regen_label: Label = null
 var show_regen_label: bool = false
+var build_indicator: Line2D = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -82,6 +83,8 @@ func _create_ui_elements() -> void:
 	var regen_pos := Vector2(-RESOURCE_BAR_WIDTH / 2 - 20, -28)
 	#regen_icon = _create_regen_icon(regen_pos)
 	regen_label = _create_regen_label(Vector2(regen_pos.x + 12, regen_pos.y - 2))
+
+	build_indicator = _create_build_indicator()
 
 
 func _create_count_label(pos: Vector2) -> Label:
@@ -187,6 +190,30 @@ func set_station_display(station_present: bool, hp_ratio: float = 0.0) -> void:
 	else:
 		station_hp_bar.visible = false
 		station_hp_bar_bg.visible = false
+
+
+func show_build_indicator(colour: Color) -> void:
+	build_indicator.default_color = Color(colour, 0.5)
+	build_indicator.visible = true
+
+
+func hide_build_indicator() -> void:
+	build_indicator.visible = false
+
+
+func _create_build_indicator() -> Line2D:
+	var ring := Line2D.new()
+	ring.width = 1.5
+	ring.default_color = Color(1.0, 1.0, 1.0, 0.5)
+	var points: Array[Vector2] = []
+	var radius := 24.0
+	for i in range(17):
+		var angle := i * TAU / 16
+		points.append(Vector2(cos(angle), sin(angle)) * radius)
+	ring.points = points
+	ring.visible = false
+	add_child(ring)
+	return ring
 
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:

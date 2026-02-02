@@ -414,11 +414,15 @@ func _update_ui() -> void:
 	build_fighter_button.text = "Build Fighter (%d)" % fighter_cost
 	build_fighter_button.disabled = player.metal < fighter_cost
 
+	var can_afford_station: bool = player.can_afford(station_cost)
 	var can_build_station := false
-	if player.can_afford(station_cost):
+	if can_afford_station:
+		galaxy.show_station_build_indicators(player)
 		var selected: Area2D = probe_manager.get_selected()
 		if selected and selected.state == selected.State.IDLE:
 			can_build_station = galaxy.can_build_station(selected.current_node_id, player)
+	else:
+		galaxy.hide_station_build_indicators()
 	build_station_button.text = "Build Station (%d)" % station_cost
 	build_station_button.disabled = not can_build_station
 

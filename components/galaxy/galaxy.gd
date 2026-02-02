@@ -150,6 +150,20 @@ func get_valid_station_locations(faction: Faction) -> Array:
 	return result
 
 
+func show_station_build_indicators(faction: Faction) -> void:
+	var valid_locations: Array = get_valid_station_locations(faction)
+	for id: int in node_data:
+		if id in valid_locations:
+			node_instances[id].show_build_indicator(faction.colour)
+		else:
+			node_instances[id].hide_build_indicator()
+
+
+func hide_station_build_indicators() -> void:
+	for id: int in node_instances:
+		node_instances[id].hide_build_indicator()
+
+
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float:
 	return get_node_position(from_id).distance_to(get_node_position(to_id)) / (TRAVEL_SPEED * speed_multiplier)
 
