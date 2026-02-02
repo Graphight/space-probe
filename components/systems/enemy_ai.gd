@@ -1,11 +1,10 @@
 class_name EnemyAI
 extends Node
 
-signal build_requested(node_id: int)
+signal build_requested(node_id: int, probe_type: Probe.ProbeType)
 signal probe_moved(from_node_id: int)
 
 var faction: Faction
-var probe_cost: int
 var galaxy: Galaxy
 
 var last_visited := {}
@@ -23,15 +22,34 @@ func _on_timer_timeout() -> void:
 
 
 func _try_build_probe() -> void:
-	if not faction.can_afford(probe_cost):
-		return
+	var type: Probe.ProbeType = _choose_probe_type()
+	var cost: int = Probe.get_cost(type)
+
+	if not faction.can_afford(cost):
+		# Fall back to cheaper type
+		if type == Probe.ProbeType.FIGHTER:
+			type = Probe.ProbeType.SCOUT
+			cost = Probe.get_cost(type)
+			if not faction.can_afford(cost):
+				return
+		else:
+			return
 
 	var spawn_id := _find_spawn_location()
 	if spawn_id < 0:
 		return
 
-	faction.spend(probe_cost)
-	build_requested.emit(spawn_id)
+	faction.spend(cost)
+	build_requested.emit(spawn_id, type)
+
+
+func _choose_probe_type() -> Probe.ProbeType:
+	var probes: Array = get_tree().get_nodes_in_group(faction.get_group_name())
+	if probes.size() < 3:
+		return Probe.ProbeType.SCOUT
+	if randf() < 0.6:
+		return Probe.ProbeType.FIGHTER
+	return Probe.ProbeType.SCOUT
 
 
 func _find_spawn_location() -> int:

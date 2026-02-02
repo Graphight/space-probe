@@ -390,8 +390,8 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 
 # === ENEMY AI ===
 
-func _on_enemy_build_requested(node_id: int) -> void:
-	var probe := _create_probe_at_node(node_id, enemy)
+func _on_enemy_build_requested(node_id: int, probe_type: Probe.ProbeType) -> void:
+	var probe := _create_probe_at_node(node_id, enemy, probe_type)
 	if not visibility_system.is_visible(node_id):
 		probe.visible = false
 	_update_node_display(node_id)
