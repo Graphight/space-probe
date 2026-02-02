@@ -165,21 +165,22 @@
 
 ---
 
-## Phase 11: Station Claiming (Future)
+## Phase 11: System Claiming (Future)
 
 **Goal:** Expansion requires investment - creates "expand vs consolidate" tension.
 
 - [ ] Stations as buildable structures (expensive, not probe-consuming)
 - [ ] Stations required to claim/hold territory
-- [ ] Stations provide passive defense (damage enemy probes?)
-- [ ] Homeworld starts with a station
+- [ ] Stations provide passive defense (defence platforms that fight invaders)
+- [ ] Homeworld for each faction starts with a station
 - [ ] Adjacency requirement for building new stations (must connect to existing network)
 - [ ] Station destruction mechanics (how do you lose a station?)
 
 **Design questions to resolve:**
-- Do probes still extract, or only stations?
+- Should stations extract resources too?
 - Can stations be upgraded?
 - What happens to probes at a destroyed station's node?
+- Should stations provide vision of nodes around them?
 
 ---
 

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://da6g3mfstfd2o" path="res://components/systems/enemy_ai.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://components/galaxy/galaxy.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://components/systems/game_session.tscn" id="7"]
-[ext_resource type="PackedScene" uid="uid://c08qsvowh1i51" path="res://components/systems/visibility_system.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://components/systems/visibility_system.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://components/systems/probe_manager.tscn" id="9"]
 
 [node name="Main" type="Node2D"]
