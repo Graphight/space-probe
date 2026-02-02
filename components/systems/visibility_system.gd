@@ -24,6 +24,10 @@ func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
 			continue
 		visible_nodes[node_id] = true
 
+		if probe.has_extended_vision:
+			for connected_id: int in galaxy.get_connections(node_id):
+				visible_nodes[connected_id] = true
+
 	# Snapshot ownership for nodes that just lost visibility
 	for node_id: int in old_visible:
 		if node_id not in visible_nodes:
