@@ -494,3 +494,64 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 - `components/galaxy/galaxy.gd` - Fog-aware display routing, connection fog, connection node tracking
 - `levels/tests/main.gd` - Visibility wiring, probe hiding, discovery reveal, sound gating, camera start position
 - `levels/tests/main.tscn` - Added VisibilitySystem, removed DebugContainer
+
+---
+
+## 2026-02-01: Probe Types
+
+### Implemented
+
+**Two probe types with distinct roles:**
+- **Scout:** Strength 1, Defence 0, HP 3, Cost 7, Speed 1.5x, reveals adjacent connected nodes
+- **Fighter:** Strength 2, Defence 1, HP 6, Cost 14, Speed 1.0x, no special abilities
+- Extractor type deferred to Phase 11 (likely redundant once Stations exist)
+
+**ProbeType data layer:**
+- Added `class_name Probe` for global reference
+- `ProbeType` enum (SCOUT, FIGHTER) with centralized `PROBE_STATS` dictionary
+- Stats, cost, speed multiplier, and vision flag all driven from single lookup table
+- Type-aware texture mapping (ship_B/enemy_B for scouts, ship_A/enemy_A for fighters)
+- `initialise()` applies all stats from type, defaults to SCOUT
+
+**Speed multiplier:**
+- `galaxy.get_travel_duration()` now accepts optional speed_multiplier parameter
+- Player movement and AI movement both pass probe's speed_multiplier through
+- Scouts noticeably faster than fighters over same distance
+
+**Scout extended vision:**
+- `update_visibility()` checks `probe.has_extended_vision`
+- If true, marks all connected nodes as VISIBLE (not just the probe's own node)
+- Existing snapshot logic handles VISIBLE->REMEMBERED transitions automatically when scout leaves
+- Makes scouting a genuine function -- you see what's coming before committing
+
+**Build menu UI:**
+- Replaced single BuildProbeButton with BuildScoutButton + BuildFighterButton
+- Each button shows cost, greys out when unaffordable
+- Shared `_build_probe(type)` handler with per-type cost lookup
+
+**Enemy AI type selection:**
+- Removed hardcoded `probe_cost` var -- cost now type-dependent
+- `_choose_probe_type()`: scouts when < 3 probes, then 60% fighter / 40% scout
+- Falls back to cheaper type (scout) if preferred type (fighter) unaffordable
+- `build_requested` signal now includes probe_type parameter
+
+### Design Decisions
+- **Two types, not three:** Extractor deferred because all probes already extract 1/tick and Phase 11 Stations will likely handle extraction specialization
+- **Scout vision over speed-only:** Speed alone makes scouts "cheap crappy fighters that move fast" -- not a real strategic choice. Extended vision makes "build a scout to see what's coming" genuinely useful
+- **Scout weak but not useless in combat:** 1 str / 0 def / 3 hp means they can chip in but die fast. Not worth sending to fight, but not instant death if caught
+- **Fighter ~4x combat effectiveness at 2x cost:** Justified by the role split -- scouts are cheap intel, fighters are investment in power
+- **Multi-unit movement deferred:** Tedium of moving probes one-by-one noted during testing. Could be addressed as a research unlock or QoL feature later. Phase 11 Stations may reduce the pain by putting production closer to the front
+
+### Patterns Learned
+- `class_name` on probe.gd enables `Probe.ProbeType.SCOUT` references from other scripts -- needed for the enum to be globally accessible
+- Centralized stat dictionaries (PROBE_STATS, TEXTURES) make adding new types trivial -- one dict entry per type
+- Default parameters on `initialise()` and `_create_probe_at_node()` provide safe incremental migration -- existing call sites don't break
+- Combat, economy, and galaxy node display systems needed zero changes -- they already read probe stats dynamically
+
+### Files Modified
+- `components/units/probe.gd` - Added class_name, ProbeType enum, PROBE_STATS, type-aware textures, speed_multiplier, has_extended_vision
+- `components/galaxy/galaxy.gd` - Added speed_multiplier param to get_travel_duration()
+- `components/systems/visibility_system.gd` - Scout extended vision (adjacent node reveal)
+- `components/systems/enemy_ai.gd` - Removed probe_cost, added type selection heuristic, updated signal
+- `levels/tests/main.gd` - Two build buttons, per-type cost, type-aware spawning, updated UI and AI handler
+- `levels/tests/main.tscn` - Replaced BuildProbeButton with BuildScoutButton + BuildFighterButton

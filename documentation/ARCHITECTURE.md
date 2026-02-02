@@ -39,7 +39,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~487 lines)
+│       ├── main.gd              # Level coordinator (~500 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -58,7 +58,8 @@ Main (Node2D) - main.gd
 │   ├── VBoxContainer
 │   │   ├── MetalLabel
 │   │   ├── IncomeLabel
-│   │   ├── BuildProbeButton
+│   │   ├── BuildScoutButton
+│   │   ├── BuildFighterButton
 │   │   └── HoldProgressLabel
 │   ├── SeedLabel                    # Bottom-left, shows seed + preset name
 │   └── GameOverOverlay (ColorRect)
@@ -98,19 +99,32 @@ func earn(amount: int) -> void
 ### Probe (Area2D)
 
 ```gdscript
+class_name Probe
+
+enum ProbeType { SCOUT, FIGHTER }
+
+const PROBE_STATS := {
+    ProbeType.SCOUT:   {strength: 1, defence: 0, hp: 3, max_hp: 3, cost: 7,  speed_multiplier: 1.5, has_extended_vision: true},
+    ProbeType.FIGHTER:  {strength: 2, defence: 1, hp: 6, max_hp: 6, cost: 14, speed_multiplier: 1.0, has_extended_vision: false},
+}
+
 var faction: Faction
 var current_node_id: int = -1       # -1 when moving
 var state: State                    # IDLE or MOVING
-var strength: int = 1
-var defence: int = 1
-var hp: int = 5
-var max_hp: int = 5
+var probe_type: ProbeType
+var speed_multiplier: float
+var has_extended_vision: bool
+var strength: int
+var defence: int
+var hp: int
+var max_hp: int
 
 signal arrived(probe, node_id)
 signal clicked(probe)
 signal died(probe)
 
-func initialise(f: Faction, start_node_id: int)  # Sets faction, adds to groups
+static func get_cost(type: ProbeType) -> int
+func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT)
 func move_to_node(target_pos, node_id, duration)  # duration is required (no default)
 func take_damage(amount: int)
 ```
@@ -186,7 +200,7 @@ func extract_resources(node_id: int, amount: float) -> float
 func regen_resources(node_id: int)                    # Uses per-node rate and max
 func get_node_max_resources(node_id: int) -> float
 func get_node_regen_rate(node_id: int) -> float
-func get_travel_duration(from_id: int, to_id: int) -> float  # Distance / TRAVEL_SPEED
+func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier)
 func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
@@ -219,7 +233,7 @@ func get_remembered_owner(node_id: int) -> Faction
 func is_visible(node_id: int) -> bool
 ```
 
-Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe present, full info). Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
+Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe present, full info). Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
 
 ## Key Patterns
 
@@ -287,7 +301,7 @@ Main (Node2D) - level coordinator
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited
 │   └── Uses: Galaxy for node data and ownership queries
-│   └── Signals: build_requested, probe_moved
+│   └── Signals: build_requested(node_id, probe_type), probe_moved
 ├── GameSession (Node)
 │   └── Owns: hold timers, game_over state
 │   └── Uses: Galaxy for ownership and probe queries
