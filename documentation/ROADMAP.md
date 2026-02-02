@@ -242,12 +242,13 @@ A competitive strategy game with procedurally generated galaxies, fog of war, an
 - Probe fan layout (faction-sided offset positioning with arc clamping)
 
 **Architecture:**
+- ProbeManager system owns probe factory, selection state, and build logic
 - Probe class has centralized ProbeType enum and PROBE_STATS dictionary
 - GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
 - Galaxy component owns map data, ownership, resources, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
 - VisibilitySystem is faction-aware (player-only for now, Phase 12 can add AI fog)
-- main.gd (~500 lines) is purely a level coordinator
+- main.gd (~445 lines) is purely a level coordinator
 - GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**

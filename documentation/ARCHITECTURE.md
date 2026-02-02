@@ -23,6 +23,8 @@
 │   │   ├── economy_system.tscn
 │   │   ├── enemy_ai.gd          # AI decision making and movement
 │   │   ├── enemy_ai.tscn
+│   │   ├── probe_manager.gd    # Probe factory, selection, building
+│   │   ├── probe_manager.tscn
 │   │   ├── game_session.gd      # Win/lose logic, hold timers
 │   │   ├── game_session.tscn
 │   │   ├── visibility_system.gd # Fog of war visibility tracking
@@ -30,7 +32,7 @@
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
-│       ├── probe.gd             # Probe entity (movement, combat stats, death)
+│       ├── probe.gd             # Probe entity (movement, combat stats, death, ProbeType enum)
 │       └── probe.tscn
 ├── documentation/
 │   ├── ARCHITECTURE.md          # This file
@@ -39,7 +41,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~500 lines)
+│       ├── main.gd              # Level coordinator (~445 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -70,7 +72,8 @@ Main (Node2D) - main.gd
 ├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
 ├── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
 ├── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
-└── VisibilitySystem (Node)      # Fog of war visibility tracking (uses Galaxy)
+├── VisibilitySystem (Node)      # Fog of war visibility tracking (uses Galaxy)
+└── ProbeManager (Node)          # Probe factory, selection state, build logic
 ```
 
 Probes are added as direct children of Main at runtime.
@@ -273,7 +276,8 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 |--------|----------|---------------|-------|
 | Galaxy Generator | components/galaxy | Procedural map generation (static utility, no timer) | Once (startup) |
 | Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries | Once (init) |
-| Probe Management | main.gd | Spawn probes, handle selection, process movement | On demand |
+| Probe Manager | components/systems | Probe factory, selection state, build validation | On demand |
+| Probe Coordination | main.gd | Movement, arrival, death handling, retreat | On demand |
 | Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
 | Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
@@ -298,6 +302,11 @@ Main (Node2D) - level coordinator
 │   └── Owns: Timer, factions
 │   └── Exposes: calculate_income()
 │   └── Signals: tick_completed
+├── ProbeManager (Node)
+│   └── Owns: selected_probe, SCENE_PROBE
+│   └── Uses: Galaxy, VisibilitySystem, GameSession, player Faction
+│   └── Exposes: create_probe(), select_probe(), deselect_probe(), build_probe()
+│   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id)
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited
 │   └── Uses: Galaxy for node data and ownership queries

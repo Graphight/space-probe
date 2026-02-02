@@ -2,7 +2,6 @@ extends Node2D
 
 # === CONSTANTS ===
 
-const SCENE_PROBE := preload("res://components/units/probe.tscn")
 const TEXTURE_DEATH_EFFECT := preload("res://assets/kenney_simple-space/PNG/Default/effect_yellow.png")
 
 # Audio
@@ -34,8 +33,6 @@ const DISCOVERY_DELAY := 0.5
 # === FACTION STATE ===
 
 var player := Faction.new()
-var selected_probe: Area2D = null
-
 var enemy := Faction.new()
 
 
@@ -57,6 +54,7 @@ var enemy := Faction.new()
 @onready var seed_label := $UI/SeedLabel
 @onready var camera := $Camera2D
 @onready var visibility_system := $VisibilitySystem
+@onready var probe_manager := $ProbeManager
 
 const AUDIO_POOL_SIZE := 4
 var audio_pool: Array[AudioStreamPlayer] = []
@@ -98,11 +96,17 @@ func _ready() -> void:
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
-	# Only player homeworld starts as known
 	visibility_system.initialize_remembered(
 		[player.home_node_id],
 		[player]
 	)
+
+	probe_manager.galaxy = galaxy
+	probe_manager.visibility_system = visibility_system
+	probe_manager.game_session = game_session
+	probe_manager.player = player
+	probe_manager.probe_created.connect(_on_probe_created)
+	probe_manager.probe_built.connect(_on_probe_built)
 
 	_spawn_initial_probe()
 	_spawn_initial_enemy()
@@ -144,92 +148,50 @@ func _unhandled_input(event: InputEvent) -> void:
 	if game_session.is_game_over():
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		_deselect_probe()
+		probe_manager.deselect_probe()
 
 
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
-	var probe := _create_probe_at_node(player.home_node_id, player)
-	_select_probe(probe)
+	var probe: Probe = probe_manager.create_probe(player.home_node_id, player)
+	probe_manager.select_probe(probe)
 
 
 func _spawn_initial_enemy() -> void:
-	_create_probe_at_node(enemy.home_node_id, enemy)
+	probe_manager.create_probe(enemy.home_node_id, enemy)
 
 
-func _create_probe_at_node(id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT) -> Area2D:
-	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.initialise(faction, id, type)
-	probe.position = galaxy.get_node_position(id)
-	probe.current_node_id = id
+func _on_probe_created(probe: Area2D, node_id: int, faction: Faction) -> void:
 	probe.arrived.connect(_on_probe_arrived)
-	probe.clicked.connect(_on_probe_clicked)
 	if faction == player:
 		probe.died.connect(_on_player_probe_died)
 	else:
 		probe.died.connect(_on_enemy_probe_died)
-	probe.scale = Vector2.ZERO
-	add_child(probe)
-
-	var tween := create_tween()
-	tween.tween_property(probe, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	_reposition_probes(id)
-	return probe
+	_reposition_probes(node_id)
 
 
-func _select_probe(probe: Area2D) -> void:
-	if selected_probe:
-		selected_probe.set_selected(false)
-	galaxy.clear_connection_highlights(visibility_system)
-	selected_probe = probe
-	if probe:
-		probe.set_selected(true)
-		if probe.current_node_id >= 0:
-			galaxy.highlight_connections(probe.current_node_id, probe.faction.colour)
-
-
-func _deselect_probe() -> void:
-	_select_probe(null)
-
-
-func _on_probe_clicked(probe: Area2D) -> void:
-	if selected_probe == probe:
-		var id: int = probe.current_node_id
-		var probes_at_node: Array = galaxy.get_probes_at_node(id)
-		if probes_at_node.size() > 1:
-			var idx := probes_at_node.find(probe)
-			var next_idx := (idx + 1) % probes_at_node.size()
-			_select_probe(probes_at_node[next_idx])
-	else:
-		_select_probe(probe)
+func _on_probe_built(node_id: int) -> void:
+	_update_visibility()
+	_update_node_display(node_id)
+	_update_ui()
 
 
 func _on_node_left_clicked(id: int) -> void:
-	var probes_at_node: Array = galaxy.get_probes_at_node(id)
-	if probes_at_node.is_empty():
-		return
-
-	# Cycle through probes at this node
-	if selected_probe and selected_probe.current_node_id == id:
-		var idx := probes_at_node.find(selected_probe)
-		var next_idx := (idx + 1) % probes_at_node.size()
-		_select_probe(probes_at_node[next_idx])
-	else:
-		_select_probe(probes_at_node[0])
+	probe_manager.on_node_left_clicked(id)
 
 
 func _on_node_right_clicked(id: int) -> void:
 	if game_session.is_game_over():
 		return
-	if not selected_probe:
+	var selected: Area2D = probe_manager.get_selected()
+	if not selected:
 		return
-	if selected_probe.state != selected_probe.State.IDLE:
+	if selected.state != selected.State.IDLE:
 		_play_sound(SFX_ERROR)
 		return
 
-	var current_id: int = selected_probe.current_node_id
+	var current_id: int = selected.current_node_id
 	if current_id == id:
 		return
 
@@ -241,15 +203,15 @@ func _on_node_right_clicked(id: int) -> void:
 	if combat_system.is_node_contested(current_id):
 		var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
 		var enemy_s: int = enemy_stats["strength"]
-		var player_d: int = selected_probe.defence
+		var player_d: int = selected.defence
 		var parting_damage := maxi(enemy_s - player_d, 1)
-		selected_probe.take_damage(parting_damage)
+		selected.take_damage(parting_damage)
 
-		if not is_instance_valid(selected_probe) or not selected_probe.is_alive():
+		if not is_instance_valid(selected) or not selected.is_alive():
 			return
 
 	var target_pos: Vector2 = galaxy.get_node_position(id)
-	selected_probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id, selected_probe.speed_multiplier))
+	selected.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id, selected.speed_multiplier))
 	_update_visibility()
 	galaxy.clear_connection_highlights(visibility_system)
 	_reposition_probes(current_id)
@@ -259,7 +221,7 @@ func _on_node_right_clicked(id: int) -> void:
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	var was_fogged: bool = not visibility_system.is_visible(id)
 
-	if probe == selected_probe:
+	if probe == probe_manager.selected_probe:
 		galaxy.clear_connection_highlights(visibility_system)
 		galaxy.highlight_connections(id, probe.faction.colour)
 
@@ -321,30 +283,13 @@ func _on_economy_tick() -> void:
 
 
 func _on_build_scout_pressed() -> void:
-	_build_probe(Probe.ProbeType.SCOUT)
+	if probe_manager.build_probe(Probe.ProbeType.SCOUT):
+		_update_ui()
 
 
 func _on_build_fighter_pressed() -> void:
-	_build_probe(Probe.ProbeType.FIGHTER)
-
-
-func _build_probe(type: Probe.ProbeType) -> void:
-	if game_session.is_game_over():
-		return
-	var cost: int = Probe.get_cost(type)
-	if not player.can_afford(cost):
-		return
-
-	var spawn_id := player.home_node_id
-	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
-		spawn_id = selected_probe.current_node_id
-
-	player.spend(cost)
-	var new_probe := _create_probe_at_node(spawn_id, player, type)
-	_update_visibility()
-	_update_node_display(spawn_id)
-	_select_probe(new_probe)
-	_update_ui()
+	if probe_manager.build_probe(Probe.ProbeType.FIGHTER):
+		_update_ui()
 
 
 # === COMBAT ===
@@ -370,8 +315,8 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
 	_spawn_death_effect(probe.position)
 
-	if selected_probe == probe:
-		selected_probe = null
+	if probe_manager.selected_probe == probe:
+		probe_manager.selected_probe = null
 
 	_update_visibility()
 	_reposition_probes(node_id)
@@ -391,7 +336,7 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 # === ENEMY AI ===
 
 func _on_enemy_build_requested(node_id: int, probe_type: Probe.ProbeType) -> void:
-	var probe := _create_probe_at_node(node_id, enemy, probe_type)
+	var probe: Probe = probe_manager.create_probe(node_id, enemy, probe_type)
 	if not visibility_system.is_visible(node_id):
 		probe.visible = false
 	_update_node_display(node_id)
@@ -467,7 +412,6 @@ func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
 	var padding := 80.0
 	camera.set_bounds(bbox_min - Vector2(padding, padding), bbox_max + Vector2(padding, padding))
 
-	# Start zoomed in on player home -- galaxy is hidden until explored
 	camera.position = galaxy.get_node_position(player.home_node_id)
 	camera.zoom = Vector2(2.0, 2.0)
 
