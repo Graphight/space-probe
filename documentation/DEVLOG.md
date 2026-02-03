@@ -555,3 +555,80 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 - `components/systems/enemy_ai.gd` - Removed probe_cost, added type selection heuristic, updated signal
 - `levels/tests/main.gd` - Two build buttons, per-type cost, type-aware spawning, updated UI and AI handler
 - `levels/tests/main.tscn` - Replaced BuildProbeButton with BuildScoutButton + BuildFighterButton
+
+---
+
+## 2026-02-02: System Claiming (Stations)
+
+### Implemented
+
+**Station data model:**
+- Station as RefCounted class (lightweight data, not a scene node)
+- Tracked in Galaxy's `node_stations` dictionary keyed by node ID
+- Station stats: cost 35, HP 15, strength 2, defence 2
+- Homeworlds start with a station for each faction
+
+**Station visuals:**
+- `station_A.png` texture rendered on galaxy nodes that have a station
+- HP bar displayed for stations
+- Build indicator rings (low opacity circles) highlight valid station placement locations
+- Station highway pulse: faction-coloured pulse effect on connections between station nodes (player-only)
+
+**Player station building:**
+- Build Station button (35 metal cost) added to build menu
+- Adjacency validation: new station must be graph-adjacent to an existing friendly station
+- Empty station nodes are selectable for probe building without needing a probe present
+
+**Probe building restriction:**
+- Probes can only be built at nodes with a friendly station (both player and AI)
+- Shifts production closer to the front lines as the station network expands
+
+**Combat integration:**
+- Stations pool strength/defence with probes at the same node
+- Stations are targeted last (all probes must die first)
+- Station destruction at 0 HP reverts node to neutral; surviving probes remain
+- Arrival at an enemy station node triggers combat even if no enemy probes present
+- `station_destroyed` signal emitted by CombatSystem
+
+**Station vision:**
+- Stations grant VISIBLE status on their own node (don't need a probe for vision)
+
+**Enemy AI station building:**
+- AI builds stations before probes each tick
+- Prefers owned nodes, uses same adjacency validation as player
+- `station_build_requested` signal emitted by EnemyAI
+
+**ProbeManager extraction:**
+- Extracted probe factory, selection state (probe + station node), and build logic into dedicated ProbeManager system
+- Cleaned up main.gd before station implementation to keep coordinator role pure
+
+### Design Decisions
+- **RefCounted over scene node:** Stations are static data (HP, stats, faction) with no behavior of their own -- no reason to pay the overhead of a full Node. Galaxy handles all display
+- **Adjacency requirement:** Forces organic expansion networks -- can't skip nodes to claim a strategic position. Creates natural front lines
+- **Stations don't extract resources:** Deferred. May not be needed since the expand-vs-consolidate tension already comes from station cost (35 metal is expensive)
+- **No station upgrades:** Deferred to meta-progression if ever. Current design is intentionally flat
+- **Station vision is own-node only:** Scouts still needed for extended vision. Stations are anchors, not sensors
+
+### Bug Fixes
+- Stations not counting as real entities for vision or probe building selection (needed explicit station checks in visibility and selection code)
+- Combat not triggering for solo stations (enemy station with no probes was silently captured instead of fighting)
+- Stations could be built at connected nodes without a probe present at that node (adjacency check was only validating station network, not probe presence)
+
+### Patterns Learned
+- RefCounted objects are ideal for game data that needs lifecycle management but no scene tree presence
+- Extracting ProbeManager before adding stations kept the diff manageable -- refactor before feature, not during
+- Station-to-station pulse visualization makes the player's network feel like infrastructure, not just dots on a map
+- Adjacency validation creates emergent gameplay (chokepoint stations, expansion corridors) without explicit zone design
+
+### Files Created
+- `components/units/station.gd` - RefCounted station data class
+- `components/systems/probe_manager.gd` / `.tscn` - Extracted probe factory and selection system
+
+### Files Modified
+- `components/galaxy/galaxy.gd` - Station storage, station visuals, build indicators, highway pulse, adjacency validation
+- `components/systems/combat_system.gd` - Station pooling in combat, targeted-last logic, station_destroyed signal
+- `components/systems/enemy_ai.gd` - Station building logic, station_build_requested signal
+- `components/systems/visibility_system.gd` - Station vision grants
+- `components/units/galaxy_node.gd` - Station sprite, HP bar, build indicator rings
+- `levels/tests/main.gd` - Station wiring, build button, selection updates, AI station handler
+- `levels/tests/main.tscn` - Added ProbeManager, BuildStationButton
