@@ -102,11 +102,101 @@ func get_parting_damage(probe: Area2D) -> int:
 	return maxi(enemy_strength - probe.defence, 1)
 
 
+func choose_probe_type(probes: Array) -> Probe.ProbeType:
+	var scout_score := 0.0
+	var fighter_score := 0.0
+
+	var fog_boundary := 0
+	for node_id: int in galaxy.node_data:
+		if not visibility.is_visible(node_id):
+			continue
+		if galaxy.get_node_owner(node_id) != faction:
+			continue
+		for adj_id: int in galaxy.get_connections(node_id):
+			if visibility.get_node_visibility(adj_id) == VisibilitySystem.Visibility.UNKNOWN:
+				fog_boundary += 1
+
+	if fog_boundary > 2:
+		scout_score += 2.0
+
+	var threats_near_stations := false
+	for station_id: int in galaxy.get_faction_station_nodes(faction):
+		if get_enemy_power(station_id) > 0 or _get_adjacent_enemy_power(station_id) > 0:
+			threats_near_stations = true
+			break
+
+	if threats_near_stations or _cached_home_threat > 0:
+		fighter_score += 2.0
+
+	if faction.metal < 20:
+		scout_score += 1.0
+
+	var scout_count := 0
+	var total: int = probes.size()
+	for p: Area2D in probes:
+		if p.probe_type == Probe.ProbeType.SCOUT:
+			scout_count += 1
+
+	if total > 0:
+		var scout_ratio: float = float(scout_count) / float(total)
+		if scout_ratio < 0.3:
+			scout_score += 1.0
+		elif scout_ratio > 0.6:
+			fighter_score += 1.0
+
+	if fighter_score > scout_score:
+		return Probe.ProbeType.FIGHTER
+	return Probe.ProbeType.SCOUT
+
+
 func score_station_location(node_id: int) -> float:
+	var score := 0.0
 	var owner: Faction = galaxy.get_node_owner(node_id)
 	if owner == faction:
-		return 1.0
-	return 0.5
+		score += 1.0
+	else:
+		score += 0.5
+
+	for adj_id: int in galaxy.get_connections(node_id):
+		var adj_owner: Faction = galaxy.get_node_owner(adj_id)
+		if adj_owner != null and adj_owner != faction:
+			score += 0.5
+			break
+		if visibility.is_visible(adj_id) and get_enemy_power(adj_id) > 0:
+			score += 0.5
+			break
+
+	var res_sum: float = galaxy.get_node_max_resources(node_id)
+	var res_count := 1
+	for adj_id: int in galaxy.get_connections(node_id):
+		res_sum += galaxy.get_node_max_resources(adj_id)
+		res_count += 1
+	score += (res_sum / float(res_count) / Galaxy.NODE_MAX_RESOURCES) * 0.3
+
+	if visibility.is_visible(node_id):
+		var nearby_enemy: float = get_enemy_power(node_id) + _get_adjacent_enemy_power(node_id)
+		if nearby_enemy > get_faction_power(node_id):
+			score -= 0.5
+
+	return score
+
+
+func score_spawn_location(station_node_id: int, probe_type: Probe.ProbeType) -> float:
+	if probe_type == Probe.ProbeType.FIGHTER:
+		var min_enemy_dist := 999
+		for node_id: int in galaxy.node_data:
+			if visibility.is_visible(node_id) and get_enemy_power(node_id) > 0:
+				var dist: int = galaxy.get_hop_distance(station_node_id, node_id)
+				min_enemy_dist = mini(min_enemy_dist, dist)
+		if min_enemy_dist < 999:
+			return 10.0 / float(min_enemy_dist + 1)
+		return 0.0
+	else:
+		var fog_adjacent := 0
+		for adj_id: int in galaxy.get_connections(station_node_id):
+			if visibility.get_node_visibility(adj_id) == VisibilitySystem.Visibility.UNKNOWN:
+				fog_adjacent += 1
+		return float(fog_adjacent) * 2.0
 
 
 func _get_strategic_score(probe: Area2D, target_node_id: int) -> float:

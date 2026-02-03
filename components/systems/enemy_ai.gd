@@ -73,7 +73,7 @@ func _try_build_probe() -> void:
 		else:
 			return
 
-	var spawn_id := _find_spawn_location()
+	var spawn_id := _find_spawn_location(type)
 	if spawn_id < 0:
 		return
 
@@ -83,18 +83,22 @@ func _try_build_probe() -> void:
 
 func _choose_probe_type() -> Probe.ProbeType:
 	var probes: Array = get_tree().get_nodes_in_group(faction.get_group_name())
-	if probes.size() < 3:
-		return Probe.ProbeType.SCOUT
-	if randf() < 0.6:
-		return Probe.ProbeType.FIGHTER
-	return Probe.ProbeType.SCOUT
+	return evaluator.choose_probe_type(probes)
 
 
-func _find_spawn_location() -> int:
+func _find_spawn_location(probe_type: Probe.ProbeType) -> int:
 	var station_nodes: Array = galaxy.get_faction_station_nodes(faction)
 	if station_nodes.is_empty():
 		return -1
-	return station_nodes.pick_random()
+
+	var best_id: int = station_nodes[0]
+	var best_score: float = -INF
+	for station_id: int in station_nodes:
+		var score: float = evaluator.score_spawn_location(station_id, probe_type)
+		if score > best_score:
+			best_score = score
+			best_id = station_id
+	return best_id
 
 
 func _move_probes() -> void:
