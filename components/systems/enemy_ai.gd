@@ -21,6 +21,7 @@ func _on_timer_timeout() -> void:
 	_try_build_station()
 	_try_build_probe()
 	_move_probes()
+	timer.wait_time = randf_range(2.0, 4.0)
 
 
 func _try_build_station() -> void:
@@ -100,7 +101,6 @@ func _move_probes() -> void:
 			var target_pos: Vector2 = galaxy.get_node_position(target_id)
 			probe.move_to_node(target_pos, target_id, galaxy.get_travel_duration(current_id, target_id, probe.speed_multiplier))
 			probe_moved.emit(current_id)
-			break
 
 
 func _find_target(connections: Array, last_node: int) -> int:
