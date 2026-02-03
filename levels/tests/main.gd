@@ -137,6 +137,7 @@ func _ready() -> void:
 	enemy_ai.faction = enemy
 	enemy_ai.galaxy = galaxy
 	enemy_ai.visibility = ai_visibility_system
+	enemy_ai.enemy_home_id = player.home_node_id
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.station_build_requested.connect(_on_enemy_station_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)

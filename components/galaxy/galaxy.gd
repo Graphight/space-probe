@@ -24,6 +24,7 @@ var connection_nodes: Dictionary = {}   # pair_key -> [int, int]
 var _highway_pairs: Dictionary = {}     # pair_key -> Faction
 var _highway_tween: Tween = null
 var _highway_pulse: float = 0.0
+var _hop_distances: Dictionary = {}     # node_id -> {node_id -> int}
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -49,6 +50,7 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 	node_instances[player_home].set_homeworld()
 	node_instances[enemy_home].set_homeworld()
 	_draw_connections()
+	_compute_hop_distances()
 
 
 func get_node_position(node_id: int) -> Vector2:
@@ -175,6 +177,14 @@ func hide_station_build_indicators() -> void:
 
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float:
 	return get_node_position(from_id).distance_to(get_node_position(to_id)) / (TRAVEL_SPEED * speed_multiplier)
+
+
+func get_hop_distance(from_id: int, to_id: int) -> int:
+	if from_id == to_id:
+		return 0
+	if from_id in _hop_distances and to_id in _hop_distances[from_id]:
+		return _hop_distances[from_id][to_id]
+	return 999
 
 
 func get_instance(node_id: int) -> Area2D:
@@ -426,6 +436,22 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 		line.width = 2.0
 
 	_apply_highway_colours()
+
+
+func _compute_hop_distances() -> void:
+	for start_id: int in node_data:
+		var distances := {start_id: 0}
+		var queue := [start_id]
+		var head := 0
+		while head < queue.size():
+			var current: int = queue[head]
+			head += 1
+			var next_dist: int = distances[current] + 1
+			for neighbor: int in node_data[current]["connections"]:
+				if neighbor not in distances:
+					distances[neighbor] = next_dist
+					queue.append(neighbor)
+		_hop_distances[start_id] = distances
 
 
 func _sort_by_hp(a: Area2D, b: Area2D) -> bool:

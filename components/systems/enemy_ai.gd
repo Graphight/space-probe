@@ -19,13 +19,17 @@ func _ready() -> void:
 	timer.timeout.connect(_on_timer_timeout)
 
 
+var enemy_home_id: int = -1
+
+
 func initialize() -> void:
-	evaluator = AIEvaluator.new(galaxy, faction, visibility)
+	evaluator = AIEvaluator.new(galaxy, faction, visibility, enemy_home_id)
 	visibility.update_visibility(galaxy, faction)
 
 
 func _on_timer_timeout() -> void:
 	visibility.update_visibility(galaxy, faction)
+	evaluator.prepare_tick()
 	_try_build_station()
 	_try_build_probe()
 	_move_probes()
