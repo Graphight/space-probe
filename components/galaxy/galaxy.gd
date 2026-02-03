@@ -131,10 +131,16 @@ func can_build_station(node_id: int, faction: Faction) -> bool:
 	if owner != null and owner != faction:
 		return false
 
-	var enemy_probes: Array = get_probes_at_node(node_id).filter(
-		func(p: Area2D) -> bool: return p.faction != faction
-	)
-	if enemy_probes.size() > 0:
+	var probes_here: Array = get_probes_at_node(node_id)
+	var has_friendly_probe := false
+	var has_enemy_probe := false
+	for p: Area2D in probes_here:
+		if p.faction == faction:
+			has_friendly_probe = true
+		else:
+			has_enemy_probe = true
+
+	if has_enemy_probe or not has_friendly_probe:
 		return false
 
 	# Must be graph-adjacent to an existing friendly station
