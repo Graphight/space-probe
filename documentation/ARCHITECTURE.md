@@ -33,7 +33,8 @@
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
 │       ├── probe.gd             # Probe entity (movement, combat stats, death, ProbeType enum)
-│       └── probe.tscn
+│       ├── probe.tscn
+│       └── station.gd           # Station data (faction, HP, combat stats)
 ├── documentation/
 │   ├── ARCHITECTURE.md          # This file
 │   ├── DEVLOG.md                # Development journal
@@ -62,6 +63,7 @@ Main (Node2D) - main.gd
 │   │   ├── IncomeLabel
 │   │   ├── BuildScoutButton
 │   │   ├── BuildFighterButton
+│   │   ├── BuildStationButton
 │   │   └── HoldProgressLabel
 │   ├── SeedLabel                    # Bottom-left, shows seed + preset name
 │   └── GameOverOverlay (ColorRect)
@@ -132,6 +134,28 @@ func move_to_node(target_pos, node_id, duration)  # duration is required (no def
 func take_damage(amount: int)
 ```
 
+### Station (RefCounted)
+
+```gdscript
+class_name Station
+extends RefCounted
+
+const STATS := {cost: 35, hp: 15, max_hp: 15, strength: 2, defence: 2}
+
+var faction: Faction
+var node_id: int
+var hp: int
+var max_hp: int
+var strength: int
+var defence: int
+
+static func get_cost() -> int
+func take_damage(amount: int)
+func is_alive() -> bool
+```
+
+Stations are lightweight data objects tracked in Galaxy's `node_stations` dictionary. They are not scene nodes -- their visual representation is handled by GalaxyNode texture swapping (station_A.png for player-built, station_B.png for homeworlds). Stations participate in combat by pooling their strength/defence with friendly probes, but are targeted last (all probes die before station takes damage). Destroyed at 0 HP, node reverts to neutral.
+
 ### GalaxyNode (Area2D)
 
 ```gdscript
@@ -139,6 +163,7 @@ enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
 
 var node_id: int
 var is_homeworld: bool = false
+var has_station: bool = false
 var owning_faction: Faction = null
 var current_state: NodeState
 
@@ -147,6 +172,9 @@ signal right_clicked(node_id)
 
 func set_homeworld()           # Sets homeworld flag and station_B texture
 func set_node_stats(regen_rate: float)  # Sets regen icon/label visibility
+func set_station_display(station_present: bool, hp_ratio: float)  # Shows/hides station HP bar
+func show_build_indicator(colour: Color)  # Ring highlight for valid station build locations
+func hide_build_indicator()
 func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp, current_resources, max_resources)
 func apply_fog_display(remembered_owner: Faction)  # Fog visual state (hidden if null, dimmed if remembered)
 ```
@@ -191,6 +219,7 @@ var node_instances: Dictionary     # id -> Area2D
 var node_resources: Dictionary     # id -> float (current resources)
 var node_max_resources: Dictionary  # id -> float (per-node max, from data or default)
 var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
+var node_stations: Dictionary      # id -> Station or null
 
 func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction)
 func get_node_position(node_id: int) -> Vector2
@@ -203,6 +232,15 @@ func extract_resources(node_id: int, amount: float) -> float
 func regen_resources(node_id: int)                    # Uses per-node rate and max
 func get_node_max_resources(node_id: int) -> float
 func get_node_regen_rate(node_id: int) -> float
+func get_station_at_node(node_id: int) -> Station
+func has_faction_station(node_id: int, faction: Faction) -> bool
+func get_faction_station_nodes(faction: Faction) -> Array
+func add_station(node_id: int, faction: Faction) -> Station
+func remove_station(node_id: int)
+func can_build_station(node_id: int, faction: Faction) -> bool  # Validates adjacency, ownership, no enemy probes
+func get_valid_station_locations(faction: Faction) -> Array
+func show_station_build_indicators(faction: Faction)   # Highlights valid build locations
+func hide_station_build_indicators()
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier)
 func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
@@ -236,7 +274,7 @@ func get_remembered_owner(node_id: int) -> Faction
 func is_visible(node_id: int) -> bool
 ```
 
-Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe present, full info). Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
+Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe or station present, full info). Stations grant visibility of their own node. Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
 
 ## Key Patterns
 
@@ -295,22 +333,22 @@ Main (Node2D) - level coordinator
 │   └── Signals: node_left_clicked, node_right_clicked
 ├── CombatSystem (Node)
 │   └── Owns: active_combats, Timer
-│   └── Uses: Galaxy for probe queries
+│   └── Uses: Galaxy for probe/station queries
 │   └── Exposes: start_combat(), is_node_contested(), get_pooled_stats()
-│   └── Signals: combat_started, combat_tick_completed, combat_ended
+│   └── Signals: combat_started, combat_tick_completed, combat_ended, station_destroyed
 ├── EconomySystem (Node)
 │   └── Owns: Timer, factions
 │   └── Exposes: calculate_income()
 │   └── Signals: tick_completed
 ├── ProbeManager (Node)
-│   └── Owns: selected_probe, SCENE_PROBE
+│   └── Owns: selected_probe, selected_station_node, SCENE_PROBE
 │   └── Uses: Galaxy, VisibilitySystem, GameSession, player Faction
-│   └── Exposes: create_probe(), select_probe(), deselect_probe(), build_probe()
-│   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id)
+│   └── Exposes: create_probe(), select_probe(), select_station_node(), deselect_probe(), build_probe()
+│   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id), selection_changed
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited
 │   └── Uses: Galaxy for node data and ownership queries
-│   └── Signals: build_requested(node_id, probe_type), probe_moved
+│   └── Signals: build_requested(node_id, probe_type), station_build_requested(node_id), probe_moved
 ├── GameSession (Node)
 │   └── Owns: hold timers, game_over state
 │   └── Uses: Galaxy for ownership and probe queries

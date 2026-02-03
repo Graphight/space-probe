@@ -165,22 +165,28 @@
 
 ---
 
-## Phase 11: System Claiming (Future)
+## Phase 11: System Claiming [COMPLETE]
 
 **Goal:** Expansion requires investment - creates "expand vs consolidate" tension.
 
-- [ ] Stations as buildable structures (expensive, not probe-consuming)
-- [ ] Stations required to claim/hold territory
-- [ ] Stations provide passive defense (defence platforms that fight invaders)
-- [ ] Homeworld for each faction starts with a station
-- [ ] Adjacency requirement for building new stations (must connect to existing network)
-- [ ] Station destruction mechanics (how do you lose a station?)
+- [x] Station data model (RefCounted, not a scene node -- lightweight data in Galaxy's node_stations dictionary)
+- [x] Station visuals (station_A.png texture, HP bar, build indicator rings for valid locations)
+- [x] Player station building (Build Station button, 35 metal cost, adjacency validation)
+- [x] Probe building restricted to station nodes (both player and AI)
+- [x] Combat integration (stations pool str/def with probes, targeted last, destroyed at 0 HP)
+- [x] Station vision (stations grant VISIBLE on their own node)
+- [x] Enemy AI station building (prefers owned nodes, builds before probes each tick)
+- [x] Homeworlds start with a station for each faction
+- [x] Station node selection (click empty station nodes to select for building)
+- [x] Arrival combat triggers include enemy stations (moving onto enemy station starts combat)
 
-**Design questions to resolve:**
-- Should stations extract resources too?
-- Can stations be upgraded?
-- What happens to probes at a destroyed station's node?
-- Should stations provide vision of nodes around them?
+**Design decisions resolved:**
+- Stations do not extract resources (deferred -- may not be needed)
+- Stations cannot be upgraded (deferred to meta-progression if ever)
+- Probes survive station destruction, node reverts to neutral
+- Stations provide vision of their own node only (scouts still needed for extended vision)
+- Adjacency requirement: new station must be graph-adjacent to an existing friendly station
+- Station stats: cost 35, HP 15, strength 2, defence 2
 
 ---
 
@@ -193,7 +199,7 @@
 - [ ] Threat evaluation before movement (don't walk into death)
 - [ ] Retreat logic (pull back damaged probes)
 - [ ] Smarter probe type selection (currently simple heuristic)
-- [ ] Station placement strategy (once stations exist)
+- [ ] Station placement strategy (stations now exist -- AI currently builds at any valid owned node)
 - [ ] Fog of war reasoning (if AI has fog too)
 
 **Deferred until core mechanics are stable. No point teaching AI systems that don't exist yet.**
@@ -214,14 +220,22 @@
 
 ---
 
-## Current State: Phase 10 Complete
+## Current State: Phase 11 Complete
 
-A competitive strategy game with procedurally generated galaxies, fog of war, and differentiated unit types:
+A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, and station-based territory control:
+- Stations as buildable structures (35 metal) that anchor territory and enable probe production
+- Adjacency requirement creates organic expansion networks -- can't skip nodes
+- Stations participate in combat (pooled str/def, targeted last after all probes die)
+- Station destruction reverts node to neutral, surviving probes remain
+- Build indicator rings highlight valid station locations during UI updates
+- Empty station nodes are selectable for probe building without requiring a probe present
 - Two probe types: Scout (fast, extended vision, fragile) and Fighter (strong, durable, standard speed)
-- Build menu with per-type costs (Scout: 7, Fighter: 14)
+- Build menu with per-type costs (Scout: 7, Fighter: 14, Station: 35)
+- Probes can only be built at nodes with a friendly station
 - Scout extended vision reveals adjacent connected nodes -- scouting is a real function
-- Enemy AI builds scouts early for expansion, transitions to fighters for combat
+- Enemy AI builds stations (prefers owned nodes) and probes at station locations
 - Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
+- Stations grant visibility of their own node
 - Unknown nodes fully hidden -- galaxy is discovered through exploration
 - Enemy homeworld hidden until found; camera starts zoomed in on player home
 - Discovery mechanic with reveal delay before combat at fogged nodes
@@ -231,36 +245,38 @@ A competitive strategy game with procedurally generated galaxies, fog of war, an
 - Resource gradient creates natural economic pressure toward contested frontier
 - Camera starts zoomed in on player home, manual zoom/pan to explore
 - Seed displayed for reproducibility
-- Territory control via probe placement
-- Economic tradeoff (expansion vs income)
+- Territory control via station placement and probe presence
+- Economic tradeoff (expansion vs consolidation -- stations are expensive)
 - Node resource depletion with per-node max and regen rates
 - Distance-based travel time (longer connections = slower movement)
-- Visual node identity (homeworlds, active/inactive state sprites, stat display)
-- Enemy AI with economy and probe building
-- Tick-based combat with pooled stats and HP-based frontline
+- Visual node identity (homeworlds, stations, active/inactive state sprites, stat display)
+- Enemy AI with economy, station building, and probe building
+- Tick-based combat with pooled stats and HP-based frontline (stations included)
 - Retreat mechanics with consequences
 - Win/lose conditions (hold enemy home for 10s)
 - Probe fan layout (faction-sided offset positioning with arc clamping)
 
 **Architecture:**
-- ProbeManager system owns probe factory, selection state, and build logic
+- Station class (RefCounted) is a lightweight data object tracked in Galaxy's node_stations dictionary
+- ProbeManager system owns probe factory, selection state (probe + station node), and build logic
 - Probe class has centralized ProbeType enum and PROBE_STATS dictionary
 - GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
-- Galaxy component owns map data, ownership, resources, display, and probe repositioning
+- Galaxy component owns map data, ownership, resources, stations, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
+- CombatSystem emits station_destroyed signal; EnemyAI emits station_build_requested
 - VisibilitySystem is faction-aware (player-only for now, Phase 12 can add AI fog)
-- main.gd (~445 lines) is purely a level coordinator
+- main.gd is purely a level coordinator
 - GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**
 - AI is greedy (no retreat, no coordination, no home defense)
 - No preset selection UI (random only, manual selection deferred)
 - No multi-unit movement (sending probes one-by-one is tedious against stacks)
-- Probes can be built at any node with a friendly probe (should require station in Phase 11)
+- Station build indicators are solid rings at low opacity (functional but not pretty)
 
-**Next up:** Station Claiming (Phase 11) - expansion requires investment
+**Next up:** AI Overhaul (Phase 12) - an opponent worth fighting
 
-**Strategic direction:** Build core tension systems (stations, AI overhaul) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
+**Strategic direction:** Build core tension systems (AI overhaul) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
 
 ---
 
