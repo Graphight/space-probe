@@ -114,6 +114,7 @@ func _ready() -> void:
 	_spawn_initial_enemy()
 	_update_visibility()
 	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
+	galaxy.update_station_highways(player)
 	_update_ui()
 
 	combat_system.galaxy = galaxy
@@ -324,6 +325,7 @@ func _on_build_station_pressed() -> void:
 	if galaxy.get_node_owner(target_id) != player:
 		galaxy.set_node_owner(target_id, player)
 	_update_visibility()
+	galaxy.update_station_highways(player)
 	_update_node_display(target_id)
 	_update_ui()
 
@@ -348,6 +350,7 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 
 func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
 	_play_sound(SFX_EXPLOSION.pick_random(), 0.7)
+	galaxy.update_station_highways(player)
 	_update_node_display(node_id)
 	_update_ui()
 

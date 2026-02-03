@@ -21,6 +21,9 @@ var node_regen_rates: Dictionary = {}   # id -> float
 var node_stations: Dictionary = {}      # id -> Station or null
 var connection_lines: Dictionary = {}   # pair_key -> Line2D
 var connection_nodes: Dictionary = {}   # pair_key -> [int, int]
+var _highway_pairs: Dictionary = {}     # pair_key -> Faction
+var _highway_tween: Tween = null
+var _highway_pulse: float = 0.0
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -333,6 +336,56 @@ func clear_connection_highlights(vis_system: VisibilitySystem = null) -> void:
 		for line: Line2D in connection_lines.values():
 			line.default_color = Color(0.4, 0.4, 0.4, 0.6)
 			line.width = 2.0
+		_apply_highway_colours()
+
+
+func update_station_highways(faction: Faction) -> void:
+	_highway_pairs.clear()
+
+	var station_nodes: Array = get_faction_station_nodes(faction)
+	for node_id: int in station_nodes:
+		var connections: Array = node_data[node_id]["connections"]
+		for connected_id: int in connections:
+			if connected_id in station_nodes:
+				var pair_key := _make_pair_key(node_id, connected_id)
+				_highway_pairs[pair_key] = faction
+
+	if _highway_pairs.is_empty():
+		if _highway_tween and _highway_tween.is_valid():
+			_highway_tween.kill()
+			_highway_tween = null
+		_highway_pulse = 0.0
+	elif _highway_tween == null or not _highway_tween.is_valid():
+		_start_highway_pulse()
+
+	_apply_highway_colours()
+
+
+func _apply_highway_colours() -> void:
+	for pair_key: String in _highway_pairs:
+		if pair_key not in connection_lines:
+			continue
+		var line: Line2D = connection_lines[pair_key]
+		if not line.visible:
+			continue
+		var faction: Faction = _highway_pairs[pair_key]
+		var alpha: float = lerpf(0.2, 0.5, _highway_pulse)
+		var width: float = lerpf(2.0, 3.0, _highway_pulse)
+		line.default_color = Color(faction.colour.r, faction.colour.g, faction.colour.b, alpha)
+		line.width = width
+
+
+func _start_highway_pulse() -> void:
+	if _highway_tween and _highway_tween.is_valid():
+		_highway_tween.kill()
+	_highway_tween = create_tween().set_loops()
+	_highway_tween.tween_method(_set_highway_pulse, 0.0, 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_highway_tween.tween_method(_set_highway_pulse, 1.0, 0.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _set_highway_pulse(value: float) -> void:
+	_highway_pulse = value
+	_apply_highway_colours()
 
 
 func update_connection_fog(vis_system: VisibilitySystem) -> void:
@@ -365,6 +418,8 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 
 		line.default_color = Color(0.4, 0.4, 0.4, alpha)
 		line.width = 2.0
+
+	_apply_highway_colours()
 
 
 func _sort_by_hp(a: Area2D, b: Area2D) -> bool:

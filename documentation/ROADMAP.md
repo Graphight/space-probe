@@ -179,6 +179,7 @@
 - [x] Homeworlds start with a station for each faction
 - [x] Station node selection (click empty station nodes to select for building)
 - [x] Arrival combat triggers include enemy stations (moving onto enemy station starts combat)
+- [x] Station highway pulse (faction-coloured pulse on station-to-station connections, player-only)
 
 **Design decisions resolved:**
 - Stations do not extract resources (deferred -- may not be needed)
@@ -225,6 +226,7 @@
 A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, and station-based territory control:
 - Stations as buildable structures (35 metal) that anchor territory and enable probe production
 - Adjacency requirement creates organic expansion networks -- can't skip nodes
+- Station highway pulse visualizes the player's station network (faction-coloured, pulsing connections)
 - Stations participate in combat (pooled str/def, targeted last after all probes die)
 - Station destruction reverts node to neutral, surviving probes remain
 - Build indicator rings highlight valid station locations during UI updates

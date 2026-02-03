@@ -220,6 +220,9 @@ var node_resources: Dictionary     # id -> float (current resources)
 var node_max_resources: Dictionary  # id -> float (per-node max, from data or default)
 var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
 var node_stations: Dictionary      # id -> Station or null
+var _highway_pairs: Dictionary     # pair_key -> Faction (station-to-station connections)
+var _highway_tween: Tween          # Looping pulse animation
+var _highway_pulse: float          # Current pulse value (0.0 to 1.0)
 
 func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction)
 func get_node_position(node_id: int) -> Vector2
@@ -250,6 +253,7 @@ func update_all_displays(combat_system: CombatSystem, left_faction: Faction, rig
 func reposition_probes_at_node(node_id: int, left_faction: Faction, right_faction: Faction)
 func update_connection_fog(vis_system: VisibilitySystem)       # Dims/hides connections based on fog
 func clear_connection_highlights(vis_system: VisibilitySystem = null)  # Re-applies fog when clearing
+func update_station_highways(faction: Faction)  # Recalculates and pulses station-to-station connections
 ```
 
 **Probe fan layout:** `reposition_probes_at_node()` fans IDLE, alive probes on their faction's side (left=PI, right=0) at 25px offset. Arc clamps to 160 degrees; spacing compresses to fit.
