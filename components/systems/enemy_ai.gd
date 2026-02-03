@@ -7,6 +7,8 @@ signal probe_moved(from_node_id: int)
 
 var faction: Faction
 var galaxy: Galaxy
+var visibility: VisibilitySystem
+var evaluator: AIEvaluator
 
 var last_visited := {}
 
@@ -17,7 +19,13 @@ func _ready() -> void:
 	timer.timeout.connect(_on_timer_timeout)
 
 
+func initialize() -> void:
+	evaluator = AIEvaluator.new(galaxy, faction, visibility)
+	visibility.update_visibility(galaxy, faction)
+
+
 func _on_timer_timeout() -> void:
+	visibility.update_visibility(galaxy, faction)
 	_try_build_station()
 	_try_build_probe()
 	_move_probes()
@@ -33,18 +41,19 @@ func _try_build_station() -> void:
 	if valid_locations.is_empty():
 		return
 
-	# Prefer nodes the AI already owns
-	var owned: Array = valid_locations.filter(
-		func(id: int) -> bool: return galaxy.get_node_owner(id) == faction
-	)
-	var target_id: int
-	if not owned.is_empty():
-		target_id = owned.pick_random()
-	else:
-		target_id = valid_locations.pick_random()
+	var best_id: int = -1
+	var best_score: float = -1.0
+	for id: int in valid_locations:
+		var score: float = evaluator.score_station_location(id)
+		if score > best_score:
+			best_score = score
+			best_id = id
+
+	if best_id < 0:
+		return
 
 	faction.spend(cost)
-	station_build_requested.emit(target_id)
+	station_build_requested.emit(best_id)
 
 
 func _try_build_probe() -> void:
@@ -52,7 +61,6 @@ func _try_build_probe() -> void:
 	var cost: int = Probe.get_cost(type)
 
 	if not faction.can_afford(cost):
-		# Fall back to cheaper type
 		if type == Probe.ProbeType.FIGHTER:
 			type = Probe.ProbeType.SCOUT
 			cost = Probe.get_cost(type)
@@ -94,31 +102,19 @@ func _move_probes() -> void:
 		var connections: Array = galaxy.get_connections(current_id)
 		var last_node: int = last_visited.get(probe, -1)
 
-		var target_id := _find_target(connections, last_node)
+		var best_id: int = -1
+		var best_score: float = -INF
+		for connected_id: int in connections:
+			var score: float = evaluator.score_move(probe, connected_id, last_node)
+			if score > best_score:
+				best_score = score
+				best_id = connected_id
 
-		if target_id >= 0:
+		if best_id >= 0 and best_score > 0.0:
 			last_visited[probe] = current_id
-			var target_pos: Vector2 = galaxy.get_node_position(target_id)
-			probe.move_to_node(target_pos, target_id, galaxy.get_travel_duration(current_id, target_id, probe.speed_multiplier))
+			var target_pos: Vector2 = galaxy.get_node_position(best_id)
+			probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))
 			probe_moved.emit(current_id)
-
-
-func _find_target(connections: Array, last_node: int) -> int:
-	# First pass: find non-enemy node, avoiding where we just came from
-	for connected_id: int in connections:
-		if connected_id == last_node:
-			continue
-		var node_owner: Faction = galaxy.get_node_owner(connected_id)
-		if node_owner == null or node_owner != faction:
-			return connected_id
-
-	# Second pass: any non-owned node (allow backtracking)
-	for connected_id: int in connections:
-		var node_owner: Faction = galaxy.get_node_owner(connected_id)
-		if node_owner != faction:
-			return connected_id
-
-	return -1
 
 
 func on_probe_died(probe: Area2D) -> void:

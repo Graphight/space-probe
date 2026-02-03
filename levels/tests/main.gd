@@ -56,6 +56,7 @@ var enemy := Faction.new()
 @onready var camera := $Camera2D
 @onready var visibility_system := $VisibilitySystem
 @onready var probe_manager := $ProbeManager
+var ai_visibility_system: VisibilitySystem
 
 const AUDIO_POOL_SIZE := 4
 var audio_pool: Array[AudioStreamPlayer] = []
@@ -125,11 +126,21 @@ func _ready() -> void:
 	combat_system.combat_ended.connect(_on_combat_ended)
 	combat_system.station_destroyed.connect(_on_station_destroyed)
 
+	ai_visibility_system = VisibilitySystem.new()
+	ai_visibility_system.name = "AIVisibilitySystem"
+	add_child(ai_visibility_system)
+	ai_visibility_system.initialize_remembered(
+		[enemy.home_node_id],
+		[enemy]
+	)
+
 	enemy_ai.faction = enemy
 	enemy_ai.galaxy = galaxy
+	enemy_ai.visibility = ai_visibility_system
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.station_build_requested.connect(_on_enemy_station_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
+	enemy_ai.initialize()
 
 	game_session.galaxy = galaxy
 	game_session.player = player
@@ -238,6 +249,7 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	if probe.faction == player:
 		_update_visibility()
 	else:
+		ai_visibility_system.update_visibility(galaxy, enemy)
 		probe.visible = visibility_system.is_visible(id)
 
 	_reposition_probes(id)
@@ -374,6 +386,7 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 		_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
 		_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
+	ai_visibility_system.update_visibility(galaxy, enemy)
 	_reposition_probes(node_id)
 	_update_node_display(node_id)
 
@@ -384,6 +397,7 @@ func _on_enemy_build_requested(node_id: int, probe_type: Probe.ProbeType) -> voi
 	var probe: Probe = probe_manager.create_probe(node_id, enemy, probe_type)
 	if not visibility_system.is_visible(node_id):
 		probe.visible = false
+	ai_visibility_system.update_visibility(galaxy, enemy)
 	_update_node_display(node_id)
 
 
@@ -391,6 +405,7 @@ func _on_enemy_station_build_requested(node_id: int) -> void:
 	galaxy.add_station(node_id, enemy)
 	if galaxy.get_node_owner(node_id) != enemy:
 		galaxy.set_node_owner(node_id, enemy)
+	ai_visibility_system.update_visibility(galaxy, enemy)
 	_update_node_display(node_id)
 
 
