@@ -101,6 +101,11 @@ func _move_probes() -> void:
 	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
 		if probe.state != probe.State.IDLE:
 			continue
+		if not is_instance_valid(probe):
+			continue
+
+		if _try_retreat(probe):
+			continue
 
 		var current_id: int = probe.current_node_id
 		var connections: Array = galaxy.get_connections(current_id)
@@ -119,6 +124,36 @@ func _move_probes() -> void:
 			var target_pos: Vector2 = galaxy.get_node_position(best_id)
 			probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))
 			probe_moved.emit(current_id)
+
+
+func _try_retreat(probe: Area2D) -> bool:
+	if not evaluator.should_retreat(probe):
+		return false
+
+	var current_id: int = probe.current_node_id
+	var connections: Array = galaxy.get_connections(current_id)
+	var parting_damage: int = evaluator.get_parting_damage(probe)
+
+	var best_id: int = -1
+	var best_score: float = -1.0
+	for connected_id: int in connections:
+		var score: float = evaluator.score_retreat(probe, connected_id, parting_damage)
+		if score > best_score:
+			best_score = score
+			best_id = connected_id
+
+	if best_id < 0:
+		return false
+
+	probe.take_damage(parting_damage)
+	if not is_instance_valid(probe) or not probe.is_alive():
+		return true
+
+	last_visited[probe] = current_id
+	var target_pos: Vector2 = galaxy.get_node_position(best_id)
+	probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))
+	probe_moved.emit(current_id)
+	return true
 
 
 func on_probe_died(probe: Area2D) -> void:
