@@ -30,10 +30,18 @@ func initialize() -> void:
 func _on_timer_timeout() -> void:
 	visibility.update_visibility(galaxy, faction)
 	evaluator.prepare_tick()
-	_try_build_station()
-	_try_build_probe()
-	_move_probes()
-	timer.wait_time = randf_range(2.0, 4.0)
+
+	var under_pressure: bool = evaluator.is_under_pressure()
+	if under_pressure:
+		_move_probes()
+		_try_build_probe()
+		_try_build_station()
+	else:
+		_try_build_station()
+		_try_build_probe()
+		_move_probes()
+
+	timer.wait_time = _calculate_tick_speed()
 
 
 func _try_build_station() -> void:
@@ -158,6 +166,19 @@ func _try_retreat(probe: Area2D) -> bool:
 	probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))
 	probe_moved.emit(current_id)
 	return true
+
+
+func _calculate_tick_speed() -> float:
+	var base := 3.0
+
+	if evaluator.is_home_threatened():
+		base *= 0.5
+	elif evaluator.is_under_pressure():
+		base *= 0.7
+	elif evaluator.is_peaceful():
+		base *= 1.3
+
+	return base + randf_range(-0.5, 0.5)
 
 
 func on_probe_died(probe: Area2D) -> void:

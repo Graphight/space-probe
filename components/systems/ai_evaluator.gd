@@ -7,6 +7,7 @@ var visibility: VisibilitySystem
 var enemy_home_id: int
 
 var _cached_home_threat: float = 0.0
+var _cached_enemy_contact: bool = false
 
 
 func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void:
@@ -18,6 +19,19 @@ func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void:
 
 func prepare_tick() -> void:
 	_cached_home_threat = _compute_home_threat()
+	_cached_enemy_contact = _compute_enemy_contact()
+
+
+func is_home_threatened() -> bool:
+	return _cached_home_threat > 0.0
+
+
+func is_under_pressure() -> bool:
+	return _cached_home_threat > 0.0 or _cached_enemy_contact
+
+
+func is_peaceful() -> bool:
+	return _cached_home_threat == 0.0 and not _cached_enemy_contact
 
 
 func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
@@ -244,6 +258,15 @@ func _compute_home_threat() -> float:
 		return 3.0
 
 	return 0.0
+
+
+func _compute_enemy_contact() -> bool:
+	for station_id: int in galaxy.get_faction_station_nodes(faction):
+		if get_enemy_power(station_id) > 0:
+			return true
+		if _get_adjacent_enemy_power(station_id) > 0:
+			return true
+	return false
 
 
 func get_faction_power(node_id: int) -> float:
