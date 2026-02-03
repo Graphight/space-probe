@@ -17,6 +17,7 @@
 │   │   ├── galaxy_data.gd       # Resource class for level-specific layouts
 │   │   └── galaxy_generator.gd  # Procedural galaxy generation (Poisson disc + proximity graph)
 │   ├── systems/
+│   │   ├── ai_evaluator.gd      # AI scoring/evaluation (RefCounted helper for EnemyAI)
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
 │   │   ├── economy_system.gd    # Income calculation and ticking
@@ -72,9 +73,10 @@ Main (Node2D) - main.gd
 │           └── RestartButton
 ├── EconomySystem (Node)         # Owns Timer, factions, income logic
 ├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
-├── EnemyAI (Node)               # Owns Timer, last_visited, decision logic
+├── EnemyAI (Node)               # Owns Timer, last_visited, AIEvaluator, decision logic
 ├── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
-├── VisibilitySystem (Node)      # Fog of war visibility tracking (uses Galaxy)
+├── VisibilitySystem (Node)      # Player fog of war visibility tracking
+├── AIVisibilitySystem (Node)    # AI fog of war visibility tracking (separate instance)
 └── ProbeManager (Node)          # Probe factory, selection state, build logic
 ```
 
@@ -220,6 +222,7 @@ var node_resources: Dictionary     # id -> float (current resources)
 var node_max_resources: Dictionary  # id -> float (per-node max, from data or default)
 var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
 var node_stations: Dictionary      # id -> Station or null
+var _hop_distances: Dictionary     # node_id -> {node_id -> int} (BFS pre-computed at init)
 var _highway_pairs: Dictionary     # pair_key -> Faction (station-to-station connections)
 var _highway_tween: Tween          # Looping pulse animation
 var _highway_pulse: float          # Current pulse value (0.0 to 1.0)
@@ -240,8 +243,9 @@ func has_faction_station(node_id: int, faction: Faction) -> bool
 func get_faction_station_nodes(faction: Faction) -> Array
 func add_station(node_id: int, faction: Faction) -> Station
 func remove_station(node_id: int)
-func can_build_station(node_id: int, faction: Faction) -> bool  # Validates adjacency, ownership, no enemy probes
+func can_build_station(node_id: int, faction: Faction) -> bool  # Validates adjacency, ownership, friendly probe required, no enemies
 func get_valid_station_locations(faction: Faction) -> Array
+func get_hop_distance(from_id: int, to_id: int) -> int  # Pre-computed BFS distance (999 if unreachable)
 func show_station_build_indicators(faction: Faction)   # Highlights valid build locations
 func hide_station_build_indicators()
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier)
@@ -278,7 +282,41 @@ func get_remembered_owner(node_id: int) -> Faction
 func is_visible(node_id: int) -> bool
 ```
 
-Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe or station present, full info). Stations grant visibility of their own node. Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- currently only tracks player visibility, but Phase 12 can add AI fog by calling `update_visibility()` with the enemy faction.
+Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe or station present, full info). Stations grant visibility of their own node. Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- separate instances used for player visibility (display/fog) and AI visibility (decision-making).
+
+### AIEvaluator (RefCounted)
+
+```gdscript
+class_name AIEvaluator
+extends RefCounted
+
+var galaxy: Galaxy
+var faction: Faction
+var visibility: VisibilitySystem  # AI's own visibility instance
+var enemy_home_id: int
+var _cached_home_threat: float
+var _cached_enemy_contact: bool
+
+func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void
+
+func prepare_tick() -> void           # Cache home threat + enemy contact (call once per tick)
+func is_home_threatened() -> bool
+func is_under_pressure() -> bool
+func is_peaceful() -> bool
+
+func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float
+func should_retreat(probe: Area2D) -> bool
+func score_retreat(probe: Area2D, target_node_id: int, parting_damage: int) -> float
+func get_parting_damage(probe: Area2D) -> int
+func choose_probe_type(probes: Array) -> Probe.ProbeType
+func score_station_location(node_id: int) -> float
+func score_spawn_location(station_node_id: int, probe_type: Probe.ProbeType) -> float
+
+func get_faction_power(node_id: int) -> float   # Sum of friendly probe strength + station strength
+func get_enemy_power(node_id: int) -> float     # Sum of non-faction probe strength + station strength
+```
+
+Lightweight helper owned by EnemyAI. All queries are fog-filtered through the AI's own VisibilitySystem. Scoring functions return numeric values that the EnemyAI uses to rank candidate actions. `prepare_tick()` caches expensive computations (home threat level, enemy contact state) that are reused across all probe-target scoring pairs.
 
 ## Key Patterns
 
@@ -322,9 +360,10 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Probe Coordination | main.gd | Movement, arrival, death handling, retreat | On demand |
 | Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
-| Enemy AI | components/systems | Build probes, choose movement targets | Timer (3s) |
+| AI Evaluator | components/systems | Score moves, retreats, builds, station placement (fog-aware) | Per tick (via EnemyAI) |
+| Enemy AI | components/systems | Execute AI decisions, retreat, tempo variation | Timer (variable, 1.5-4s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
-| Visibility | components/systems | Fog of war tracking, three-tier node visibility | On demand |
+| Visibility | components/systems | Fog of war tracking, three-tier node visibility (separate instances for player and AI) | On demand |
 | UI | main.gd | Update labels, button state, seed display | On demand |
 
 ## Current Architecture
@@ -350,19 +389,23 @@ Main (Node2D) - level coordinator
 │   └── Exposes: create_probe(), select_probe(), select_station_node(), deselect_probe(), build_probe()
 │   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id), selection_changed
 ├── EnemyAI (Node)
-│   └── Owns: Timer, last_visited
-│   └── Uses: Galaxy for node data and ownership queries
+│   └── Owns: Timer, last_visited, AIEvaluator (RefCounted)
+│   └── Uses: Galaxy, VisibilitySystem (AI's own instance)
 │   └── Signals: build_requested(node_id, probe_type), station_build_requested(node_id), probe_moved
 ├── GameSession (Node)
 │   └── Owns: hold timers, game_over state
 │   └── Uses: Galaxy for ownership and probe queries
 │   └── Exposes: is_game_over(), get_hold_progress(), update(delta)
 │   └── Signals: game_ended(player_won)
-└── VisibilitySystem (Node)
-    └── Owns: visible_nodes, remembered_nodes
-    └── Uses: Galaxy for probe queries and ownership
-    └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible()
-    └── Signals: visibility_changed
+├── VisibilitySystem (Node) [Player]
+│   └── Owns: visible_nodes, remembered_nodes
+│   └── Uses: Galaxy for probe queries and ownership
+│   └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible()
+│   └── Signals: visibility_changed
+└── AIVisibilitySystem (Node) [Enemy]
+    └── Same class as VisibilitySystem, separate instance for AI faction
+    └── Updated on AI probe arrival, death, build, and station build
+    └── Passed to AIEvaluator for fog-filtered decision queries
 ```
 
 ## Tech Debt

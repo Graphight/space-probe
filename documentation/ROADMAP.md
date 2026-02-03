@@ -35,7 +35,7 @@
 - [x] Dormant node capture (territory is contestable)
 - [x] Enemy probe building (economy + spending)
 - [x] Oscillation fix (tracks last node, avoids backtracking)
-- [ ] Smarter AI (retreat, coordination) - deferred to later phase
+- [x] Smarter AI (retreat, coordination) - completed in Phase 12
 
 ---
 
@@ -191,19 +191,29 @@
 
 ---
 
-## Phase 12: AI Overhaul (Future)
+## Phase 12: AI Overhaul [COMPLETE]
 
 **Goal:** An opponent worth fighting.
 
-- [ ] Randomize decision timing (less mechanical feel)
-- [ ] Priority-based goal selection (defend home > exploit weakness > expand)
-- [ ] Threat evaluation before movement (don't walk into death)
-- [ ] Retreat logic (pull back damaged probes)
-- [ ] Smarter probe type selection (currently simple heuristic)
-- [ ] Station placement strategy (stations now exist -- AI currently builds at any valid owned node)
-- [ ] Fog of war reasoning (if AI has fog too)
+- [x] Randomize decision timing (variable tick speed + noise)
+- [x] Scored action queue architecture (AIEvaluator, lightweight utility AI)
+- [x] Threat evaluation before movement (power ratio awareness, adjacent threat)
+- [x] Home defense (cached threat level, probes pulled back within 2 hops)
+- [x] Enemy homeworld attack priority (bonus when AI has local superiority)
+- [x] Station defense (probes near threatened friendly stations get bonus)
+- [x] Retreat logic (HP < 40%, parting damage survival check, no retreat from home)
+- [x] Smarter probe type selection (fog boundary, threats, economy, ratio balancing)
+- [x] Station placement strategy (frontline bonus, resource density, vulnerability penalty)
+- [x] Spawn location optimization (fighters near enemies, scouts near fog boundary)
+- [x] AI fog of war (own VisibilitySystem, fog-filtered queries from day one)
+- [x] Tempo variation (faster ticks under pressure, slower during peace)
+- [x] Variable action ordering (movement first when threatened, building first when peaceful)
 
-**Deferred until core mechanics are stable. No point teaching AI systems that don't exist yet.**
+**Design decisions:**
+- Scored actions over FSM/BT: AI needs simultaneous defend/attack/expand. Modes don't work.
+- Fog-aware from day one: all evaluator queries fog-filtered, no omniscient cheating.
+- AIEvaluator as RefCounted helper: scoring logic separate from scene tree concerns.
+- BFS hop distances pre-computed at galaxy init for O(1) lookups.
 
 ---
 
@@ -221,64 +231,49 @@
 
 ---
 
-## Current State: Phase 11 Complete
+## Current State: Phase 12 Complete
 
-A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, and station-based territory control:
+A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, station-based territory control, and a fog-aware utility AI:
+- AI uses scored action queue (lightweight utility AI) -- evaluates all candidate actions numerically, executes in score order
+- AI has its own fog of war (separate VisibilitySystem instance), makes decisions based only on what it can see
+- AI defends home when threatened, attacks enemy homeworld when strong, retreats damaged probes
+- AI adapts tick speed to game state (faster under pressure, slower during peaceful expansion)
+- AI makes contextual build decisions (probe type, station placement, spawn location all scored)
 - Stations as buildable structures (35 metal) that anchor territory and enable probe production
 - Adjacency requirement creates organic expansion networks -- can't skip nodes
 - Station highway pulse visualizes the player's station network (faction-coloured, pulsing connections)
 - Stations participate in combat (pooled str/def, targeted last after all probes die)
-- Station destruction reverts node to neutral, surviving probes remain
-- Build indicator rings highlight valid station locations during UI updates
-- Empty station nodes are selectable for probe building without requiring a probe present
 - Two probe types: Scout (fast, extended vision, fragile) and Fighter (strong, durable, standard speed)
-- Build menu with per-type costs (Scout: 7, Fighter: 14, Station: 35)
-- Probes can only be built at nodes with a friendly station
-- Scout extended vision reveals adjacent connected nodes -- scouting is a real function
-- Enemy AI builds stations (prefers owned nodes) and probes at station locations
 - Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
-- Stations grant visibility of their own node
 - Unknown nodes fully hidden -- galaxy is discovered through exploration
-- Enemy homeworld hidden until found; camera starts zoomed in on player home
-- Discovery mechanic with reveal delay before combat at fogged nodes
-- Enemy probes hidden in fog, sounds/effects gated by visibility
 - Procedural galaxy generation via Poisson disc sampling + proximity graph
 - Three named presets (dense_cluster, corridor, open_field) randomly selected per game
 - Resource gradient creates natural economic pressure toward contested frontier
-- Camera starts zoomed in on player home, manual zoom/pan to explore
-- Seed displayed for reproducibility
-- Territory control via station placement and probe presence
-- Economic tradeoff (expansion vs consolidation -- stations are expensive)
-- Node resource depletion with per-node max and regen rates
-- Distance-based travel time (longer connections = slower movement)
-- Visual node identity (homeworlds, stations, active/inactive state sprites, stat display)
-- Enemy AI with economy, station building, and probe building
 - Tick-based combat with pooled stats and HP-based frontline (stations included)
-- Retreat mechanics with consequences
+- Retreat mechanics with consequences (both player and AI)
 - Win/lose conditions (hold enemy home for 10s)
-- Probe fan layout (faction-sided offset positioning with arc clamping)
 
 **Architecture:**
+- AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
+- Separate VisibilitySystem instances for player (display/fog) and AI (decision-making)
+- Galaxy pre-computes BFS hop distances at init for O(1) strategic distance lookups
 - Station class (RefCounted) is a lightweight data object tracked in Galaxy's node_stations dictionary
-- ProbeManager system owns probe factory, selection state (probe + station node), and build logic
+- ProbeManager system owns probe factory, selection state, and build logic
 - Probe class has centralized ProbeType enum and PROBE_STATS dictionary
 - GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
 - Galaxy component owns map data, ownership, resources, stations, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
-- CombatSystem emits station_destroyed signal; EnemyAI emits station_build_requested
-- VisibilitySystem is faction-aware (player-only for now, Phase 12 can add AI fog)
 - main.gd is purely a level coordinator
 - GalaxyData resource serves both generated and hardcoded layouts
 
 **Known limitations:**
-- AI is greedy (no retreat, no coordination, no home defense)
 - No preset selection UI (random only, manual selection deferred)
 - No multi-unit movement (sending probes one-by-one is tedious against stacks)
 - Station build indicators are solid rings at low opacity (functional but not pretty)
 
-**Next up:** AI Overhaul (Phase 12) - an opponent worth fighting
+**Next up:** Meta Progression / Research (Phase 13) - roguelike-style unlocks
 
-**Strategic direction:** Build core tension systems (AI overhaul) before meta-progression. The core loop must be interesting before adding roguelike unlocks.
+**Strategic direction:** Core loop is now competitive with a fog-aware AI opponent. Meta-progression can add variety to runs.
 
 ---
 

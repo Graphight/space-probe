@@ -632,3 +632,75 @@ Architecture refactor complete. All systems extracted. Ready for feature develop
 - `components/units/galaxy_node.gd` - Station sprite, HP bar, build indicator rings
 - `levels/tests/main.gd` - Station wiring, build button, selection updates, AI station handler
 - `levels/tests/main.tscn` - Added ProbeManager, BuildStationButton
+
+---
+
+## 2026-02-03: AI Overhaul (Phase 12)
+
+### Implemented
+
+**Architecture: Scored Action Queue (Lightweight Utility AI)**
+
+Replaced the greedy expansion AI with a utility-based system. Every tick, the AI generates candidate actions (move probe X to node Y, build fighter at station Z, retreat probe W), scores each numerically based on game state, and executes in score order. Chose this over behaviour trees (AI has independent decisions each tick, not sequences), FSM (AI needs to defend one node while attacking another simultaneously), and priority cascades (context matters more than absolute priorities).
+
+**New file: `ai_evaluator.gd` (AIEvaluator, RefCounted)**
+- Contains all scoring functions. EnemyAI remains the decision-maker; signals unchanged.
+- Scoring functions: `score_move()`, `score_retreat()`, `score_station_location()`, `score_spawn_location()`, `choose_probe_type()`
+- Power calculation helpers: `get_faction_power()`, `get_enemy_power()`
+- Strategic layer: `_get_strategic_score()`, `_get_node_value()`, `_compute_home_threat()`
+- Per-tick caching: `prepare_tick()` pre-computes home threat level and enemy contact state
+
+**AI Fog of War:**
+- AI gets its own VisibilitySystem instance (same three-tier model as player)
+- All evaluator queries are fog-filtered from day one: VISIBLE nodes get full info, REMEMBERED nodes use stale data, UNKNOWN nodes are topology-only
+- AI visibility updates on probe arrival, death, build, and station build
+- AI makes mistakes due to limited vision (walks into ambushes, loses track of player probes)
+
+**Threat Evaluation + Safe Movement:**
+- Power pooling: probe strength + station strength at each node
+- Movement scoring accounts for enemy power ratio (>1.5x = avoid, any enemy = caution)
+- Adjacent threat awareness (enemy power at neighboring nodes reduces score)
+- Node value scoring: resource richness, enemy stations, contiguous expansion preference
+
+**Home Defense + Strategic Priorities:**
+- BFS hop distances pre-computed in Galaxy (`get_hop_distance()`)
+- Per-tick cached home threat level (enemy at home = 5.0, adjacent = 3.0)
+- Probes within 2 hops of threatened home get defense urgency bonus
+- Enemy homeworld attack bonus when AI has local superiority (+4.0)
+- Station defense: probes near friendly stations under threat get moderate bonus (+2.0)
+
+**Retreat Logic:**
+- Trigger: probe HP < 40% max AND enemy power > own power at current node
+- Safest node = connected node with highest friendly power, lowest enemy power
+- Parting damage calculated and survival-checked before retreating
+- Probes at homeworld fight to the death (no retreat from home)
+
+**Smarter Build Decisions:**
+- Probe type selection: fog boundary count (scouts when unexplored edges > 2), threats near stations (fighters), economy (scouts when low on metal), ratio balancing
+- Station placement: frontline bonus, resource density, vulnerability penalty
+- Spawn location: fighters near closest visible enemy, scouts near fog boundary
+
+**Tempo Variation:**
+- State-dependent tick speed: home threatened (0.5x), under pressure (0.7x), peaceful (1.3x)
+- Noise added (+/- 0.5s) for natural-feeling timing
+- Variable action ordering: movement prioritized over building when under pressure; building first during peaceful expansion
+
+### Design Decisions
+- **Scored actions over FSM/BT:** AI needs to simultaneously defend, attack, and expand. Modes don't work. Scored actions are simple to implement, easy to tune, easy to debug.
+- **Fog-aware from day one:** Retrofitting fog awareness onto an omniscient AI creates subtle bugs. Building fog-filtered queries first means all intelligence layers are naturally fog-aware.
+- **Per-tick caching:** Home threat and enemy contact are computed once per tick in `prepare_tick()` rather than redundantly across all probe-target pairs.
+- **Station build requires probe:** Fixed a bug where AI (and player) could build stations at nodes with no probe present. Added check for friendly probe presence in `can_build_station()`.
+
+### Patterns Learned
+- RefCounted helper classes (AIEvaluator) keep scoring logic testable and separate from scene tree concerns
+- Pre-computed BFS distances (all-pairs at galaxy init) turn hop-distance lookups into O(1) dictionary access
+- Caching per-tick state avoids redundant computation across N probes x M targets scoring loops
+- Fog-aware AI creates emergent gameplay without explicit "make mistakes" logic -- limited vision naturally produces imperfect decisions
+
+### Files Created
+- `components/systems/ai_evaluator.gd` - AI scoring/evaluation helper (~310 lines)
+
+### Files Modified
+- `components/systems/enemy_ai.gd` - Rewired to use AIEvaluator, added retreat execution, tempo variation, variable action ordering
+- `components/galaxy/galaxy.gd` - Added BFS hop distances (`_compute_hop_distances`, `get_hop_distance`), fixed `can_build_station()` to require friendly probe
+- `levels/tests/main.gd` - AI VisibilitySystem wiring, visibility updates on AI probe events
