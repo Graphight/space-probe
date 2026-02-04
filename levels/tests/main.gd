@@ -56,6 +56,7 @@ var run_stats := RunStats.new()
 @onready var game_over_overlay := $UI/GameOverOverlay
 @onready var game_over_vbox := $UI/GameOverOverlay/VBoxContainer
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
+@onready var data_earned_label := $UI/GameOverOverlay/VBoxContainer/DataEarnedLabel
 @onready var research_button := $UI/GameOverOverlay/VBoxContainer/ResearchButton
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
 @onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
@@ -468,11 +469,13 @@ func _on_game_ended(player_won: bool) -> void:
 	var data_earned: int = meta_progression.award_run(run_stats.to_dict())
 
 	if player_won:
-		game_over_label.text = "VICTORY\n+%d Data" % data_earned
+		game_over_label.text = "VICTORY"
 		game_over_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.6))
 	else:
-		game_over_label.text = "DEFEAT\n+%d Data" % data_earned
+		game_over_label.text = "DEFEAT"
 		game_over_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
+
+	data_earned_label.text = "+%d Data (Total: %d)" % [data_earned, meta_progression.currency]
 
 	if meta_progression.is_unlocked("map_selection"):
 		_build_preset_picker()
