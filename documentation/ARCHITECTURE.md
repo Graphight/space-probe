@@ -14,13 +14,17 @@
 │   ├── galaxy/
 │   │   ├── galaxy.gd            # Galaxy data, ownership, display coordination
 │   │   ├── galaxy.tscn          # Scene with Connections/Nodes containers
-│   │   ├── galaxy_data.gd       # Resource class for level-specific layouts
-│   │   └── galaxy_generator.gd  # Procedural galaxy generation (Poisson disc + proximity graph)
+│   │   ├── galaxy_data.gd       # Resource class for level-specific layouts (+ wormhole_pairs)
+│   │   └── galaxy_generator.gd  # Procedural galaxy generation (Poisson disc + proximity graph + wormholes)
+│   ├── meta/
+│   │   ├── meta_progression.gd  # Persistent currency, unlocks, save/load (RefCounted)
+│   │   ├── research_menu.gd     # Point-buy unlock UI (PanelContainer, built programmatically)
+│   │   └── run_stats.gd         # Per-run performance tracker (RefCounted)
 │   ├── systems/
 │   │   ├── ai_evaluator.gd      # AI scoring/evaluation (RefCounted helper for EnemyAI)
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
-│   │   ├── economy_system.gd    # Income calculation and ticking
+│   │   ├── economy_system.gd    # Income calculation, ticking, repair pass
 │   │   ├── economy_system.tscn
 │   │   ├── enemy_ai.gd          # AI decision making and movement
 │   │   ├── enemy_ai.tscn
@@ -43,7 +47,7 @@
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
 │   └── tests/
-│       ├── main.gd              # Level coordinator (~445 lines)
+│       ├── main.gd              # Level coordinator (~500 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
 ├── project.godot
@@ -70,6 +74,8 @@ Main (Node2D) - main.gd
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
 │           ├── GameOverLabel
+│           ├── DataEarnedLabel      # "+X Data (Total: Y)" shown on game end
+│           ├── ResearchButton       # Opens research menu
 │           └── RestartButton
 ├── EconomySystem (Node)         # Owns Timer, factions, income logic
 ├── CombatSystem (Node)          # Owns Timer, active_combats, damage logic (uses Galaxy)
@@ -188,9 +194,10 @@ class_name GalaxyData
 extends Resource
 
 @export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int], max_resources?: float, regen_rate?: float}
+var wormhole_pairs: Array[Array] = []  # [[node_a, node_b], ...] -- long-distance connections added by wormhole unlock
 ```
 
-Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants. Used for both procedurally generated and handcrafted layouts.
+Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants. Used for both procedurally generated and handcrafted layouts. `wormhole_pairs` tracks which connections were added as wormholes (for visual distinction in Galaxy rendering).
 
 ### GalaxyGenerator (Static Utility)
 
@@ -198,13 +205,13 @@ Level-specific galaxy layouts are defined as .tres files using this resource cla
 class_name GalaxyGenerator
 extends RefCounted
 
-static func get_preset(preset_name: String) -> Dictionary  # "dense_cluster", "corridor", "open_field"
-static func generate(config: Dictionary = {}) -> Dictionary  # Returns {galaxy_data, player_home_id, enemy_home_id, seed}
+static func get_preset(preset_name: String) -> Dictionary  # "dense_cluster", "corridor", "open_field", "dense_nebula"
+static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dictionary  # Returns {galaxy_data, player_home_id, enemy_home_id, seed}
 ```
 
-Generates galaxies via Poisson disc sampling + proximity graph. Config keys: `node_count`, `map_size`, `min_spacing`, `connection_radius`, `max_connections`, `seed`, `margin`. Validates output (connectivity, homeworld distance, minimum node count) with up to 10 retry attempts. Falls back to hardcoded `test_galaxy.tres` if all fail.
+Generates galaxies via Poisson disc sampling + proximity graph. Config keys: `node_count`, `map_size`, `min_spacing`, `connection_radius`, `max_connections`, `seed`, `margin`. Validates output (connectivity, homeworld distance, minimum node count) with up to 10 retry attempts. Falls back to hardcoded `test_galaxy.tres` if all fail. Accepts `unlocks` dictionary to conditionally add wormholes after normal generation.
 
-**Generation pipeline:** Place nodes (Bridson's) -> Connect (proximity graph) -> Patch connectivity (BFS) -> Place homeworlds (max graph distance) -> Assign resources (distance gradient) -> Validate
+**Generation pipeline:** Place nodes (Bridson's) -> Connect (proximity graph) -> Patch connectivity (BFS) -> Place homeworlds (max graph distance) -> Assign resources (distance gradient) -> Add wormholes (if unlocked, nodes 4+ hops apart) -> Validate
 
 ### Galaxy (Node2D)
 
@@ -223,6 +230,7 @@ var node_max_resources: Dictionary  # id -> float (per-node max, from data or de
 var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
 var node_stations: Dictionary      # id -> Station or null
 var _hop_distances: Dictionary     # node_id -> {node_id -> int} (BFS pre-computed at init)
+var _wormhole_keys: Dictionary     # pair_key -> true (wormhole connections, rendered blue)
 var _highway_pairs: Dictionary     # pair_key -> Faction (station-to-station connections)
 var _highway_tween: Tween          # Looping pulse animation
 var _highway_pulse: float          # Current pulse value (0.0 to 1.0)
@@ -296,6 +304,7 @@ var visibility: VisibilitySystem  # AI's own visibility instance
 var enemy_home_id: int
 var _cached_home_threat: float
 var _cached_enemy_contact: bool
+var repair_enabled: bool = false     # When true, adds retreat-to-station bonus
 
 func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void
 
@@ -316,7 +325,67 @@ func get_faction_power(node_id: int) -> float   # Sum of friendly probe strength
 func get_enemy_power(node_id: int) -> float     # Sum of non-faction probe strength + station strength
 ```
 
-Lightweight helper owned by EnemyAI. All queries are fog-filtered through the AI's own VisibilitySystem. Scoring functions return numeric values that the EnemyAI uses to rank candidate actions. `prepare_tick()` caches expensive computations (home threat level, enemy contact state) that are reused across all probe-target scoring pairs.
+Lightweight helper owned by EnemyAI. All queries are fog-filtered through the AI's own VisibilitySystem. Scoring functions return numeric values that the EnemyAI uses to rank candidate actions. `prepare_tick()` caches expensive computations (home threat level, enemy contact state) that are reused across all probe-target scoring pairs. `repair_enabled` flag adds retreat-to-station bonus when repair bay unlock is active.
+
+### MetaProgression (RefCounted)
+
+```gdscript
+class_name MetaProgression
+extends RefCounted
+
+const SAVE_PATH := "user://meta_save.json"
+const UNLOCK_REGISTRY := {
+    "map_selection": {name, description, cost: 8, category: "Map Modifier"},
+    "repair_bay":    {name, description, cost: 10, category: "Station Variant"},
+    "wormholes":     {name, description, cost: 12, category: "Map Modifier"},
+    "dense_nebula":  {name, description, cost: 15, category: "Map Modifier"},
+}
+
+var currency: int = 0
+var unlocks: Dictionary = {}          # id -> bool
+var next_preset: String = ""          # Persists map selection choice across scene reloads
+
+func award_run(stats: RunStats) -> int  # base(2) + nodes_explored(x0.5) + stations_built(x1) + victory_bonus(8)
+func purchase(id: String) -> bool
+func is_unlocked(id: String) -> bool
+func get_unlocks_dict() -> Dictionary   # {id: bool, ...} for passing to systems
+func consume_next_preset() -> String    # Returns and clears stored preset
+func save_to_disk() -> void             # JSON to user://meta_save.json
+func load_from_disk() -> void           # JSON from user://meta_save.json, validates on load
+```
+
+Persistent across runs via JSON save/load. No autoload -- loaded by main.gd on `_ready()` and passed where needed. Point-buy model with no prerequisites. Sidegrades only: unlocks add options, never raw power.
+
+### RunStats (RefCounted)
+
+```gdscript
+class_name RunStats
+extends RefCounted
+
+var nodes_explored: int = 0
+var stations_built: int = 0
+var player_won: bool = false
+
+func sync_explored_count(remembered_node_count: int) -> void
+func record_station_built() -> void
+func record_game_end(won: bool) -> void
+func to_dict() -> Dictionary
+```
+
+Lightweight per-run performance tracker. Accumulated during gameplay by main.gd calling sync/record methods when relevant events occur. Passed to `MetaProgression.award_run()` at game end for currency calculation.
+
+### ResearchMenu (PanelContainer)
+
+```gdscript
+class_name ResearchMenu
+extends PanelContainer
+
+signal closed
+
+func populate(progression: MetaProgression) -> void  # Builds UI from UNLOCK_REGISTRY
+```
+
+Built entirely programmatically in GDScript (no .tscn). Shows unlock list with buy buttons, currency balance, and close button. Instantiated by main.gd, added to UI CanvasLayer, shown/hidden via research button on game over overlay.
 
 ## Key Patterns
 
@@ -354,17 +423,20 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 
 | System | Location | Responsibility | Timer |
 |--------|----------|---------------|-------|
-| Galaxy Generator | components/galaxy | Procedural map generation (static utility, no timer) | Once (startup) |
-| Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries | Once (init) |
+| Galaxy Generator | components/galaxy | Procedural map generation, wormhole injection (static utility, no timer) | Once (startup) |
+| Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries, wormhole rendering | Once (init) |
 | Probe Manager | components/systems | Probe factory, selection state, build validation | On demand |
 | Probe Coordination | main.gd | Movement, arrival, death handling, retreat | On demand |
-| Economy | components/systems | Calculate income, tick faction metal | Timer (1s) |
+| Economy | components/systems | Calculate income, tick faction metal, repair pass (heal probes at stations when unlocked) | Timer (1s) |
 | Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
-| AI Evaluator | components/systems | Score moves, retreats, builds, station placement (fog-aware) | Per tick (via EnemyAI) |
+| AI Evaluator | components/systems | Score moves, retreats, builds, station placement (fog-aware, repair-aware) | Per tick (via EnemyAI) |
 | Enemy AI | components/systems | Execute AI decisions, retreat, tempo variation | Timer (variable, 1.5-4s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
 | Visibility | components/systems | Fog of war tracking, three-tier node visibility (separate instances for player and AI) | On demand |
-| UI | main.gd | Update labels, button state, seed display | On demand |
+| Meta Progression | components/meta | Persistent currency, unlock registry, save/load (RefCounted, loaded by main.gd) | None |
+| Run Stats | components/meta | Per-run performance tracking for currency calculation (RefCounted) | None |
+| Research Menu | components/meta | Point-buy unlock UI (PanelContainer, programmatic) | On demand |
+| UI | main.gd | Update labels, button state, seed display, game over overlay, preset picker | On demand |
 
 ## Current Architecture
 
@@ -381,7 +453,8 @@ Main (Node2D) - level coordinator
 │   └── Signals: combat_started, combat_tick_completed, combat_ended, station_destroyed
 ├── EconomySystem (Node)
 │   └── Owns: Timer, factions
-│   └── Exposes: calculate_income()
+│   └── Uses: CombatSystem (for repair pass contested check)
+│   └── Exposes: calculate_income(), repair_enabled flag
 │   └── Signals: tick_completed
 ├── ProbeManager (Node)
 │   └── Owns: selected_probe, selected_station_node, SCENE_PROBE
@@ -391,6 +464,7 @@ Main (Node2D) - level coordinator
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited, AIEvaluator (RefCounted)
 │   └── Uses: Galaxy, VisibilitySystem (AI's own instance)
+│   └── Exposes: repair_enabled flag (propagated to AIEvaluator)
 │   └── Signals: build_requested(node_id, probe_type), station_build_requested(node_id), probe_moved
 ├── GameSession (Node)
 │   └── Owns: hold timers, game_over state
@@ -411,5 +485,8 @@ Main (Node2D) - level coordinator
 ## Tech Debt
 
 - [ ] All systems should listen for a `game_ended` signal from Main/GameSession instead of Main reaching into each system's timer to stop it
+- [ ] Research menu uses fixed pixel sizes (not responsive to screen resolution)
+- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
+- [ ] Wormhole visual distinction is colour-only (blue vs grey), could be more prominent (dashed lines, particles)
 - [x] ~~`_enemy_try_build_probe()` can blow up with "Out of bounds (-1)"~~ - EnemyAI now a separate system
 - [x] ~~Probes in transit still generate income~~ - Fixed in Phase 6 (only IDLE probes at owned nodes generate income)

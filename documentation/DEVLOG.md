@@ -704,3 +704,87 @@ Replaced the greedy expansion AI with a utility-based system. Every tick, the AI
 - `components/systems/enemy_ai.gd` - Rewired to use AIEvaluator, added retreat execution, tempo variation, variable action ordering
 - `components/galaxy/galaxy.gd` - Added BFS hop distances (`_compute_hop_distances`, `get_hop_distance`), fixed `can_build_station()` to require friendly probe
 - `levels/tests/main.gd` - AI VisibilitySystem wiring, visibility updates on AI probe events
+
+---
+
+## 2026-02-04: Meta Progression / Research (Phase 13)
+
+### Context
+Core loop is competitive with a fog-aware AI opponent. The game needs run variety -- same maps, same units, same strategies every time gets stale. Meta-progression adds between-run decisions that change *how* you play without making you *stronger*.
+
+The biggest risk with meta-progression is power creep. Consulted the godot-game-designer agent extensively on this. Key insight: every unlock should make you think harder, not less. A repair bay that heals probes means you're choosing between idle time (healing) and active time (fighting/extracting). That's a harder decision, not an easier game.
+
+### Implemented
+
+**Persistence Layer:**
+- MetaProgression (RefCounted): currency tracking, unlock registry, JSON save/load to `user://meta_save.json`
+- RunStats (RefCounted): per-run performance tracker (nodes explored, stations built, win/loss)
+- Currency formula: base(2) + nodes_explored(x0.5) + stations_built(x1) + victory_bonus(8)
+- Losing a well-played game earns ~10 data; winning earns ~18. Quick losses earn ~3.
+
+**Research Menu:**
+- Point-buy UI (PanelContainer built in code) shown on game over overlay via "Research" button
+- Flat list of unlocks with name, description, cost, buy/owned state
+- Currency balance displayed at top
+- No prerequisites, no tree structure -- player picks what interests them
+
+**Map Selection Unlock (8 data):**
+- Preset picker appears on game over screen when unlocked
+- Player chooses next galaxy preset; choice persists to disk via `next_preset` field
+- Consumed on next `_ready()`, falls back to random if not set
+
+**Wormholes Unlock (12 data):**
+- GalaxyGenerator adds 1-2 long-distance connections between nodes 4+ hops apart
+- BFS computed on pre-wormhole graph to find candidates; prefers longest shortcuts
+- Wormhole pairs tracked in GalaxyData for visual distinction
+- Rendered as thinner blue lines (vs grey normal connections)
+- Fog system preserves wormhole colour through visibility updates
+- Bidirectional -- AI uses them too
+
+**Repair Bay Unlock (10 data):**
+- EconomySystem runs `_repair_pass()` each tick when enabled
+- Stations heal idle probes at their node by 1 HP/tick (skips contested nodes)
+- Applies to both player and enemy stations -- true sidegrade
+- AIEvaluator gives +1.5 retreat score bonus toward friendly stations when repair is active
+- A fighter (6 HP) takes 6 seconds to fully heal -- meaningful idle time cost
+
+**Dense Nebula Unlock (15 data):**
+- New galaxy preset: 28 nodes, 1000x700, 60px spacing, 120px connection radius, max 3 connections
+- Creates tight clusters with narrow chokepoint passages between them
+- Only appears in random rotation and preset picker when unlocked
+
+**QoL:**
+- Build hotkeys: Q=scout, W=station, E=fighter
+- Debug hotkeys: O=auto-win, L=auto-lose (for testing meta-progression loop)
+- Data earned display split from VICTORY/DEFEAT label into separate gold-coloured line showing "+X Data (Total: Y)"
+
+### Design Decisions
+- **Point-buy over tech tree:** With only 4 unlocks, a tree would be either a line (boring) or forced padding (scope creep). Flat list is honest about the content volume. Can revisit if unlock count reaches 8+.
+- **Sidegrades only:** No stat buffs, no cost reductions, no starting bonuses. Map selection gives information (not power). Wormholes are bidirectional (symmetrical). Repair bay applies to both sides. Dense nebula changes strategy, not strength.
+- **AI gets station variants automatically:** Repair bay is a sidegrade, so the AI having it doesn't create difficulty scaling problems. Map modifiers are environmental by definition. No AI compensation needed.
+- **Performance-based currency:** Rewards engagement over outcome. Exploring 10 nodes matters more than whether you won. Prevents loss-grinding (quick loss = ~3 data, not worth it).
+- **No autoloads:** MetaProgression loaded by main.gd on `_ready()` and passed to systems that need it. Keeps the "no global state" pattern from Phase 5.
+- **Wormhole threshold at 4+ hops:** 3 hops felt too conservative; 4+ creates genuinely surprising shortcuts that change map control dynamics.
+- **Fog overwrites fixed:** The connection fog system (`update_connection_fog`) was resetting all line colours to grey. Had to add wormhole-aware branching to preserve the blue colour.
+
+### Patterns Learned
+- Fog/visibility systems that reset visual state need to be aware of any special-case styling (wormholes, highways) or they'll silently overwrite it
+- Point-buy is the minimum viable meta-progression structure -- anything more complex needs content volume to justify
+- Persisting player choices across scene reloads requires either autoloads or disk persistence; disk persistence is simpler when the data is small
+- Performance-based currency avoids the "rich get richer" trap where only winners can afford upgrades
+- Building the research menu programmatically (no .tscn) keeps it self-contained but makes responsive layout harder
+
+### Files Created
+- `components/meta/meta_progression.gd` - Persistence, currency, unlock registry, save/load
+- `components/meta/run_stats.gd` - Per-run performance tracking
+- `components/meta/research_menu.gd` - Point-buy UI panel
+
+### Files Modified
+- `components/galaxy/galaxy_data.gd` - Added `wormhole_pairs` array
+- `components/galaxy/galaxy_generator.gd` - Wormhole generation, dense_nebula preset, unlocks parameter
+- `components/galaxy/galaxy.gd` - Wormhole rendering, fog-aware wormhole colours
+- `components/systems/economy_system.gd` - Repair pass, combat_system reference
+- `components/systems/enemy_ai.gd` - repair_enabled flag passed to evaluator
+- `components/systems/ai_evaluator.gd` - repair_enabled flag, retreat-to-station bonus
+- `levels/tests/main.gd` - Meta loop wiring, preset picker, hotkeys, data earned display, RunStats tracking
+- `levels/tests/main.tscn` - Research button, DataEarnedLabel, wider game over overlay

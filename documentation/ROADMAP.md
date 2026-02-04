@@ -217,63 +217,79 @@
 
 ---
 
-## Phase 13: Meta Progression / Research (Future)
+## Phase 13: Meta Progression / Research [COMPLETE]
 
-**Goal:** Roguelike-style unlocks that add variety to runs.
+**Goal:** Roguelike-style unlocks that add variety to runs without adding raw power.
 
-- [ ] Persistent currency earned per run (win or lose)
-- [ ] Research tree UI
-- [ ] Unlocks that expand the possibility space (new probe types, station upgrades, node abilities)
-- [ ] Automation unlocks (quality-of-life for experienced players)
-- [ ] Balance: unlocks should add options, not raw power
+- [x] Persistent currency ("Data") earned per run based on performance
+- [x] Point-buy research menu UI on game over screen
+- [x] JSON save/load to user://meta_save.json
+- [x] Map Selection unlock (choose galaxy preset instead of random)
+- [x] Wormholes unlock (1-2 long-distance connections on generated galaxies)
+- [x] Repair Bay unlock (stations heal idle probes 1 HP/tick outside combat, both sides)
+- [x] Dense Nebula unlock (new galaxy preset with tight clusters and chokepoints)
+- [x] AI uses repair bay for retreat decisions when unlocked
+- [x] Hotkeys for build actions (Q=scout, W=station, E=fighter)
+- [ ] (Deferred) New probe types (Relay, Harvester) - higher risk, needs careful balance
+- [ ] (Deferred) Automation unlocks (rally points, auto-scout) - QoL for experienced players
 
-**Deferred until core loop is proven fun and stable.**
+**Design decisions:**
+- Point-buy over tech tree: only 4 unlocks, a tree would look sparse. Flat list with no prerequisites gives player full agency.
+- Sidegrades only: every unlock adds options, never raw power. Test: "Can a skilled player with no unlocks beat a bad player with all unlocks?" Answer must be yes.
+- Performance-based currency: base(2) + nodes_explored(x0.5) + stations_built(x1) + victory_bonus(8). Rewards engagement, not grinding losses.
+- AI gets station variants (repair bay) because sidegrades are symmetrical. Map modifiers are environmental by nature.
+- No AI scaling needed: sidegrades don't create power asymmetry, so the AI doesn't need compensation.
 
 ---
 
-## Current State: Phase 12 Complete
+## Current State: Phase 13 Complete
 
-A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, station-based territory control, and a fog-aware utility AI:
+A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, station-based territory control, a fog-aware utility AI, and roguelike-style meta-progression:
+- Meta-progression with persistent currency ("Data") earned per run
+- Point-buy research menu with 4 unlocks (map selection, wormholes, repair bay, dense nebula)
 - AI uses scored action queue (lightweight utility AI) -- evaluates all candidate actions numerically, executes in score order
 - AI has its own fog of war (separate VisibilitySystem instance), makes decisions based only on what it can see
 - AI defends home when threatened, attacks enemy homeworld when strong, retreats damaged probes
 - AI adapts tick speed to game state (faster under pressure, slower during peaceful expansion)
 - AI makes contextual build decisions (probe type, station placement, spawn location all scored)
+- AI retreats to stations for repair when repair bay is unlocked
 - Stations as buildable structures (35 metal) that anchor territory and enable probe production
-- Adjacency requirement creates organic expansion networks -- can't skip nodes
-- Station highway pulse visualizes the player's station network (faction-coloured, pulsing connections)
-- Stations participate in combat (pooled str/def, targeted last after all probes die)
+- Repair bay: stations heal idle probes 1 HP/tick outside combat (both sides, when unlocked)
+- Wormholes: 1-2 long-distance connections between nodes 4+ hops apart (when unlocked)
+- Galaxy preset selection or random (map selection unlock)
+- Four galaxy presets: dense_cluster, corridor, open_field, dense_nebula (last one unlockable)
 - Two probe types: Scout (fast, extended vision, fragile) and Fighter (strong, durable, standard speed)
 - Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
 - Unknown nodes fully hidden -- galaxy is discovered through exploration
 - Procedural galaxy generation via Poisson disc sampling + proximity graph
-- Three named presets (dense_cluster, corridor, open_field) randomly selected per game
 - Resource gradient creates natural economic pressure toward contested frontier
 - Tick-based combat with pooled stats and HP-based frontline (stations included)
 - Retreat mechanics with consequences (both player and AI)
 - Win/lose conditions (hold enemy home for 10s)
 
 **Architecture:**
+- MetaProgression (RefCounted) holds currency, unlocks, save/load. Loaded by main.gd, passed where needed.
+- RunStats (RefCounted) tracks per-run performance metrics for currency calculation
+- ResearchMenu (PanelContainer) built programmatically, shown on game over overlay
 - AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
 - Separate VisibilitySystem instances for player (display/fog) and AI (decision-making)
 - Galaxy pre-computes BFS hop distances at init for O(1) strategic distance lookups
 - Station class (RefCounted) is a lightweight data object tracked in Galaxy's node_stations dictionary
 - ProbeManager system owns probe factory, selection state, and build logic
 - Probe class has centralized ProbeType enum and PROBE_STATS dictionary
-- GalaxyGenerator static utility produces GalaxyData from parameter dictionaries
+- GalaxyGenerator static utility produces GalaxyData from parameter dictionaries, accepts unlocks for wormholes
 - Galaxy component owns map data, ownership, resources, stations, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
 - main.gd is purely a level coordinator
-- GalaxyData resource serves both generated and hardcoded layouts
+- GalaxyData resource serves both generated and hardcoded layouts, tracks wormhole pairs
 
 **Known limitations:**
-- No preset selection UI (random only, manual selection deferred)
 - No multi-unit movement (sending probes one-by-one is tedious against stacks)
 - Station build indicators are solid rings at low opacity (functional but not pretty)
+- Research menu uses fixed pixel sizes (not responsive to screen resolution)
+- Wormhole visual distinction is colour-only (blue vs grey), could be more prominent
 
-**Next up:** Meta Progression / Research (Phase 13) - roguelike-style unlocks
-
-**Strategic direction:** Core loop is now competitive with a fog-aware AI opponent. Meta-progression can add variety to runs.
+**Strategic direction:** Core loop has meta-progression adding run variety. Next steps could include new probe types (higher risk), automation QoL, or difficulty settings.
 
 ---
 
@@ -286,3 +302,6 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Enemy AI hardcoded~~ - EnemyAI is now a separate component
 - [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
 - [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
+- [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
+- [ ] Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)
+- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
