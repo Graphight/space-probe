@@ -89,6 +89,8 @@ func _ready() -> void:
 	enemy.is_player_controlled = false
 
 	var presets := ["dense_cluster", "corridor", "open_field"]
+	if meta_progression.is_unlocked("dense_nebula"):
+		presets.append("dense_nebula")
 	var chosen_preset: String = meta_progression.consume_next_preset()
 	var preset_name: String = chosen_preset if chosen_preset in presets else presets.pick_random()
 	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
@@ -478,6 +480,8 @@ func _on_game_ended(player_won: bool) -> void:
 
 func _build_preset_picker() -> void:
 	var presets := ["dense_cluster", "corridor", "open_field"]
+	if meta_progression.is_unlocked("dense_nebula"):
+		presets.append("dense_nebula")
 
 	var container := VBoxContainer.new()
 	container.name = "PresetPicker"

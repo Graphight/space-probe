@@ -37,6 +37,14 @@ static func get_preset(preset_name: String) -> Dictionary:
 				"min_spacing": 100.0,
 				"connection_radius": 250.0,
 			}
+		"dense_nebula":
+			return {
+				"node_count": 28,
+				"map_size": Vector2(1000, 700),
+				"min_spacing": 60.0,
+				"connection_radius": 120.0,
+				"max_connections": 3,
+			}
 		_:
 			return {}
 
