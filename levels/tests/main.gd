@@ -181,8 +181,23 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if game_session.is_game_over():
 		return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		probe_manager.deselect_probe()
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_ESCAPE:
+				probe_manager.deselect_probe()
+			KEY_Q:
+				_on_build_scout_pressed()
+			KEY_E:
+				_on_build_fighter_pressed()
+			KEY_O:
+				_end_game(true)
+			KEY_L:
+				_end_game(false)
+
+
+func _end_game(player_won: bool) -> void:
+	game_session.game_over = true
+	game_session.game_ended.emit(player_won)
 
 
 # === PROBE MANAGEMENT ===
