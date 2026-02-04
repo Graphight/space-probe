@@ -35,6 +35,11 @@ const DISCOVERY_DELAY := 0.5
 var player := Faction.new()
 var enemy := Faction.new()
 
+# === META PROGRESSION ===
+
+var meta_progression := MetaProgression.new()
+var run_stats := RunStats.new()
+
 
 # === NODE REFERENCES ===
 
@@ -65,6 +70,8 @@ var audio_pool: Array[AudioStreamPlayer] = []
 # === LIFECYCLE ===
 
 func _ready() -> void:
+	meta_progression.load_from_disk()
+
 	for i in AUDIO_POOL_SIZE:
 		var player_node := AudioStreamPlayer.new()
 		add_child(player_node)
@@ -286,6 +293,7 @@ func _update_node_display(id: int) -> void:
 
 func _update_visibility() -> void:
 	visibility_system.update_visibility(galaxy, player)
+	run_stats.sync_explored_count(visibility_system.remembered_nodes.size())
 	_update_enemy_probe_visibility()
 	galaxy.update_connection_fog(visibility_system)
 
@@ -335,6 +343,7 @@ func _on_build_station_pressed() -> void:
 
 	player.spend(station_cost)
 	galaxy.add_station(target_id, player)
+	run_stats.record_station_built()
 	if galaxy.get_node_owner(target_id) != player:
 		galaxy.set_node_owner(target_id, player)
 	_update_visibility()
@@ -422,11 +431,14 @@ func _on_game_ended(player_won: bool) -> void:
 	combat_system.timer.stop()
 	enemy_ai.timer.stop()
 
+	run_stats.record_game_end(player_won)
+	var data_earned: int = meta_progression.award_run(run_stats.to_dict())
+
 	if player_won:
-		game_over_label.text = "VICTORY"
+		game_over_label.text = "VICTORY\n+%d Data" % data_earned
 		game_over_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.6))
 	else:
-		game_over_label.text = "DEFEAT"
+		game_over_label.text = "DEFEAT\n+%d Data" % data_earned
 		game_over_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 
 	game_over_overlay.show()
