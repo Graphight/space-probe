@@ -37,6 +37,7 @@ const UNLOCK_REGISTRY := {
 
 var currency: int = 0
 var unlocks: Dictionary = {}
+var next_preset: String = ""
 
 
 func _init() -> void:
@@ -85,6 +86,7 @@ func save_to_disk() -> void:
 	var data := {
 		"currency": currency,
 		"unlocks": unlocks,
+		"next_preset": next_preset,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -119,6 +121,15 @@ func load_from_disk() -> void:
 		for id: String in unlocks:
 			if id in saved_unlocks:
 				unlocks[id] = bool(saved_unlocks[id])
+
+	next_preset = str(data.get("next_preset", ""))
+
+
+func consume_next_preset() -> String:
+	var preset: String = next_preset
+	next_preset = ""
+	save_to_disk()
+	return preset
 
 
 func get_available_unlocks() -> Array[String]:

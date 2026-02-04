@@ -54,6 +54,7 @@ var run_stats := RunStats.new()
 @onready var enemy_ai := $EnemyAI
 @onready var game_session := $GameSession
 @onready var game_over_overlay := $UI/GameOverOverlay
+@onready var game_over_vbox := $UI/GameOverOverlay/VBoxContainer
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
 @onready var research_button := $UI/GameOverOverlay/VBoxContainer/ResearchButton
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
@@ -88,7 +89,8 @@ func _ready() -> void:
 	enemy.is_player_controlled = false
 
 	var presets := ["dense_cluster", "corridor", "open_field"]
-	var preset_name: String = presets.pick_random()
+	var chosen_preset: String = meta_progression.consume_next_preset()
+	var preset_name: String = chosen_preset if chosen_preset in presets else presets.pick_random()
 	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
 
 	var result: Dictionary = GalaxyGenerator.generate(galaxy_config)
@@ -465,7 +467,47 @@ func _on_game_ended(player_won: bool) -> void:
 		game_over_label.text = "DEFEAT\n+%d Data" % data_earned
 		game_over_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 
+	if meta_progression.is_unlocked("map_selection"):
+		_build_preset_picker()
+
 	game_over_overlay.show()
+
+
+func _build_preset_picker() -> void:
+	var presets := ["dense_cluster", "corridor", "open_field"]
+
+	var container := VBoxContainer.new()
+	container.name = "PresetPicker"
+	container.add_theme_constant_override("separation", 4)
+
+	var label := Label.new()
+	label.text = "Next map:"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+	container.add_child(label)
+
+	var button_row := HBoxContainer.new()
+	button_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	button_row.add_theme_constant_override("separation", 8)
+	container.add_child(button_row)
+
+	for preset_name: String in presets:
+		var btn := Button.new()
+		btn.text = preset_name.replace("_", " ").capitalize()
+		btn.pressed.connect(_on_preset_selected.bind(preset_name))
+		button_row.add_child(btn)
+
+	# Insert before the restart button
+	var restart_index: int = restart_button.get_index()
+	game_over_vbox.add_child(container)
+	game_over_vbox.move_child(container, restart_index)
+
+
+func _on_preset_selected(preset_name: String) -> void:
+	meta_progression.next_preset = preset_name
+	meta_progression.save_to_disk()
+	restart_button.text = "Play: %s" % preset_name.replace("_", " ").capitalize()
 
 
 func _on_restart_pressed() -> void:
