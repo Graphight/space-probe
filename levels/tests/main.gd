@@ -194,6 +194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				probe_manager.deselect_probe()
 			KEY_Q:
 				_on_build_scout_pressed()
+			KEY_W:
+				_on_build_station_pressed()
 			KEY_E:
 				_on_build_fighter_pressed()
 			KEY_O:
