@@ -25,6 +25,7 @@ var _highway_pairs: Dictionary = {}     # pair_key -> Faction
 var _highway_tween: Tween = null
 var _highway_pulse: float = 0.0
 var _hop_distances: Dictionary = {}     # node_id -> {node_id -> int}
+var _wormhole_keys: Dictionary = {}    # pair_key -> true
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -32,6 +33,9 @@ var _hop_distances: Dictionary = {}     # node_id -> {node_id -> int}
 
 func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction) -> void:
 	node_data = data.nodes.duplicate(true)
+
+	for pair: Array in data.wormhole_pairs:
+		_wormhole_keys[_make_pair_key(pair[0], pair[1])] = true
 
 	for id: int in node_data:
 		var entry: Dictionary = node_data[id]
@@ -314,7 +318,8 @@ func _draw_connections() -> void:
 
 			drawn_pairs[pair_key] = true
 			var to_pos: Vector2 = node_data[connected_id]["position"]
-			var line := _create_connection_line(from_pos, to_pos)
+			var is_wormhole: bool = pair_key in _wormhole_keys
+			var line := _create_connection_line(from_pos, to_pos, is_wormhole)
 			connection_lines[pair_key] = line
 			connection_nodes[pair_key] = [id, connected_id]
 
@@ -325,11 +330,15 @@ func _make_pair_key(a: int, b: int) -> String:
 	return "%d-%d" % [b, a]
 
 
-func _create_connection_line(from_pos: Vector2, to_pos: Vector2) -> Line2D:
+func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bool = false) -> Line2D:
 	var line := Line2D.new()
 	line.points = [from_pos, to_pos]
-	line.width = 2.0
-	line.default_color = Color(0.4, 0.4, 0.4, 0.6)
+	if is_wormhole:
+		line.width = 1.5
+		line.default_color = Color(0.3, 0.6, 1.0, 0.5)
+	else:
+		line.width = 2.0
+		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
 	connections_container.add_child(line)
 	return line
 
@@ -432,8 +441,12 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 		else:
 			alpha = 0.07
 
-		line.default_color = Color(0.4, 0.4, 0.4, alpha)
-		line.width = 2.0
+		if pair_key in _wormhole_keys:
+			line.default_color = Color(0.3, 0.6, 1.0, alpha)
+			line.width = 1.5
+		else:
+			line.default_color = Color(0.4, 0.4, 0.4, alpha)
+			line.width = 2.0
 
 	_apply_highway_colours()
 

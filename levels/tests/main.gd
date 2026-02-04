@@ -93,7 +93,7 @@ func _ready() -> void:
 	var preset_name: String = chosen_preset if chosen_preset in presets else presets.pick_random()
 	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
 
-	var result: Dictionary = GalaxyGenerator.generate(galaxy_config)
+	var result: Dictionary = GalaxyGenerator.generate(galaxy_config, meta_progression.unlocks)
 	var galaxy_data: GalaxyData = result["galaxy_data"]
 	player.home_node_id = result["player_home_id"]
 	enemy.home_node_id = result["enemy_home_id"]

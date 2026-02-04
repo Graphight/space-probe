@@ -41,7 +41,7 @@ static func get_preset(preset_name: String) -> Dictionary:
 			return {}
 
 
-static func generate(config: Dictionary = {}) -> Dictionary:
+static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dictionary:
 	var node_count: int = config.get("node_count", DEFAULT_NODE_COUNT)
 	var map_size: Vector2 = config.get("map_size", DEFAULT_MAP_SIZE)
 	var min_spacing: float = config.get("min_spacing", DEFAULT_MIN_SPACING)
@@ -77,6 +77,11 @@ static func generate(config: Dictionary = {}) -> Dictionary:
 			continue
 
 		var galaxy_data := _build_galaxy_data(points, connections, player_home, enemy_home)
+
+		if unlocks.get("wormholes", false):
+			var wormhole_rng := RandomNumberGenerator.new()
+			wormhole_rng.seed = base_seed + attempt + 1000
+			_add_wormholes(galaxy_data, wormhole_rng)
 
 		return {
 			"galaxy_data": galaxy_data,
@@ -378,6 +383,67 @@ static func _build_galaxy_data(
 			"regen_rate": resources["regen_rate"],
 		}
 	return data
+
+
+# -- Step 7: Add Wormhole Connections --
+
+static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) -> void:
+	var node_ids: Array = galaxy_data.nodes.keys()
+	var n: int = node_ids.size()
+	if n < 6:
+		return
+
+	# BFS hop distances on the pre-wormhole graph
+	var hop_dists: Dictionary = {}
+	for start_id: int in node_ids:
+		var distances := {start_id: 0}
+		var queue := [start_id]
+		var head := 0
+		while head < queue.size():
+			var current: int = queue[head]
+			head += 1
+			var next_dist: int = distances[current] + 1
+			for neighbor: int in galaxy_data.nodes[current]["connections"]:
+				if neighbor not in distances:
+					distances[neighbor] = next_dist
+					queue.append(neighbor)
+		hop_dists[start_id] = distances
+
+	# Collect candidate pairs that are 4+ hops apart
+	var candidates: Array[Array] = []
+	for i in range(n):
+		for j in range(i + 1, n):
+			var id_a: int = node_ids[i]
+			var id_b: int = node_ids[j]
+			var hops: int = hop_dists[id_a].get(id_b, 0)
+			if hops >= 4:
+				candidates.append([id_a, id_b, hops])
+
+	if candidates.is_empty():
+		return
+
+	# Sort by hop distance descending -- prefer the longest shortcuts
+	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+
+	var wormhole_count: int = rng.randi_range(1, 2)
+	var added := 0
+	var used_nodes: Dictionary = {}
+
+	for candidate in candidates:
+		if added >= wormhole_count:
+			break
+		var id_a: int = candidate[0]
+		var id_b: int = candidate[1]
+		# Don't reuse nodes across wormholes
+		if id_a in used_nodes or id_b in used_nodes:
+			continue
+
+		galaxy_data.nodes[id_a]["connections"].append(id_b)
+		galaxy_data.nodes[id_b]["connections"].append(id_a)
+		galaxy_data.wormhole_pairs.append([id_a, id_b])
+		used_nodes[id_a] = true
+		used_nodes[id_b] = true
+		added += 1
 
 
 # -- Fallback: Load Hardcoded Galaxy --
