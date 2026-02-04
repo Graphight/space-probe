@@ -6,6 +6,8 @@ signal node_depleted(node_id: int)
 
 var factions: Array[Faction] = []
 var galaxy: Galaxy = null
+var combat_system: CombatSystem = null
+var repair_enabled: bool = false
 var depleted_nodes: Dictionary = {}  # node_id -> true (tracks already-depleted nodes)
 
 @onready var timer := $Timer
@@ -18,6 +20,8 @@ func _ready() -> void:
 func _on_timer_timeout() -> void:
 	_extraction_pass()
 	_regen_pass()
+	if repair_enabled:
+		_repair_pass()
 	tick_completed.emit()
 
 
@@ -44,6 +48,19 @@ func _regen_pass() -> void:
 		galaxy.regen_resources(node_id)
 		if node_id in depleted_nodes and galaxy.get_node_resources(node_id) > galaxy.get_node_max_resources(node_id) * 0.25:
 			depleted_nodes.erase(node_id)
+
+
+func _repair_pass() -> void:
+	for node_id: int in galaxy.node_data:
+		var station: Station = galaxy.get_station_at_node(node_id)
+		if not station or not station.is_alive():
+			continue
+		if combat_system and combat_system.is_node_contested(node_id):
+			continue
+		var probes: Array = galaxy.get_probes_at_node(node_id, station.faction)
+		for probe: Area2D in probes:
+			if probe.state == probe.State.IDLE and probe.hp < probe.max_hp:
+				probe.hp = mini(probe.hp + 1, probe.max_hp)
 
 
 func calculate_income(faction: Faction) -> int:

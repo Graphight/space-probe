@@ -6,6 +6,7 @@ var faction: Faction
 var visibility: VisibilitySystem
 var enemy_home_id: int
 
+var repair_enabled: bool = false
 var _cached_home_threat: float = 0.0
 var _cached_enemy_contact: bool = false
 
@@ -106,6 +107,9 @@ func score_retreat(probe: Area2D, target_node_id: int, parting_damage: int) -> f
 
 	if visibility.is_visible(target_node_id):
 		safety += get_faction_power(target_node_id) * 0.5
+
+	if repair_enabled and galaxy.has_faction_station(target_node_id, faction):
+		safety += 1.5
 
 	var hp_ratio: float = float(probe.hp) / float(probe.max_hp)
 	return 3.0 + (1.0 - hp_ratio) * 2.0 + safety

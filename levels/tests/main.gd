@@ -106,6 +106,8 @@ func _ready() -> void:
 
 	economy_system.galaxy = galaxy
 	economy_system.factions.assign([player, enemy])
+	economy_system.combat_system = combat_system
+	economy_system.repair_enabled = meta_progression.is_unlocked("repair_bay")
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
@@ -149,6 +151,7 @@ func _ready() -> void:
 	enemy_ai.galaxy = galaxy
 	enemy_ai.visibility = ai_visibility_system
 	enemy_ai.enemy_home_id = player.home_node_id
+	enemy_ai.repair_enabled = meta_progression.is_unlocked("repair_bay")
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.station_build_requested.connect(_on_enemy_station_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)

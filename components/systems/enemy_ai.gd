@@ -9,6 +9,7 @@ var faction: Faction
 var galaxy: Galaxy
 var visibility: VisibilitySystem
 var evaluator: AIEvaluator
+var repair_enabled: bool = false
 
 var last_visited := {}
 
@@ -24,6 +25,7 @@ var enemy_home_id: int = -1
 
 func initialize() -> void:
 	evaluator = AIEvaluator.new(galaxy, faction, visibility, enemy_home_id)
+	evaluator.repair_enabled = repair_enabled
 	visibility.update_visibility(galaxy, faction)
 
 
