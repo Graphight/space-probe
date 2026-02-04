@@ -9,16 +9,16 @@ var _currency_label: Label
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(360, 400)
+	custom_minimum_size = Vector2(520, 500)
 	anchors_preset = Control.PRESET_CENTER
 	anchor_left = 0.5
 	anchor_top = 0.5
 	anchor_right = 0.5
 	anchor_bottom = 0.5
-	offset_left = -180.0
-	offset_top = -200.0
-	offset_right = 180.0
-	offset_bottom = 200.0
+	offset_left = -260.0
+	offset_top = -250.0
+	offset_right = 260.0
+	offset_bottom = 250.0
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 
@@ -27,7 +27,7 @@ func _init() -> void:
 	style.border_color = Color(0.4, 0.6, 0.8, 0.8)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
-	style.set_content_margin_all(16)
+	style.set_content_margin_all(20)
 	add_theme_stylebox_override("panel", style)
 
 	var root := VBoxContainer.new()
@@ -37,13 +37,13 @@ func _init() -> void:
 	var title := Label.new()
 	title.text = "RESEARCH"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
 	root.add_child(title)
 
 	_currency_label = Label.new()
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_currency_label.add_theme_font_size_override("font_size", 16)
+	_currency_label.add_theme_font_size_override("font_size", 22)
 	_currency_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.4))
 	root.add_child(_currency_label)
 
@@ -56,7 +56,7 @@ func _init() -> void:
 
 	_items_container = VBoxContainer.new()
 	_items_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_items_container.add_theme_constant_override("separation", 8)
+	_items_container.add_theme_constant_override("separation", 12)
 	scroll.add_child(_items_container)
 
 	var close_button := Button.new()
@@ -92,30 +92,30 @@ func _create_unlock_row(id: String, info: Dictionary) -> HBoxContainer:
 
 	var name_label := Label.new()
 	name_label.text = info["name"]
-	name_label.add_theme_font_size_override("font_size", 14)
+	name_label.add_theme_font_size_override("font_size", 20)
 	if info["owned"]:
 		name_label.add_theme_color_override("font_color", Color(0.4, 0.8, 0.4))
 	text_col.add_child(name_label)
 
 	var desc_label := Label.new()
 	desc_label.text = info["description"]
-	desc_label.add_theme_font_size_override("font_size", 11)
+	desc_label.add_theme_font_size_override("font_size", 15)
 	desc_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_label.custom_minimum_size.x = 220
+	desc_label.custom_minimum_size.x = 340
 	text_col.add_child(desc_label)
 
 	if info["owned"]:
 		var owned_label := Label.new()
 		owned_label.text = "OWNED"
-		owned_label.add_theme_font_size_override("font_size", 12)
+		owned_label.add_theme_font_size_override("font_size", 16)
 		owned_label.add_theme_color_override("font_color", Color(0.4, 0.8, 0.4))
 		owned_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(owned_label)
 	else:
 		var buy_button := Button.new()
 		buy_button.text = "%d" % info["cost"]
-		buy_button.custom_minimum_size.x = 50
+		buy_button.custom_minimum_size.x = 70
 		buy_button.disabled = not info["affordable"]
 		buy_button.pressed.connect(_on_buy_pressed.bind(id))
 		buy_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
