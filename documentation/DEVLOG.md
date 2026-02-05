@@ -788,3 +788,74 @@ The biggest risk with meta-progression is power creep. Consulted the godot-game-
 - `components/systems/ai_evaluator.gd` - repair_enabled flag, retreat-to-station bonus
 - `levels/tests/main.gd` - Meta loop wiring, preset picker, hotkeys, data earned display, RunStats tracking
 - `levels/tests/main.tscn` - Research button, DataEarnedLabel, wider game over overlay
+
+---
+
+## 2026-02-05: Demo Polish (Phase 14)
+
+### Context
+Game was feature-complete but not demo-ready. Launched directly into gameplay with no menu, sounds were too loud with no volume control, AI couldn't actually win (probes wandered off captured homeworld), and moving probes one-by-one against enemy stacks was tedious.
+
+Goal: Make it presentable for itch.io and friends, with a path toward Steam NextFest.
+
+### Implemented
+
+**AI Lose Condition Fix:**
+- AI probes now stay at captured player homeworld to complete win condition
+- Added +10.0 strategic score bonus in `AIEvaluator._get_strategic_score()` for probes at captured enemy home
+- AI leaves a skeleton crew to hold while moving the rest of the stack
+
+**Main Menu:**
+- New entry point scene (`components/ui/main_menu.tscn`)
+- Play / Settings / Quit buttons
+- Dark space-themed background
+- Updated `project.godot` to launch menu instead of gameplay
+
+**Settings System:**
+- Settings class (RefCounted) with volume control
+- Persistence to `user://settings.json`
+- Volume slider (0-100% in 5% steps) with test sound button
+- Settings loaded on game start to apply volume during gameplay
+
+**Pause Menu:**
+- Accessible via Escape during gameplay
+- Resume / Settings / Main Menu options
+- Game pauses (`get_tree().paused = true`) when menu open
+- Reuses SettingsMenu component to avoid duplication
+
+**Multi-Unit Selection:**
+- Refactored ProbeManager from single `selected_probe` to `selected_probes` array
+- Shift-click: add to selection
+- Ctrl-click: toggle in selection
+- Plain click: replace selection (or cycle if same node)
+- Backwards compatibility via `selected_probe` getter property
+
+**Multi-Unit Movement:**
+- Right-click moves all selected probes that can reach target
+- Probes at different nodes can be selected together
+- Only adjacent probes move; others stay selected but stationary
+- Parting damage applied per-probe during retreat
+- Dead probes removed from selection array
+
+### Design Decisions
+- **Settings separate from MetaProgression:** Different concerns (player prefs vs game unlocks). Separate files, separate classes.
+- **Pause menu reuses SettingsMenu:** Instantiates the same scene, avoids code duplication.
+- **Multi-select uses RTS conventions:** Shift=add, Ctrl=toggle matches player expectations from other strategy games.
+- **Connection highlighting for first selected only:** With probes at different nodes, highlighting all connections would be visual noise. First selected gets highlights.
+
+### Patterns Learned
+- `process_mode = PROCESS_MODE_ALWAYS` lets UI nodes work while tree is paused
+- Backwards compatibility via getter property (`selected_probe` returning `selected_probes[0]`) allows incremental migration
+- Checking `Input.is_key_pressed()` inside signal handlers works for modifier key detection
+
+### Files Created
+- `components/ui/main_menu.gd` / `.tscn` - Main menu scene
+- `components/ui/settings_menu.gd` / `.tscn` - Settings panel with volume slider
+- `components/ui/pause_menu.gd` / `.tscn` - Pause menu with resume/settings/quit
+- `components/meta/settings.gd` - Settings persistence class
+
+### Files Modified
+- `components/systems/ai_evaluator.gd` - Hold-captured-home bonus (+10.0 score)
+- `components/systems/probe_manager.gd` - Multi-select array, additive/toggle modes, modifier key detection
+- `levels/tests/main.gd` - Pause menu wiring, multi-move handler, settings load, escape key behavior
+- `project.godot` - Changed main scene to main_menu.tscn
