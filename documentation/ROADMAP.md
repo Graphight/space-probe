@@ -304,4 +304,8 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
 - [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
 - [ ] Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)
+- [ ] Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition
+- [ ] Moving only single player units at a time is very limiting when enemy doomstacks on their stations and can move entire fleets
+- [ ] The sounds are really loud, we should implement a settings menu
+- [ ] We don't have a start menu, the game just launches right in
 - [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
