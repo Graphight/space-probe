@@ -66,6 +66,7 @@ var run_stats := RunStats.new()
 @onready var probe_manager := $ProbeManager
 var ai_visibility_system: VisibilitySystem
 var research_menu: ResearchMenu
+var pause_menu: PauseMenu
 
 const AUDIO_POOL_SIZE := 4
 var audio_pool: Array[AudioStreamPlayer] = []
@@ -81,6 +82,11 @@ func _ready() -> void:
 		var player_node := AudioStreamPlayer.new()
 		add_child(player_node)
 		audio_pool.append(player_node)
+
+	pause_menu = preload("res://components/ui/pause_menu.tscn").instantiate()
+	pause_menu.visible = false
+	pause_menu.quit_to_menu.connect(_on_quit_to_menu)
+	$UI.add_child(pause_menu)
 
 	player.id = "player"
 	player.colour = Color(0.3, 0.9, 0.1)
@@ -188,12 +194,18 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if game_session.is_game_over():
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if pause_menu.visible:
+			pause_menu.hide_menu()
+		elif not game_session.is_game_over():
+			pause_menu.show_menu()
 		return
+
+	if game_session.is_game_over() or get_tree().paused:
+		return
+
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
-			KEY_ESCAPE:
-				probe_manager.deselect_all()
 			KEY_Q:
 				_on_build_scout_pressed()
 			KEY_W:
@@ -209,6 +221,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _end_game(player_won: bool) -> void:
 	game_session.game_over = true
 	game_session.game_ended.emit(player_won)
+
+
+func _on_quit_to_menu() -> void:
+	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
 
 
 # === PROBE MANAGEMENT ===
