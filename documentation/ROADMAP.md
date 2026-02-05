@@ -242,54 +242,68 @@
 
 ---
 
-## Current State: Phase 13 Complete
+## Phase 14: Demo Polish [COMPLETE]
 
-A competitive strategy game with procedurally generated galaxies, fog of war, differentiated unit types, station-based territory control, a fog-aware utility AI, and roguelike-style meta-progression:
+**Goal:** Make the game presentable for itch.io / friends, with a path toward Steam NextFest.
+
+- [x] Fix AI lose condition bug (AI now stays at captured player home to complete win)
+- [x] Main menu (Play / Settings / Quit)
+- [x] Settings menu with volume slider and test button
+- [x] Settings persistence to user://settings.json
+- [x] Pause menu (Escape key) with Resume / Settings / Main Menu
+- [x] Game pauses when pause menu is open
+- [x] Multi-unit selection (Shift-click to add, Ctrl-click to toggle)
+- [x] Multi-unit movement (right-click moves all selected probes that can reach target)
+
+**Design decisions:**
+- Settings separate from MetaProgression (different concerns: player prefs vs game unlocks)
+- Pause menu reuses SettingsMenu component to avoid duplication
+- Multi-select uses standard RTS conventions (Shift=add, Ctrl=toggle)
+- Probes at different nodes can be selected together; only those adjacent to target will move
+
+---
+
+## Current State: Phase 14 Complete
+
+A demo-ready competitive strategy game with proper menu scaffolding, settings persistence, and quality-of-life improvements:
+
+**New in Phase 14:**
+- Main menu as game entry point (no more launching directly into gameplay)
+- Settings with volume control, persisted across sessions
+- Pause menu accessible via Escape during gameplay
+- Multi-unit selection and movement (finally can move stacks efficiently)
+- AI properly holds captured player home to complete win condition
+
+**Core features:**
 - Meta-progression with persistent currency ("Data") earned per run
 - Point-buy research menu with 4 unlocks (map selection, wormholes, repair bay, dense nebula)
 - AI uses scored action queue (lightweight utility AI) -- evaluates all candidate actions numerically, executes in score order
 - AI has its own fog of war (separate VisibilitySystem instance), makes decisions based only on what it can see
 - AI defends home when threatened, attacks enemy homeworld when strong, retreats damaged probes
 - AI adapts tick speed to game state (faster under pressure, slower during peaceful expansion)
-- AI makes contextual build decisions (probe type, station placement, spawn location all scored)
-- AI retreats to stations for repair when repair bay is unlocked
 - Stations as buildable structures (35 metal) that anchor territory and enable probe production
-- Repair bay: stations heal idle probes 1 HP/tick outside combat (both sides, when unlocked)
-- Wormholes: 1-2 long-distance connections between nodes 4+ hops apart (when unlocked)
-- Galaxy preset selection or random (map selection unlock)
-- Four galaxy presets: dense_cluster, corridor, open_field, dense_nebula (last one unlockable)
 - Two probe types: Scout (fast, extended vision, fragile) and Fighter (strong, durable, standard speed)
 - Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
-- Unknown nodes fully hidden -- galaxy is discovered through exploration
 - Procedural galaxy generation via Poisson disc sampling + proximity graph
-- Resource gradient creates natural economic pressure toward contested frontier
-- Tick-based combat with pooled stats and HP-based frontline (stations included)
-- Retreat mechanics with consequences (both player and AI)
 - Win/lose conditions (hold enemy home for 10s)
 
 **Architecture:**
-- MetaProgression (RefCounted) holds currency, unlocks, save/load. Loaded by main.gd, passed where needed.
-- RunStats (RefCounted) tracks per-run performance metrics for currency calculation
-- ResearchMenu (PanelContainer) built programmatically, shown on game over overlay
+- MainMenu, PauseMenu, SettingsMenu in components/ui/
+- Settings (RefCounted) handles volume and persistence to user://settings.json
+- MetaProgression (RefCounted) holds currency, unlocks, save/load
+- ProbeManager supports multi-selection via selected_probes array
 - AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
 - Separate VisibilitySystem instances for player (display/fog) and AI (decision-making)
-- Galaxy pre-computes BFS hop distances at init for O(1) strategic distance lookups
-- Station class (RefCounted) is a lightweight data object tracked in Galaxy's node_stations dictionary
-- ProbeManager system owns probe factory, selection state, and build logic
-- Probe class has centralized ProbeType enum and PROBE_STATS dictionary
-- GalaxyGenerator static utility produces GalaxyData from parameter dictionaries, accepts unlocks for wormholes
-- Galaxy component owns map data, ownership, resources, stations, display, and probe repositioning
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
 - main.gd is purely a level coordinator
-- GalaxyData resource serves both generated and hardcoded layouts, tracks wormhole pairs
 
 **Known limitations:**
-- No multi-unit movement (sending probes one-by-one is tedious against stacks)
 - Station build indicators are solid rings at low opacity (functional but not pretty)
 - Research menu uses fixed pixel sizes (not responsive to screen resolution)
 - Wormhole visual distinction is colour-only (blue vs grey), could be more prominent
+- Debug hotkeys (O=win, L=lose) still active -- should be gated before release
 
-**Strategic direction:** Core loop has meta-progression adding run variety. Next steps could include new probe types (higher risk), automation QoL, or difficulty settings.
+**Strategic direction:** Demo-ready for itch.io. Next steps could include new probe types (higher risk), automation QoL, difficulty settings, or visual polish for Steam.
 
 ---
 
@@ -304,8 +318,8 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
 - [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
 - [ ] Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)
-- [ ] Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition
-- [ ] Moving only single player units at a time is very limiting when enemy doomstacks on their stations and can move entire fleets
-- [ ] The sounds are really loud, we should implement a settings menu
-- [ ] We don't have a start menu, the game just launches right in
+- [x] ~~Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition~~ - Fixed in Phase 14, AI gets +10 score bonus to stay at captured enemy home
+- [x] ~~Moving only single player units at a time is very limiting~~ - Fixed in Phase 14, multi-select with Shift/Ctrl, multi-move on right-click
+- [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
+- [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
 - [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
