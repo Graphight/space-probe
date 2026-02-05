@@ -38,6 +38,15 @@ func is_peaceful() -> bool:
 func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 	var vis_state: int = visibility.get_node_visibility(target_node_id)
 
+	# Economy protection: don't orphan our last income source
+	if _would_orphan_economy(probe):
+		# Only allow moves to safe owned territory
+		var target_owner: Faction = galaxy.get_node_owner(target_node_id)
+		if target_owner != faction:
+			return -1.0
+		if vis_state != VisibilitySystem.Visibility.VISIBLE:
+			return -1.0
+
 	if vis_state == VisibilitySystem.Visibility.UNKNOWN:
 		var score := 0.5
 		if target_node_id == last_node_id:
@@ -325,3 +334,20 @@ func _get_node_value(node_id: int) -> float:
 			break
 
 	return value
+
+
+func _would_orphan_economy(probe: Area2D) -> bool:
+	# Check if moving this probe would leave all our stations without probes
+	var station_nodes: Array = galaxy.get_faction_station_nodes(faction)
+	if station_nodes.is_empty():
+		return false
+
+	var probes_at_stations := 0
+	for station_id: int in station_nodes:
+		var probes_here: Array = galaxy.get_probes_at_node(station_id, faction)
+		for p: Area2D in probes_here:
+			if p != probe and p.state == p.State.IDLE:
+				probes_at_stations += 1
+
+	# If no other idle probes at any station, this probe is the last economy guardian
+	return probes_at_stations == 0

@@ -854,8 +854,14 @@ Goal: Make it presentable for itch.io and friends, with a path toward Steam Next
 - `components/ui/pause_menu.gd` / `.tscn` - Pause menu with resume/settings/quit
 - `components/meta/settings.gd` - Settings persistence class
 
+**AI Economy Protection (late addition):**
+- AI was suiciding its only probe through wormholes into player home, orphaning its economy
+- Added `_would_orphan_economy()` check in AIEvaluator
+- If moving a probe would leave all stations without idle probes, AI only allows moves to safe owned territory
+- Prevents early-game suicide and late-game economy collapse
+
 ### Files Modified
-- `components/systems/ai_evaluator.gd` - Hold-captured-home bonus (+10.0 score)
+- `components/systems/ai_evaluator.gd` - Hold-captured-home bonus (+10.0 score), economy orphan protection
 - `components/systems/probe_manager.gd` - Multi-select array, additive/toggle modes, modifier key detection
 - `levels/tests/main.gd` - Pause menu wiring, multi-move handler, settings load, escape key behavior
 - `project.godot` - Changed main scene to main_menu.tscn
