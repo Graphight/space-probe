@@ -74,6 +74,7 @@ var audio_pool: Array[AudioStreamPlayer] = []
 # === LIFECYCLE ===
 
 func _ready() -> void:
+	var _settings := Settings.new()
 	meta_progression.load_from_disk()
 
 	for i in AUDIO_POOL_SIZE:

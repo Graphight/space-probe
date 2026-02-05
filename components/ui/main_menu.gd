@@ -1,10 +1,17 @@
 extends Control
 
+var settings_menu: SettingsMenu
+
 
 func _ready() -> void:
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
+
+	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
+	settings_menu.visible = false
+	settings_menu.closed.connect(_on_settings_closed)
+	add_child(settings_menu)
 
 
 func _on_play_pressed() -> void:
@@ -12,7 +19,11 @@ func _on_play_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
-	pass
+	settings_menu.visible = true
+
+
+func _on_settings_closed() -> void:
+	settings_menu.visible = false
 
 
 func _on_quit_pressed() -> void:
