@@ -117,8 +117,8 @@ class_name Probe
 enum ProbeType { SCOUT, FIGHTER }
 
 const PROBE_STATS := {
-    ProbeType.SCOUT:   {strength: 1, defence: 0, hp: 3, max_hp: 3, cost: 7,  speed_multiplier: 1.5, has_extended_vision: true},
-    ProbeType.FIGHTER:  {strength: 2, defence: 1, hp: 6, max_hp: 6, cost: 14, speed_multiplier: 1.0, has_extended_vision: false},
+	ProbeType.SCOUT:   {strength: 1, defence: 0, hp: 3, max_hp: 3, cost: 7,  speed_multiplier: 1.5, has_extended_vision: true},
+	ProbeType.FIGHTER:  {strength: 2, defence: 1, hp: 6, max_hp: 6, cost: 14, speed_multiplier: 1.0, has_extended_vision: false},
 }
 
 var faction: Faction
@@ -477,16 +477,7 @@ Main (Node2D) - level coordinator
 │   └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible()
 │   └── Signals: visibility_changed
 └── AIVisibilitySystem (Node) [Enemy]
-    └── Same class as VisibilitySystem, separate instance for AI faction
-    └── Updated on AI probe arrival, death, build, and station build
-    └── Passed to AIEvaluator for fog-filtered decision queries
+	└── Same class as VisibilitySystem, separate instance for AI faction
+	└── Updated on AI probe arrival, death, build, and station build
+	└── Passed to AIEvaluator for fog-filtered decision queries
 ```
-
-## Tech Debt
-
-- [ ] All systems should listen for a `game_ended` signal from Main/GameSession instead of Main reaching into each system's timer to stop it
-- [ ] Research menu uses fixed pixel sizes (not responsive to screen resolution)
-- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
-- [ ] Wormhole visual distinction is colour-only (blue vs grey), could be more prominent (dashed lines, particles)
-- [x] ~~`_enemy_try_build_probe()` can blow up with "Out of bounds (-1)"~~ - EnemyAI now a separate system
-- [x] ~~Probes in transit still generate income~~ - Fixed in Phase 6 (only IDLE probes at owned nodes generate income)
