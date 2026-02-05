@@ -323,3 +323,4 @@ Items to address when convenient, not blocking progress.
 - [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
 - [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
 - [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
+- [ ] Enemy AI can soft-lock itself by suiciding its first probe through a wormhole into your home system, therefore losing its only economy generator, this shouldn't happen
