@@ -64,8 +64,14 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
+[node name="TestButton" type="Button" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(80, 28)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Test"
+
 [node name="Spacer" type="Control" parent="Panel/VBoxContainer"]
-custom_minimum_size = Vector2(0, 16)
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
 [node name="BackButton" type="Button" parent="Panel/VBoxContainer"]
