@@ -235,6 +235,12 @@ func _get_strategic_score(probe: Area2D, target_node_id: int) -> float:
 		if my_power >= enemy_power:
 			score += 4.0
 
+	# Hold captured enemy home - critical for win condition
+	if target_node_id == enemy_home_id:
+		var owner: Faction = galaxy.get_node_owner(enemy_home_id)
+		if owner == faction:
+			score += 10.0
+
 	# Defend friendly stations under visible threat
 	if visibility.is_visible(target_node_id):
 		var station: Station = galaxy.get_station_at_node(target_node_id)
