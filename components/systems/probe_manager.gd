@@ -11,8 +11,14 @@ var galaxy: Galaxy
 var visibility_system: VisibilitySystem
 var game_session: GameSession
 var player: Faction
-var selected_probe: Area2D = null
+var selected_probes: Array[Area2D] = []
 var selected_station_node: int = -1
+
+
+# Backwards compatibility - returns first selected probe
+var selected_probe: Area2D:
+	get:
+		return selected_probes[0] if not selected_probes.is_empty() else null
 
 
 func create_probe(node_id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT) -> Probe:
@@ -31,23 +37,39 @@ func create_probe(node_id: int, faction: Faction, type: Probe.ProbeType = Probe.
 	return probe
 
 
-func select_probe(probe: Area2D) -> void:
-	if selected_probe:
-		selected_probe.set_selected(false)
+func select_probe(probe: Area2D, additive: bool = false, toggle: bool = false) -> void:
+	if toggle and probe in selected_probes:
+		probe.set_selected(false)
+		selected_probes.erase(probe)
+	elif additive:
+		if probe and probe not in selected_probes:
+			probe.set_selected(true)
+			selected_probes.append(probe)
+	else:
+		for p: Probe in selected_probes:
+			if is_instance_valid(p):
+				p.set_selected(false)
+		selected_probes.clear()
+		if probe:
+			probe.set_selected(true)
+			selected_probes.append(probe)
+
 	galaxy.clear_connection_highlights(visibility_system)
-	selected_probe = probe
 	selected_station_node = -1
-	if probe:
-		probe.set_selected(true)
-		if probe.current_node_id >= 0:
-			galaxy.highlight_connections(probe.current_node_id, probe.faction.colour)
+
+	if not selected_probes.is_empty():
+		var first: Area2D = selected_probes[0]
+		if first.current_node_id >= 0:
+			galaxy.highlight_connections(first.current_node_id, first.faction.colour)
+
 	selection_changed.emit()
 
 
 func select_station_node(node_id: int) -> void:
-	if selected_probe:
-		selected_probe.set_selected(false)
-		selected_probe = null
+	for p: Probe in selected_probes:
+		if is_instance_valid(p):
+			p.set_selected(false)
+	selected_probes.clear()
 	galaxy.clear_connection_highlights(visibility_system)
 	selected_station_node = node_id
 	if node_id >= 0:
@@ -55,12 +77,22 @@ func select_station_node(node_id: int) -> void:
 	selection_changed.emit()
 
 
-func deselect_probe() -> void:
+func deselect_all() -> void:
 	select_probe(null)
 
 
 func get_selected() -> Area2D:
-	return selected_probe
+	return selected_probes[0] if not selected_probes.is_empty() else null
+
+
+func get_all_selected() -> Array[Area2D]:
+	return selected_probes.duplicate()
+
+
+func remove_from_selection(probe: Area2D) -> void:
+	if probe in selected_probes:
+		probe.set_selected(false)
+		selected_probes.erase(probe)
 
 
 func build_probe(type: Probe.ProbeType) -> bool:
@@ -71,8 +103,9 @@ func build_probe(type: Probe.ProbeType) -> bool:
 		return false
 
 	var spawn_id := -1
-	if selected_probe and selected_probe.state == selected_probe.State.IDLE:
-		spawn_id = selected_probe.current_node_id
+	var first_selected: Area2D = get_selected()
+	if first_selected and first_selected.state == first_selected.State.IDLE:
+		spawn_id = first_selected.current_node_id
 	elif selected_station_node >= 0:
 		spawn_id = selected_station_node
 
@@ -90,29 +123,57 @@ func on_probe_clicked(probe: Area2D) -> void:
 	_on_probe_clicked(probe)
 
 
-func on_node_left_clicked(node_id: int) -> void:
+func on_node_left_clicked(node_id: int, shift_held: bool = false, ctrl_held: bool = false) -> void:
 	var probes_at_node: Array = galaxy.get_probes_at_node(node_id)
 
-	if probes_at_node.is_empty():
+	# Filter to player probes only
+	var player_probes: Array[Area2D] = []
+	for p: Probe in probes_at_node:
+		if p.faction == player:
+			player_probes.append(p)
+
+	if player_probes.is_empty():
 		if galaxy.has_faction_station(node_id, player):
 			select_station_node(node_id)
 		return
 
-	if selected_probe and selected_probe.current_node_id == node_id:
-		var idx := probes_at_node.find(selected_probe)
-		var next_idx := (idx + 1) % probes_at_node.size()
-		select_probe(probes_at_node[next_idx])
+	if shift_held:
+		for p: Probe in player_probes:
+			if p not in selected_probes:
+				select_probe(p, true)
+	elif ctrl_held:
+		select_probe(player_probes[0], false, true)
 	else:
-		select_probe(probes_at_node[0])
+		var current: Area2D = get_selected()
+		if current and current.current_node_id == node_id:
+			var idx := player_probes.find(current)
+			var next_idx := (idx + 1) % player_probes.size()
+			select_probe(player_probes[next_idx])
+		else:
+			select_probe(player_probes[0])
 
 
 func _on_probe_clicked(probe: Area2D) -> void:
-	if selected_probe == probe:
-		var id: int = probe.current_node_id
-		var probes_at_node: Array = galaxy.get_probes_at_node(id)
-		if probes_at_node.size() > 1:
-			var idx := probes_at_node.find(probe)
-			var next_idx := (idx + 1) % probes_at_node.size()
-			select_probe(probes_at_node[next_idx])
+	if probe.faction != player:
+		return
+
+	var shift_held: bool = Input.is_key_pressed(KEY_SHIFT)
+	var ctrl_held: bool = Input.is_key_pressed(KEY_CTRL)
+
+	if shift_held:
+		select_probe(probe, true)
+	elif ctrl_held:
+		select_probe(probe, false, true)
 	else:
-		select_probe(probe)
+		if probe in selected_probes and selected_probes.size() == 1:
+			var id: int = probe.current_node_id
+			var player_probes: Array[Area2D] = []
+			for p: Probe in galaxy.get_probes_at_node(id):
+				if p.faction == player:
+					player_probes.append(p)
+			if player_probes.size() > 1:
+				var idx := player_probes.find(probe)
+				var next_idx := (idx + 1) % player_probes.size()
+				select_probe(player_probes[next_idx])
+		else:
+			select_probe(probe)

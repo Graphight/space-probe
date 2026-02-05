@@ -193,7 +193,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
 			KEY_ESCAPE:
-				probe_manager.deselect_probe()
+				probe_manager.deselect_all()
 			KEY_Q:
 				_on_build_scout_pressed()
 			KEY_W:
@@ -242,50 +242,68 @@ func _on_selection_changed() -> void:
 
 
 func _on_node_left_clicked(id: int) -> void:
-	probe_manager.on_node_left_clicked(id)
+	var shift_held: bool = Input.is_key_pressed(KEY_SHIFT)
+	var ctrl_held: bool = Input.is_key_pressed(KEY_CTRL)
+	probe_manager.on_node_left_clicked(id, shift_held, ctrl_held)
 
 
 func _on_node_right_clicked(id: int) -> void:
 	if game_session.is_game_over():
 		return
-	var selected: Area2D = probe_manager.get_selected()
-	if not selected:
+
+	var all_selected: Array[Area2D] = probe_manager.get_all_selected()
+	if all_selected.is_empty():
 		return
-	if selected.state != selected.State.IDLE:
+
+	# Find probes that can actually move to target
+	var movable_probes: Array[Area2D] = []
+	for probe in all_selected:
+		if probe.state != probe.State.IDLE:
+			continue
+		if probe.current_node_id == id:
+			continue
+		if not galaxy.are_nodes_connected(probe.current_node_id, id):
+			continue
+		movable_probes.append(probe)
+
+	if movable_probes.is_empty():
 		_play_sound(SFX_ERROR)
 		return
 
-	var current_id: int = selected.current_node_id
-	if current_id == id:
-		return
-
-	if not galaxy.are_nodes_connected(current_id, id):
-		_play_sound(SFX_ERROR)
-		return
-
-	# Handle retreat - take parting damage if leaving combat
-	if combat_system.is_node_contested(current_id):
-		var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
-		var enemy_s: int = enemy_stats["strength"]
-		var player_d: int = selected.defence
-		var parting_damage := maxi(enemy_s - player_d, 1)
-		selected.take_damage(parting_damage)
-
-		if not is_instance_valid(selected) or not selected.is_alive():
-			return
-
+	var nodes_to_reposition: Array[int] = []
 	var target_pos: Vector2 = galaxy.get_node_position(id)
-	selected.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id, selected.speed_multiplier))
+
+	for probe in movable_probes:
+		var current_id: int = probe.current_node_id
+
+		# Handle retreat - take parting damage if leaving combat
+		if combat_system.is_node_contested(current_id):
+			var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
+			var enemy_s: int = enemy_stats["strength"]
+			var player_d: int = probe.defence
+			var parting_damage := maxi(enemy_s - player_d, 1)
+			probe.take_damage(parting_damage)
+
+			if not is_instance_valid(probe) or not probe.is_alive():
+				continue
+
+		probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id, probe.speed_multiplier))
+
+		if current_id not in nodes_to_reposition:
+			nodes_to_reposition.append(current_id)
+
 	_update_visibility()
 	galaxy.clear_connection_highlights(visibility_system)
-	_reposition_probes(current_id)
-	_update_node_display(current_id)
+
+	for node_id in nodes_to_reposition:
+		_reposition_probes(node_id)
+		_update_node_display(node_id)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	var was_fogged: bool = not visibility_system.is_visible(id)
 
-	if probe == probe_manager.selected_probe:
+	if probe in probe_manager.selected_probes:
 		galaxy.clear_connection_highlights(visibility_system)
 		galaxy.highlight_connections(id, probe.faction.colour)
 
@@ -417,8 +435,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
 	_spawn_death_effect(probe.position)
 
-	if probe_manager.selected_probe == probe:
-		probe_manager.selected_probe = null
+	probe_manager.remove_from_selection(probe)
 
 	_update_visibility()
 	_reposition_probes(node_id)
