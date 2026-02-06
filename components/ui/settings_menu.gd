@@ -6,7 +6,6 @@ signal closed
 const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 
 var settings: Settings
-var audio_player: AudioStreamPlayer
 
 @onready var master_volume_slider: HSlider = $Panel/VBoxContainer/MasterVolumeSlider
 @onready var master_volume_label: Label = $Panel/VBoxContainer/MasterVolumeLabel
@@ -27,9 +26,6 @@ func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	$Panel/VBoxContainer/RestartNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
-
-	audio_player = AudioStreamPlayer.new()
-	add_child(audio_player)
 
 	settings = Settings.new()
 	master_volume_slider.value = settings.master_volume
@@ -89,8 +85,7 @@ func _update_volume_labels() -> void:
 
 
 func _on_test_pressed() -> void:
-	audio_player.stream = SFX_TEST
-	audio_player.play()
+	AudioManager.play_sfx(SFX_TEST)
 
 
 func _apply_palette() -> void:
