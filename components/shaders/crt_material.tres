@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://components/shaders/crt_effect.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/scanline_intensity = 0.08
+shader_parameter/scanline_frequency = 400.0
+shader_parameter/glow_intensity = 0.15
+shader_parameter/glow_radius = 1.5
+shader_parameter/vignette_intensity = 0.2
+shader_parameter/chromatic_aberration = 0.3
+shader_parameter/noise_intensity = 0.015
