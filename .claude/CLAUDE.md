@@ -2,10 +2,10 @@
 
 Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 
+
 ## Development Approach
 - **Claude implements, user reviews and extends** - Focus on learning patterns, not fighting syntax
 - **Aggressive scope policing** - Flag any feature creep immediately. Additions require conscious justification.
-- **Walking skeleton first** - Get to playable fast. Prove the loop is fun before adding features.
 - **Feedback loop priority** - If something delays "playable", it's probably wrong.
 
 ## Do Nots
@@ -35,6 +35,7 @@ Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 - Use type hinting for function and class parameters
 - No emojis or glyphs, only use standard keyboard options
 
+
 ### GDScript Reserved Names
 Avoid these method/property names - they shadow built-in Node/Object methods:
 - `get_position`, `set_position` - Node2D transform
@@ -52,15 +53,18 @@ When naming methods that could collide, prefix with context (e.g., `get_node_pos
 
 The game uses a vector/terminal aesthetic with CRT post-processing.
 
+
 ### Key Files
 - `components/theme/terminal_colors.gd` - Color palette with HSV-based presets (green/amber/cyan)
 - `components/theme/terminal_theme.gd` - Godot Theme factory for UI styling
 - `components/shaders/crt_effect.gdshader` - Post-process shader (scanlines, glow, vignette)
 
+
 ### Color System
 - Call `TerminalColors.recalculate(palette_name)` to switch palettes at runtime
 - Palette choice persisted in Settings, loaded in `main_menu._ready()`
 - Accent colors (ACCENT_DANGER, ACCENT_WARNING, ACCENT_WORMHOLE) are fixed for semantic meaning
+
 
 ### Visual Elements
 - Galaxy nodes: Vector drawn via `_draw()` (circles, squares for stations, double-circle for homeworlds)
