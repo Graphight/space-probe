@@ -13,7 +13,7 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Moving only single player units at a time is very limiting~~ - Fixed in Phase 14, multi-select with Shift/Ctrl, multi-move on right-click
 - [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
 - [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
-- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
+- [x] ~~Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release~~ - Fixed: gated behind `OS.is_debug_build()` using match guards
 - [x] ~~Enemy AI can soft-lock itself by suiciding its first probe through a wormhole into your home system~~ - Fixed: AI won't move its last economy-generating probe into unknown/enemy territory
 - [ ] The enemy AI doesn't sit still, this causes it to not win fights as it only exists for one combat turn then takes the retreat damage
 - [ ] There is a fundamental issue with the win/lose condition, the win condition is higher in the if/else so will overwrite the lose condition if it is occurring, both should be possible simultaenously

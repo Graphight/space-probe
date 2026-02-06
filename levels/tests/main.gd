@@ -220,9 +220,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_build_station_pressed()
 			KEY_E:
 				_on_build_fighter_pressed()
-			KEY_O:
+			KEY_O when OS.is_debug_build():
 				_end_game(true)
-			KEY_L:
+			KEY_L when OS.is_debug_build():
 				_end_game(false)
 
 
