@@ -437,7 +437,7 @@ func _on_combat_started(node_id: int) -> void:
 
 func _on_combat_tick_completed(node_id: int) -> void:
 	if visibility_system.is_visible(node_id):
-		AudioManager.play_sfx(SFX_FIGHTING.pick_random())
+		AudioManager.play_sfx(SFX_FIGHTING.pick_random(), 1.0, -8.0)
 	_update_node_display(node_id)
 
 
@@ -448,7 +448,7 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 
 
 func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
-	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.7)
+	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.7, -8.0)
 	galaxy.update_station_highways(player)
 	_update_node_display(node_id)
 	_update_ui()
@@ -456,7 +456,7 @@ func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
 
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
-	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.9)
+	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.9, -8.0)
 	_spawn_death_effect(probe.position)
 
 	probe_manager.remove_from_selection(probe)
@@ -469,7 +469,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	if visibility_system.is_visible(node_id):
-		AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 1.1)
+		AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 1.1, -8.0)
 		_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
 	ai_visibility_system.update_visibility(galaxy, enemy)
