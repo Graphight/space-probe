@@ -218,7 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_Q:
 				_on_build_scout_pressed()
-			KEY_W:
+			KEY_R:
 				_on_build_station_pressed()
 			KEY_E:
 				_on_build_fighter_pressed()
