@@ -6,6 +6,7 @@ const AMBIENT_BUS := "Ambient"
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _ambient_player: AudioStreamPlayer
+var _ambient_tracks: Array[AudioStream] = []
 
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
 
 	_ambient_player = AudioStreamPlayer.new()
 	_ambient_player.bus = AMBIENT_BUS
+	_ambient_player.finished.connect(_on_ambient_finished)
 	add_child(_ambient_player)
 
 
@@ -31,6 +33,16 @@ func play_sfx(stream: AudioStream, pitch: float = 1.0, volume_db: float = 0.0) -
 
 
 func play_ambient(stream: AudioStream, crossfade: float = 1.0) -> void:
+	_ambient_tracks = []
+	_play_ambient_stream(stream, crossfade)
+
+
+func play_ambient_random(tracks: Array[AudioStream], crossfade: float = 1.0) -> void:
+	_ambient_tracks = tracks
+	_play_ambient_stream(tracks.pick_random(), crossfade)
+
+
+func _play_ambient_stream(stream: AudioStream, crossfade: float) -> void:
 	if _ambient_player.playing and crossfade > 0.0:
 		var tween := create_tween()
 		tween.tween_property(_ambient_player, "volume_db", -80.0, crossfade)
@@ -63,3 +75,11 @@ func stop_ambient(fade_out: float = 1.0) -> void:
 
 func is_ambient_playing() -> bool:
 	return _ambient_player.playing
+
+
+func _on_ambient_finished() -> void:
+	if _ambient_tracks.size() > 0:
+		_ambient_player.stream = _ambient_tracks.pick_random()
+		_ambient_player.play()
+	elif _ambient_player.stream:
+		_ambient_player.play()

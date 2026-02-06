@@ -83,7 +83,7 @@ func _ready() -> void:
 	meta_progression.load_from_disk()
 
 	_setup_crt_effect()
-	AudioManager.play_ambient(AMBIENT_GAMEPLAY.pick_random())
+	AudioManager.play_ambient_random(AMBIENT_GAMEPLAY)
 
 	var ui_theme := TerminalTheme.create_theme()
 	terminal_panel.theme = ui_theme
