@@ -19,17 +19,6 @@ const PROBE_STATS := {
 	},
 }
 
-const TEXTURES := {
-	ProbeType.SCOUT: {
-		true: preload("res://assets/kenney_simple-space/PNG/Default/ship_B.png"),
-		false: preload("res://assets/kenney_simple-space/PNG/Default/enemy_B.png"),
-	},
-	ProbeType.FIGHTER: {
-		true: preload("res://assets/kenney_simple-space/PNG/Default/ship_A.png"),
-		false: preload("res://assets/kenney_simple-space/PNG/Default/enemy_A.png"),
-	},
-}
-
 var faction: Faction
 var current_node_id: int = -1
 var state: State = State.IDLE
@@ -54,6 +43,39 @@ func _ready() -> void:
 	input_event.connect(_on_input_event)
 
 
+func _draw() -> void:
+	var color: Color = faction.colour if faction else TerminalColors.PHOSPHOR_NORMAL
+	match probe_type:
+		ProbeType.SCOUT:
+			_draw_scout(color)
+		ProbeType.FIGHTER:
+			_draw_fighter(color)
+
+
+func _draw_scout(color: Color) -> void:
+	var points: PackedVector2Array = [
+		Vector2(0, -8),
+		Vector2(-5, 6),
+		Vector2(5, 6),
+		Vector2(0, -8)
+	]
+	draw_polyline(points, color, 1.5, true)
+	draw_circle(Vector2(0, 1), 1.5, color * 0.7)
+
+
+func _draw_fighter(color: Color) -> void:
+	var points: PackedVector2Array = [
+		Vector2(0, -10),
+		Vector2(-7, 8),
+		Vector2(7, 8),
+		Vector2(0, -10)
+	]
+	draw_polyline(points, color, 2.0, true)
+	draw_line(Vector2(-7, 8), Vector2(-10, 4), color, 1.5, true)
+	draw_line(Vector2(7, 8), Vector2(10, 4), color, 1.5, true)
+	draw_circle(Vector2(0, 1), 2.5, color * 0.5)
+
+
 func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT) -> void:
 	probe_type = type
 	faction = f
@@ -69,8 +91,7 @@ func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOU
 
 	add_to_group("probes")
 	add_to_group(faction.get_group_name())
-	modulate = faction.colour
-	$Sprite2D.texture = TEXTURES[type][faction.is_player_controlled]
+	queue_redraw()
 
 
 func _create_selection_indicator() -> void:
@@ -80,10 +101,10 @@ func _create_selection_indicator() -> void:
 
 	var ring := Line2D.new()
 	ring.width = 2.0
-	ring.default_color = Color(1.0, 0.9, 0.2, 0.8)
+	ring.default_color = TerminalColors.ACCENT_WARNING
 	var points: Array[Vector2] = []
-	var radius := 18.0
-	for i in range(17):
+	var radius := 14.0
+	for i: int in range(17):
 		var angle := i * TAU / 16
 		points.append(Vector2(cos(angle), sin(angle)) * radius)
 	ring.points = points
@@ -133,8 +154,8 @@ func die() -> void:
 	set_deferred("monitorable", false)
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(self, "scale", Vector2(1.5, 1.5), 0.2)
-	tween.tween_property(self, "modulate:a", 0.0, 0.2)
+	tween.tween_property(self, "scale", Vector2(2.0, 2.0), 0.25)
+	tween.tween_property(self, "modulate:a", 0.0, 0.25)
 	tween.chain().tween_callback(queue_free)
 
 
