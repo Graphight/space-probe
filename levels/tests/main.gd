@@ -78,6 +78,8 @@ func _ready() -> void:
 	var _settings := Settings.new()
 	meta_progression.load_from_disk()
 
+	_setup_crt_effect()
+
 	for i in AUDIO_POOL_SIZE:
 		var player_node := AudioStreamPlayer.new()
 		add_child(player_node)
@@ -89,11 +91,11 @@ func _ready() -> void:
 	$UI.add_child(pause_menu)
 
 	player.id = "player"
-	player.colour = Color(0.3, 0.9, 0.1)
+	player.colour = TerminalColors.FACTION_PLAYER
 	player.is_player_controlled = true
 
 	enemy.id = "enemy"
-	enemy.colour = Color(1.0, 0.3, 0.3)
+	enemy.colour = TerminalColors.FACTION_ENEMY
 	enemy.is_player_controlled = false
 
 	var presets := ["dense_cluster", "corridor", "open_field"]
@@ -504,10 +506,10 @@ func _on_game_ended(player_won: bool) -> void:
 
 	if player_won:
 		game_over_label.text = "VICTORY"
-		game_over_label.add_theme_color_override("font_color", Color(0.2, 1.0, 0.6))
+		game_over_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	else:
 		game_over_label.text = "DEFEAT"
-		game_over_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
+		game_over_label.add_theme_color_override("font_color", TerminalColors.ACCENT_DANGER)
 
 	data_earned_label.text = "+%d Data (Total: %d)" % [data_earned, meta_progression.currency]
 
@@ -530,7 +532,7 @@ func _build_preset_picker() -> void:
 	label.text = "Next map:"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 14)
-	label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+	label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	container.add_child(label)
 
 	var button_row := HBoxContainer.new()
@@ -638,6 +640,17 @@ func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
 
 
 # === EFFECTS ===
+
+func _setup_crt_effect() -> void:
+	var crt_layer := CanvasLayer.new()
+	crt_layer.layer = 100
+	var crt_rect := ColorRect.new()
+	crt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	crt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crt_rect.material = preload("res://components/shaders/crt_material.tres")
+	crt_layer.add_child(crt_rect)
+	add_child(crt_layer)
+
 
 func _spawn_death_effect(pos: Vector2) -> void:
 	var effect := Sprite2D.new()
