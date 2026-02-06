@@ -70,10 +70,6 @@ var ai_visibility_system: VisibilitySystem
 var research_menu: ResearchMenu
 var pause_menu: PauseMenu
 
-const AUDIO_POOL_SIZE := 4
-var audio_pool: Array[AudioStreamPlayer] = []
-
-
 # === LIFECYCLE ===
 
 func _ready() -> void:
@@ -81,11 +77,6 @@ func _ready() -> void:
 	meta_progression.load_from_disk()
 
 	_setup_crt_effect()
-
-	for i in AUDIO_POOL_SIZE:
-		var player_node := AudioStreamPlayer.new()
-		add_child(player_node)
-		audio_pool.append(player_node)
 
 	var ui_theme := TerminalTheme.create_theme()
 	terminal_panel.theme = ui_theme
@@ -293,7 +284,7 @@ func _on_node_right_clicked(id: int) -> void:
 		movable_probes.append(probe)
 
 	if movable_probes.is_empty():
-		_play_sound(SFX_ERROR)
+		AudioManager.play_sfx(SFX_ERROR)
 		return
 
 	var nodes_to_reposition: Array[int] = []
@@ -347,7 +338,7 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 	if players_present and enemies_present:
 		if was_fogged and probe.faction == player:
-			_play_sound(SFX_DISCOVERY.pick_random(), 0.8)
+			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.8)
 			await get_tree().create_timer(DISCOVERY_DELAY).timeout
 			if not is_instance_valid(probe) or game_session.is_game_over():
 				return
@@ -417,7 +408,7 @@ func _on_build_station_pressed() -> void:
 		target_id = probe_manager.selected_station_node
 
 	if target_id < 0 or not galaxy.can_build_station(target_id, player):
-		_play_sound(SFX_ERROR)
+		AudioManager.play_sfx(SFX_ERROR)
 		return
 
 	player.spend(station_cost)
@@ -439,7 +430,7 @@ func _on_combat_started(node_id: int) -> void:
 
 func _on_combat_tick_completed(node_id: int) -> void:
 	if visibility_system.is_visible(node_id):
-		_play_sound(SFX_FIGHTING.pick_random())
+		AudioManager.play_sfx(SFX_FIGHTING.pick_random())
 	_update_node_display(node_id)
 
 
@@ -450,7 +441,7 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 
 
 func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
-	_play_sound(SFX_EXPLOSION.pick_random(), 0.7)
+	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.7)
 	galaxy.update_station_highways(player)
 	_update_node_display(node_id)
 	_update_ui()
@@ -458,7 +449,7 @@ func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
 
 func _on_player_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
-	_play_sound(SFX_EXPLOSION.pick_random(), 0.9)
+	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.9)
 	_spawn_death_effect(probe.position)
 
 	probe_manager.remove_from_selection(probe)
@@ -471,7 +462,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 func _on_enemy_probe_died(probe: Area2D) -> void:
 	var node_id: int = probe.current_node_id
 	if visibility_system.is_visible(node_id):
-		_play_sound(SFX_EXPLOSION.pick_random(), 1.1)
+		AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 1.1)
 		_spawn_death_effect(probe.position)
 	enemy_ai.on_probe_died(probe)
 	ai_visibility_system.update_visibility(galaxy, enemy)
@@ -628,7 +619,7 @@ func _update_hold_progress_ui() -> void:
 
 func _on_node_depleted(node_id: int) -> void:
 	if visibility_system.is_visible(node_id):
-		_play_sound(SFX_DEPLETED.pick_random(), 0.8)
+		AudioManager.play_sfx(SFX_DEPLETED.pick_random(), 0.8)
 
 
 # === CAMERA ===
@@ -691,12 +682,3 @@ func _spawn_death_effect(pos: Vector2) -> void:
 	tween.chain().tween_callback(effect.queue_free)
 
 
-# === AUDIO ===
-
-func _play_sound(stream: AudioStream, pitch: float = 1.0) -> void:
-	for player_node in audio_pool:
-		if not player_node.playing:
-			player_node.stream = stream
-			player_node.pitch_scale = pitch + randf_range(-0.1, 0.1)
-			player_node.play()
-			return
