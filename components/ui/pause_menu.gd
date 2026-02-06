@@ -52,6 +52,12 @@ func _on_settings_pressed() -> void:
 func _on_settings_closed() -> void:
 	settings_menu.visible = false
 	panel.visible = true
+	_refresh_theme()
+
+
+func _refresh_theme() -> void:
+	theme = TerminalTheme.create_theme()
+	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 
 
 func _on_quit_pressed() -> void:

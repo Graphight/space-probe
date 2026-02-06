@@ -46,6 +46,7 @@ func _setup_palette_options() -> void:
 func _on_palette_selected(index: int) -> void:
 	var palette_name: String = Settings.PALETTE_OPTIONS[index]
 	settings.set_color_palette(palette_name)
+	_apply_palette()
 
 
 func _on_volume_changed(value: float) -> void:
@@ -60,6 +61,13 @@ func _update_volume_label() -> void:
 func _on_test_pressed() -> void:
 	audio_player.stream = SFX_TEST
 	audio_player.play()
+
+
+func _apply_palette() -> void:
+	TerminalColors.recalculate(settings.color_palette)
+	theme = TerminalTheme.create_theme()
+	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	$Panel/VBoxContainer/RestartNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
 
 func _on_back_pressed() -> void:

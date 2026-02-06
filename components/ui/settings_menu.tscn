@@ -86,7 +86,7 @@ size_flags_horizontal = 4
 [node name="RestartNote" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "(restart required)"
+text = "(new game to apply in-game)"
 horizontal_alignment = 1
 
 [node name="Spacer2" type="Control" parent="Panel/VBoxContainer"]
