@@ -3,9 +3,11 @@ extends RefCounted
 
 const SAVE_PATH := "user://settings.json"
 const PALETTE_OPTIONS := ["green", "amber", "cyan"]
+const UI_SCALE_OPTIONS := [0.8, 1.0, 1.25, 1.5]
 
 var master_volume: float = 1.0
 var color_palette: String = "green"
+var ui_scale: float = 1.0
 
 
 func _init() -> void:
@@ -25,15 +27,29 @@ func set_color_palette(palette: String) -> void:
 		save_to_disk()
 
 
+func set_ui_scale(value: float) -> void:
+	ui_scale = clampf(value, 0.5, 2.0)
+	_apply_ui_scale()
+	save_to_disk()
+
+
+func _apply_ui_scale() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree and tree.root:
+		tree.root.content_scale_factor = ui_scale
+
+
 func apply() -> void:
 	var db: float = linear_to_db(master_volume) if master_volume > 0.0 else -80.0
 	AudioServer.set_bus_volume_db(0, db)
+	_apply_ui_scale()
 
 
 func save_to_disk() -> void:
 	var data := {
 		"master_volume": master_volume,
 		"color_palette": color_palette,
+		"ui_scale": ui_scale,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -60,6 +76,7 @@ func load_from_disk() -> void:
 		return
 
 	master_volume = clampf(float(data.get("master_volume", 1.0)), 0.0, 1.0)
+	ui_scale = clampf(float(data.get("ui_scale", 1.0)), 0.5, 2.0)
 	var loaded_palette: String = data.get("color_palette", "green")
 	if loaded_palette in PALETTE_OPTIONS:
 		color_palette = loaded_palette
