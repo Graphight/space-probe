@@ -1,7 +1,7 @@
 shader_type canvas_item;
 
 // Configurable parameters - all tuned for subtle effect
-uniform float scanline_intensity : hint_range(0.0, 1.0) = 0.08;
+uniform float scanline_intensity : hint_range(0.0, 1.0) = 0.12;
 uniform float scanline_frequency : hint_range(200.0, 800.0) = 400.0;
 uniform float glow_intensity : hint_range(0.0, 1.0) = 0.15;
 uniform float glow_radius : hint_range(0.0, 4.0) = 1.5;
