@@ -643,8 +643,7 @@ func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
 
 	var padding := 80.0
 	camera.set_bounds(bbox_min - Vector2(padding, padding), bbox_max + Vector2(padding, padding))
-
-	camera.position = galaxy.get_node_position(player.home_node_id)
+	camera.move_to(galaxy.get_node_position(player.home_node_id))
 	camera.zoom = Vector2(2.0, 2.0)
 
 

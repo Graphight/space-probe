@@ -17,7 +17,7 @@ const SFX_PAN_CLICK := [
 const SFX_PAN_BLOCKED := preload("res://assets/audio/drop_001.ogg")
 const CRT_MATERIAL := preload("res://components/shaders/crt_material.tres")
 
-const SHAKE_AMOUNT := 5.0
+const SHAKE_AMOUNT := 1.5
 const FLICKER_INTENSITY := 0.01
 
 var is_panning := false
@@ -129,6 +129,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_bounds(min_pos: Vector2, max_pos: Vector2) -> void:
 	bounds_min = min_pos
 	bounds_max = max_pos
+	_clamp_position()
+	_target_position = position
+
+
+func move_to(pos: Vector2) -> void:
+	position = pos
 	_clamp_position()
 	_target_position = position
 
