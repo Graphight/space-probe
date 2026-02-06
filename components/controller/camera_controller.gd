@@ -28,15 +28,11 @@ var bounds_max := Vector2(1000, 575)
 var _pan_timer := 0.0
 var _pan_held := false
 var _first_repeat := true
-var _audio_player: AudioStreamPlayer
 var _shake_tween: Tween
 var _target_position := Vector2.ZERO
 
 
 func _ready() -> void:
-	_audio_player = AudioStreamPlayer.new()
-	_audio_player.volume_db = -10.0
-	add_child(_audio_player)
 	_target_position = position
 
 
@@ -152,15 +148,11 @@ func _clamp_position() -> void:
 
 
 func _play_click() -> void:
-	_audio_player.stream = SFX_PAN_CLICK.pick_random()
-	_audio_player.pitch_scale = randf_range(0.95, 1.05)
-	_audio_player.play()
+	AudioManager.play_sfx(SFX_PAN_CLICK.pick_random(), randf_range(0.95, 1.05), -6.0)
 
 
 func _play_blocked() -> void:
-	_audio_player.stream = SFX_PAN_BLOCKED
-	_audio_player.pitch_scale = randf_range(0.85, 0.95)
-	_audio_player.play()
+	AudioManager.play_sfx(SFX_PAN_BLOCKED, randf_range(0.85, 0.95), -6.0)
 
 
 func _trigger_flicker() -> void:

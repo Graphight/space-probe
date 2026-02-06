@@ -680,5 +680,3 @@ func _spawn_death_effect(pos: Vector2) -> void:
 	tween.tween_property(effect, "scale", Vector2(0.8, 0.8), 0.3).set_ease(Tween.EASE_OUT)
 	tween.tween_property(effect, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(effect.queue_free)
-
-
