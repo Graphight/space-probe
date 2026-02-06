@@ -15,7 +15,7 @@ Items to address when convenient, not blocking progress.
 - [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
 - [x] ~~Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release~~ - Fixed: gated behind `OS.is_debug_build()` using match guards
 - [x] ~~Enemy AI can soft-lock itself by suiciding its first probe through a wormhole into your home system~~ - Fixed: AI won't move its last economy-generating probe into unknown/enemy territory
-- [ ] The enemy AI doesn't sit still, this causes it to not win fights as it only exists for one combat turn then takes the retreat damage
+- [x] ~~The enemy AI doesn't sit still, this causes it to not win fights as it only exists for one combat turn then takes the retreat damage~~ - Fixed: added `_should_stay_in_combat()` check - AI now stays if in combat and not significantly outmatched (enemy < 1.5x power)
 - [x] ~~There is a fundamental issue with the win/lose condition, the win condition is higher in the if/else so will overwrite the lose condition if it is occurring, both should be possible simultaneously~~ - Fixed: timers now update independently, then win conditions checked together. If both hit 10s same frame, whoever held longer wins
 - [x] ~~We should fade the SFX in and out (can we quick) it is just a little jarring at the moment being so sudden~~ - Fixed: combat sounds (lasers, explosions) reduced to -8dB, volume balance was the issue not attack envelopes
 - [x] ~~We should darken the CRT darker stripe slightly as the game is looking a little washed out~~ - Fixed: set default_clear_color to 0.1 grey (was Godot default ~0.3), scanline intensity at 0.12

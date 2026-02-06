@@ -122,6 +122,11 @@ func _move_probes() -> void:
 			continue
 
 		var current_id: int = probe.current_node_id
+
+		# Stay and fight if in combat and not outmatched
+		if _should_stay_in_combat(probe, current_id):
+			continue
+
 		var connections: Array = galaxy.get_connections(current_id)
 		var last_node: int = last_visited.get(probe, -1)
 
@@ -138,6 +143,16 @@ func _move_probes() -> void:
 			var target_pos: Vector2 = galaxy.get_node_position(best_id)
 			probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))
 			probe_moved.emit(current_id)
+
+
+func _should_stay_in_combat(probe: Area2D, node_id: int) -> bool:
+	var enemy_power: float = evaluator.get_enemy_power(node_id)
+	if enemy_power == 0:
+		return false
+
+	var my_power: float = evaluator.get_faction_power(node_id)
+	# Stay if we're not significantly outmatched (enemy < 1.5x our power)
+	return enemy_power < my_power * 1.5
 
 
 func _try_retreat(probe: Area2D) -> bool:
