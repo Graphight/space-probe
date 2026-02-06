@@ -4,10 +4,12 @@ extends RefCounted
 const SAVE_PATH := "user://settings.json"
 const PALETTE_OPTIONS := ["green", "amber", "cyan"]
 const UI_SCALE_OPTIONS := [0.8, 1.0, 1.25, 1.5]
+const WINDOW_MODE_OPTIONS := ["fullscreen", "windowed", "borderless"]
 
 var master_volume: float = 1.0
 var color_palette: String = "green"
 var ui_scale: float = 1.0
+var window_mode: String = "fullscreen"
 
 
 func _init() -> void:
@@ -39,10 +41,28 @@ func _apply_ui_scale() -> void:
 		tree.root.content_scale_factor = ui_scale
 
 
+func set_window_mode(mode: String) -> void:
+	if mode in WINDOW_MODE_OPTIONS:
+		window_mode = mode
+		_apply_window_mode()
+		save_to_disk()
+
+
+func _apply_window_mode() -> void:
+	match window_mode:
+		"fullscreen":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		"windowed":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		"borderless":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
 func apply() -> void:
 	var db: float = linear_to_db(master_volume) if master_volume > 0.0 else -80.0
 	AudioServer.set_bus_volume_db(0, db)
 	_apply_ui_scale()
+	_apply_window_mode()
 
 
 func save_to_disk() -> void:
@@ -50,6 +70,7 @@ func save_to_disk() -> void:
 		"master_volume": master_volume,
 		"color_palette": color_palette,
 		"ui_scale": ui_scale,
+		"window_mode": window_mode,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -80,3 +101,6 @@ func load_from_disk() -> void:
 	var loaded_palette: String = data.get("color_palette", "green")
 	if loaded_palette in PALETTE_OPTIONS:
 		color_palette = loaded_palette
+	var loaded_window_mode: String = data.get("window_mode", "fullscreen")
+	if loaded_window_mode in WINDOW_MODE_OPTIONS:
+		window_mode = loaded_window_mode
