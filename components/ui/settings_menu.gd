@@ -136,16 +136,16 @@ func _on_resolution_selected(index: int) -> void:
 func _setup_ui_scale_options() -> void:
 	ui_scale_option.clear()
 	for i: int in Settings.UI_SCALE_OPTIONS.size():
-		var scale: float = Settings.UI_SCALE_OPTIONS[i]
-		var label := "%d%%" % int(scale * 100)
+		var ui_scale: float = Settings.UI_SCALE_OPTIONS[i]
+		var label := "%d%%" % int(ui_scale * 100)
 		ui_scale_option.add_item(label, i)
-		if is_equal_approx(scale, settings.ui_scale):
+		if is_equal_approx(ui_scale, settings.ui_scale):
 			ui_scale_option.selected = i
 
 
 func _on_ui_scale_selected(index: int) -> void:
-	var scale: float = Settings.UI_SCALE_OPTIONS[index]
-	settings.set_ui_scale(scale)
+	var ui_scale: float = Settings.UI_SCALE_OPTIONS[index]
+	settings.set_ui_scale(ui_scale)
 
 
 func _on_back_pressed() -> void:
