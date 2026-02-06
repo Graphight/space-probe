@@ -4,6 +4,9 @@ var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
+	var loaded_settings := Settings.new()
+	TerminalColors.recalculate(loaded_settings.color_palette)
+
 	theme = TerminalTheme.create_theme()
 	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
