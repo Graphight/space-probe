@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://dclsettings001"]
+[gd_scene load_steps=2 format=3 uid="uid://d36ridl3rkab5"]
 
-[ext_resource type="Script" path="res://components/ui/settings_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://d245w53b73v5t" path="res://components/ui/settings_menu.gd" id="1_script"]
 
 [node name="SettingsMenu" type="Control"]
 layout_mode = 3
@@ -62,7 +62,7 @@ size_flags_horizontal = 4
 min_value = 0.0
 max_value = 1.0
 step = 0.05
-value = 1.0
+value = 0.5
 
 [node name="SFXVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
@@ -73,10 +73,10 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-min_value = 0.0
 max_value = 1.0
+min_value = 0.0
 step = 0.05
-value = 1.0
+value = 0.5
 
 [node name="AmbientVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
@@ -87,10 +87,10 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-min_value = 0.0
 max_value = 1.0
+min_value = 0.0
 step = 0.05
-value = 1.0
+value = 0.5
 
 [node name="TestButton" type="Button" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(80, 28)
