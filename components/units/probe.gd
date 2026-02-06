@@ -53,14 +53,20 @@ func _draw() -> void:
 
 
 func _draw_scout(color: Color) -> void:
+	# Diamond shape - sleeker, faster looking
 	var points: PackedVector2Array = [
-		Vector2(0, -8),
-		Vector2(-5, 6),
-		Vector2(5, 6),
-		Vector2(0, -8)
+		Vector2(0, -10),
+		Vector2(-5, 0),
+		Vector2(0, 8),
+		Vector2(5, 0),
+		Vector2(0, -10)
 	]
 	draw_polyline(points, color, 1.5, true)
-	draw_circle(Vector2(0, 1), 1.5, color * 0.7)
+	# Sensor lines - represents extended vision
+	var sensor_color: Color = color * 0.5
+	draw_line(Vector2(0, -10), Vector2(0, -15), sensor_color, 1.0, true)
+	draw_line(Vector2(-3, -9), Vector2(-5, -13), sensor_color, 1.0, true)
+	draw_line(Vector2(3, -9), Vector2(5, -13), sensor_color, 1.0, true)
 
 
 func _draw_fighter(color: Color) -> void:
