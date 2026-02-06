@@ -137,8 +137,8 @@ func can_build_station(node_id: int, faction: Faction) -> bool:
 	if node_stations[node_id] != null:
 		return false
 
-	var owner: Faction = node_ownership[node_id]
-	if owner != null and owner != faction:
+	var node_owner: Faction = node_ownership[node_id]
+	if node_owner != null and node_owner != faction:
 		return false
 
 	var probes_here: Array = get_probes_at_node(node_id)

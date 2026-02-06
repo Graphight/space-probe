@@ -36,6 +36,7 @@ func is_peaceful() -> bool:
 
 
 func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
+	var score: float = 0.0
 	var vis_state: int = visibility.get_node_visibility(target_node_id)
 
 	# Economy protection: don't orphan our last income source
@@ -48,7 +49,7 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 			return -1.0
 
 	if vis_state == VisibilitySystem.Visibility.UNKNOWN:
-		var score := 0.5
+		score = 0.5
 		if target_node_id == last_node_id:
 			score -= 0.3
 		return score
@@ -58,8 +59,6 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 		owner = galaxy.get_node_owner(target_node_id)
 	else:
 		owner = visibility.get_remembered_owner(target_node_id)
-
-	var score := 0.0
 
 	if owner != faction:
 		score = 1.0

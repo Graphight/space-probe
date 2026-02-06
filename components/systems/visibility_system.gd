@@ -35,12 +35,12 @@ func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
 	# Snapshot ownership for nodes that just lost visibility
 	for node_id: int in old_visible:
 		if node_id not in visible_nodes:
-			var owner: Faction = galaxy.get_node_owner(node_id)
+			var node_owner: Faction = galaxy.get_node_owner(node_id)
 			remembered_nodes[node_id] = {"faction": owner}
 
 	# Snapshot ownership for newly visible nodes too (keeps remembered current while visible)
 	for node_id: int in visible_nodes:
-		var owner: Faction = galaxy.get_node_owner(node_id)
+		var node_owner: Faction = galaxy.get_node_owner(node_id)
 		remembered_nodes[node_id] = {"faction": owner}
 
 	if old_visible != visible_nodes:

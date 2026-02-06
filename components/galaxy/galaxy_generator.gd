@@ -337,7 +337,7 @@ static func _bfs_distances(start: int, connections: Array[Array], n: int) -> Arr
 # -- Step 5: Assign Resources Based on Distance Gradient --
 
 static func _assign_resources(
-	node_id: int,
+	_node_id: int,
 	player_dist: int,
 	enemy_dist: int,
 	rng: RandomNumberGenerator
