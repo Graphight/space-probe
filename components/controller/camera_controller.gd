@@ -23,7 +23,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				pan_start = event.position
 			else:
 				is_panning = false
-
+	
+	if event is InputEventKey and event.pressed:
+		var move_dir: Vector2 = Vector2.ZERO
+		match event.keycode:
+			KEY_W:
+				move_dir += Vector2(0, -1)
+			KEY_A:
+				move_dir += Vector2(-1, 0)
+			KEY_S:
+				move_dir += Vector2(0, 1)
+			KEY_D:
+				move_dir += Vector2(1, 0)
+		position += (move_dir * 15.0)
+		_clamp_position()
+	
 	if event is InputEventMouseMotion and is_panning:
 		var delta: Vector2 = event.position - pan_start
 		position -= delta / zoom.x
