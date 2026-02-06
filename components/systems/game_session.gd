@@ -30,35 +30,42 @@ func update(delta: float) -> void:
 	if game_over:
 		return
 
-	_check_player_capturing(delta)
-	if game_over:
-		return
-
-	_check_enemy_capturing(delta)
+	_update_capture_timers(delta)
+	_check_win_conditions()
 
 
-func _check_player_capturing(delta: float) -> void:
-	var owns_enemy_home: bool = galaxy.get_node_owner(enemy.home_node_id) == player
-	var has_probes_there: bool = galaxy.get_probes_at_node(enemy.home_node_id, player).size() > 0
+func _update_capture_timers(delta: float) -> void:
+	var player_owns_enemy_home: bool = galaxy.get_node_owner(enemy.home_node_id) == player
+	var player_has_probes: bool = galaxy.get_probes_at_node(enemy.home_node_id, player).size() > 0
 
-	if owns_enemy_home and has_probes_there:
+	if player_owns_enemy_home and player_has_probes:
 		enemy_home_held_time += delta
-		if enemy_home_held_time >= HOLD_DURATION:
-			_end_game(true)
 	else:
 		enemy_home_held_time = 0.0
 
+	var enemy_owns_player_home: bool = galaxy.get_node_owner(player.home_node_id) == enemy
+	var enemy_has_probes: bool = galaxy.get_probes_at_node(player.home_node_id, enemy).size() > 0
 
-func _check_enemy_capturing(delta: float) -> void:
-	var owns_player_home: bool = galaxy.get_node_owner(player.home_node_id) == enemy
-	var has_probes_there: bool = galaxy.get_probes_at_node(player.home_node_id, enemy).size() > 0
-
-	if owns_player_home and has_probes_there:
+	if enemy_owns_player_home and enemy_has_probes:
 		player_home_held_time += delta
-		if player_home_held_time >= HOLD_DURATION:
-			_end_game(false)
 	else:
 		player_home_held_time = 0.0
+
+
+func _check_win_conditions() -> void:
+	var player_wins := enemy_home_held_time >= HOLD_DURATION
+	var enemy_wins := player_home_held_time >= HOLD_DURATION
+
+	if player_wins and enemy_wins:
+		# Both hit threshold same frame - whoever held longer wins
+		if enemy_home_held_time >= player_home_held_time:
+			_end_game(true)
+		else:
+			_end_game(false)
+	elif player_wins:
+		_end_game(true)
+	elif enemy_wins:
+		_end_game(false)
 
 
 func _end_game(player_won: bool) -> void:
