@@ -60,6 +60,7 @@ var run_stats := RunStats.new()
 @onready var data_earned_label := $UI/GameOverOverlay/VBoxContainer/DataEarnedLabel
 @onready var research_button := $UI/GameOverOverlay/VBoxContainer/ResearchButton
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
+@onready var main_menu_button := $UI/GameOverOverlay/VBoxContainer/MainMenuButton
 @onready var hold_progress_label := $UI/TerminalPanel/VBoxContainer/HoldProgressLabel
 @onready var seed_label := $UI/SeedLabel
 @onready var camera := $Camera2D
@@ -184,6 +185,7 @@ func _ready() -> void:
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
 	build_station_button.pressed.connect(_on_build_station_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
+	main_menu_button.pressed.connect(_on_quit_to_menu)
 	research_button.pressed.connect(_on_research_pressed)
 
 	research_menu = ResearchMenu.new()

@@ -101,6 +101,10 @@ text = "Research"
 layout_mode = 2
 text = "Play Again"
 
+[node name="MainMenuButton" type="Button" parent="UI/GameOverOverlay/VBoxContainer"]
+layout_mode = 2
+text = "Main Menu"
+
 [node name="SeedLabel" type="Label" parent="UI"]
 anchors_preset = 2
 anchor_top = 1.0
