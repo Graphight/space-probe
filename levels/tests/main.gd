@@ -44,11 +44,12 @@ var run_stats := RunStats.new()
 # === NODE REFERENCES ===
 
 @onready var galaxy := $Galaxy
-@onready var metal_label := $UI/VBoxContainer/MetalLabel
-@onready var income_label := $UI/VBoxContainer/IncomeLabel
-@onready var build_scout_button := $UI/VBoxContainer/BuildScoutButton
-@onready var build_fighter_button := $UI/VBoxContainer/BuildFighterButton
-@onready var build_station_button := $UI/VBoxContainer/BuildStationButton
+@onready var terminal_panel := $UI/TerminalPanel
+@onready var metal_label := $UI/TerminalPanel/VBoxContainer/MetalLabel
+@onready var income_label := $UI/TerminalPanel/VBoxContainer/IncomeLabel
+@onready var build_scout_button := $UI/TerminalPanel/VBoxContainer/BuildScoutButton
+@onready var build_fighter_button := $UI/TerminalPanel/VBoxContainer/BuildFighterButton
+@onready var build_station_button := $UI/TerminalPanel/VBoxContainer/BuildStationButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
@@ -59,7 +60,7 @@ var run_stats := RunStats.new()
 @onready var data_earned_label := $UI/GameOverOverlay/VBoxContainer/DataEarnedLabel
 @onready var research_button := $UI/GameOverOverlay/VBoxContainer/ResearchButton
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
-@onready var hold_progress_label := $UI/VBoxContainer/HoldProgressLabel
+@onready var hold_progress_label := $UI/TerminalPanel/VBoxContainer/HoldProgressLabel
 @onready var seed_label := $UI/SeedLabel
 @onready var camera := $Camera2D
 @onready var visibility_system := $VisibilitySystem
@@ -86,8 +87,9 @@ func _ready() -> void:
 		audio_pool.append(player_node)
 
 	var ui_theme := TerminalTheme.create_theme()
-	$UI/VBoxContainer.theme = ui_theme
+	terminal_panel.theme = ui_theme
 	$UI/GameOverOverlay.theme = ui_theme
+	_style_terminal_panel()
 
 	pause_menu = preload("res://components/ui/pause_menu.tscn").instantiate()
 	pause_menu.visible = false
@@ -580,8 +582,8 @@ func _on_research_closed() -> void:
 
 func _update_ui() -> void:
 	var income_rate: int = economy_system.calculate_income(player)
-	metal_label.text = "Metal: %d" % player.metal
-	income_label.text = "Income: +%d/sec" % income_rate
+	metal_label.text = "METAL:  %d" % player.metal
+	income_label.text = "INCOME: +%d/sec" % income_rate
 	var scout_cost: int = Probe.get_cost(Probe.ProbeType.SCOUT)
 	var fighter_cost: int = Probe.get_cost(Probe.ProbeType.FIGHTER)
 	var station_cost: int = Station.get_cost()
@@ -593,9 +595,9 @@ func _update_ui() -> void:
 	elif probe_manager.selected_station_node >= 0:
 		at_station = true
 
-	build_scout_button.text = "Build Scout (%d)" % scout_cost
+	build_scout_button.text = "> scout (%d)" % scout_cost
 	build_scout_button.disabled = not at_station or player.metal < scout_cost
-	build_fighter_button.text = "Build Fighter (%d)" % fighter_cost
+	build_fighter_button.text = "> fighter (%d)" % fighter_cost
 	build_fighter_button.disabled = not at_station or player.metal < fighter_cost
 
 	var can_afford_station: bool = player.can_afford(station_cost)
@@ -606,17 +608,17 @@ func _update_ui() -> void:
 			can_build_station = galaxy.can_build_station(selected.current_node_id, player)
 	else:
 		galaxy.hide_station_build_indicators()
-	build_station_button.text = "Build Station (%d)" % station_cost
+	build_station_button.text = "> station (%d)" % station_cost
 	build_station_button.disabled = not can_build_station
 
 
 func _update_hold_progress_ui() -> void:
 	var progress: Dictionary = game_session.get_hold_progress()
 	if progress["player_capturing"] > 0:
-		hold_progress_label.text = "Capturing enemy base: %.1fs / %.1fs" % [progress["player_capturing"], progress["duration"]]
+		hold_progress_label.text = "CAPTURE: %.1fs/%.1fs" % [progress["player_capturing"], progress["duration"]]
 		hold_progress_label.show()
 	elif progress["enemy_capturing"] > 0:
-		hold_progress_label.text = "DEFEND! Enemy capturing: %.1fs / %.1fs" % [progress["enemy_capturing"], progress["duration"]]
+		hold_progress_label.text = "! DEFEND: %.1fs/%.1fs" % [progress["enemy_capturing"], progress["duration"]]
 		hold_progress_label.show()
 	else:
 		hold_progress_label.hide()
@@ -642,6 +644,22 @@ func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
 
 	camera.position = galaxy.get_node_position(player.home_node_id)
 	camera.zoom = Vector2(2.0, 2.0)
+
+
+# === UI STYLING ===
+
+func _style_terminal_panel() -> void:
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(TerminalColors.BACKGROUND_DARK, 0.9)
+	panel_style.border_color = TerminalColors.UI_BORDER
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(4)
+	panel_style.set_content_margin_all(12)
+	terminal_panel.add_theme_stylebox_override("panel", panel_style)
+
+	metal_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	income_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_NORMAL)
+	hold_progress_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
 
 
 # === EFFECTS ===
