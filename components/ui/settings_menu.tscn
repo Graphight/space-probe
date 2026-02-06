@@ -27,10 +27,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -180.0
-offset_right = 160.0
-offset_bottom = 180.0
+offset_left = -180.0
+offset_top = -260.0
+offset_right = 180.0
+offset_bottom = 260.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -41,7 +41,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Panel/VBoxContainer"]
@@ -90,6 +90,37 @@ text = "(new game to apply in-game)"
 horizontal_alignment = 1
 
 [node name="Spacer2" type="Control" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="WindowModeLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Window Mode"
+horizontal_alignment = 1
+
+[node name="WindowModeOption" type="OptionButton" parent="Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ResolutionLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Resolution"
+horizontal_alignment = 1
+
+[node name="ResolutionOption" type="OptionButton" parent="Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="UIScaleLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "UI Scale"
+horizontal_alignment = 1
+
+[node name="UIScaleOption" type="OptionButton" parent="Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Spacer3" type="Control" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
