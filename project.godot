@@ -15,25 +15,19 @@ run/main_scene="res://components/ui/main_menu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="uid://bxu863keacrpr"
 
-[debug]
-
-gdscript/warnings/untyped_declaration=2
-
-[editor]
-
-version_control/plugin_name="GitPlugin"
-version_control/autoload_on_startup=true
-
 [autoload]
 
 AudioManager="*res://components/meta/audio_manager.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
 
 [display]
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/mode=3
-window/size/resizable=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

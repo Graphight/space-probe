@@ -13,6 +13,8 @@ const RESOLUTION_OPTIONS := [
 ]
 
 var master_volume: float = 1.0
+var sfx_volume: float = 1.0
+var ambient_volume: float = 1.0
 var color_palette: String = "green"
 var ui_scale: float = 1.0
 var window_mode: String = "fullscreen"
@@ -26,8 +28,27 @@ func _init() -> void:
 
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
-	apply()
+	_apply_bus_volume(0, master_volume)
 	save_to_disk()
+
+
+func set_sfx_volume(value: float) -> void:
+	sfx_volume = clampf(value, 0.0, 1.0)
+	_apply_bus_volume(AudioServer.get_bus_index("SFX"), sfx_volume)
+	save_to_disk()
+
+
+func set_ambient_volume(value: float) -> void:
+	ambient_volume = clampf(value, 0.0, 1.0)
+	_apply_bus_volume(AudioServer.get_bus_index("Ambient"), ambient_volume)
+	save_to_disk()
+
+
+func _apply_bus_volume(bus_idx: int, linear: float) -> void:
+	if bus_idx < 0:
+		return
+	var db: float = linear_to_db(linear) if linear > 0.0 else -80.0
+	AudioServer.set_bus_volume_db(bus_idx, db)
 
 
 func set_color_palette(palette: String) -> void:
@@ -87,8 +108,9 @@ func _center_window() -> void:
 
 
 func apply() -> void:
-	var db: float = linear_to_db(master_volume) if master_volume > 0.0 else -80.0
-	AudioServer.set_bus_volume_db(0, db)
+	_apply_bus_volume(0, master_volume)
+	_apply_bus_volume(AudioServer.get_bus_index("SFX"), sfx_volume)
+	_apply_bus_volume(AudioServer.get_bus_index("Ambient"), ambient_volume)
 	_apply_ui_scale()
 	_apply_window_mode()
 
@@ -96,6 +118,8 @@ func apply() -> void:
 func save_to_disk() -> void:
 	var data := {
 		"master_volume": master_volume,
+		"sfx_volume": sfx_volume,
+		"ambient_volume": ambient_volume,
 		"color_palette": color_palette,
 		"ui_scale": ui_scale,
 		"window_mode": window_mode,
@@ -127,6 +151,8 @@ func load_from_disk() -> void:
 		return
 
 	master_volume = clampf(float(data.get("master_volume", 1.0)), 0.0, 1.0)
+	sfx_volume = clampf(float(data.get("sfx_volume", 1.0)), 0.0, 1.0)
+	ambient_volume = clampf(float(data.get("ambient_volume", 1.0)), 0.0, 1.0)
 	ui_scale = clampf(float(data.get("ui_scale", 1.0)), 0.5, 2.0)
 	var loaded_palette: String = data.get("color_palette", "green")
 	if loaded_palette in PALETTE_OPTIONS:
