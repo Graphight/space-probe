@@ -950,3 +950,67 @@ Settled on Vector/Terminal aesthetic (green phosphor CRT, like Alien or Fallout 
 - `levels/tests/main.gd` - Terminal panel styling, CRT layer setup
 - `levels/tests/main.tscn` - Terminal HUD layout, MainMenuButton in game over
 - `.claude/CLAUDE.md` - Added Visual System documentation section
+
+---
+
+## 2026-02-06: Audio System Refactor (Phase 16)
+
+### Context
+Audio was scattered across multiple files with no centralized management. `main.gd` had a 4-player audio pool, `camera_controller.gd` had its own dedicated player with a -10dB hack, and `settings_menu.gd` had another local player. Only a Master bus existed, so no way to control SFX vs ambient volumes separately. Settings only had `master_volume`.
+
+Goal: Centralized audio with proper bus routing and ambient background audio for the terminal aesthetic.
+
+### Implemented
+
+**Audio Bus Layout:**
+- Created `default_bus_layout.tres` with three-tier hierarchy
+- Master (overall) > SFX (gameplay, UI, camera) + Ambient (background loops)
+- Each bus independently controllable via settings
+
+**AudioManager Autoload:**
+- SFX pool (6 AudioStreamPlayers on SFX bus) with pitch variation (+/-0.1)
+- Ambient player on Ambient bus with crossfade support
+- Random track selection via `play_ambient_random(tracks)` for gameplay variety
+- Loop handling via `finished` signal (picks new random track each loop)
+- Registered as autoload in project.godot
+
+**Settings Extensions:**
+- Added `sfx_volume` and `ambient_volume` properties (0.0-1.0)
+- `_apply_bus_volume()` helper for linear-to-dB conversion
+- Auto-save on change, loads on game start
+- Settings menu now has three volume sliders (Master, SFX, Ambient)
+
+**Ambient Audio Implementation:**
+- Menu: Single drone track (`dune_scifi_ambience_drone.wav`) - commercial-restricted but fine for personal demo
+- Gameplay: Random selection from 3 tracks (spacecraft hum, cockpit ambience, space ambience)
+- Crossfade on scene transition (1.0s default)
+- `is_ambient_playing()` check prevents restart when returning to menu
+
+**Migration:**
+- `main.gd`: Removed audio pool, replaced `_play_sound()` with `AudioManager.play_sfx()`
+- `camera_controller.gd`: Removed local player, uses AudioManager with -6dB offset (proper bus balancing)
+- `settings_menu.gd`: Removed local player, uses AudioManager for test sounds
+
+### Design Decisions
+- **Static ambient only:** No reactive audio changes based on game state. Constant background loop. Keeps scope tight.
+- **Camera sounds at -6dB:** Subtle feedback, not attention-grabbing. Pan clicks should feel like terminal hum, not gameplay events.
+- **Random track per loop:** Prevents repetition fatigue over long sessions. Simple `pick_random()` from array.
+- **Crossfade via tween:** Fade out to -80dB, swap stream, fade in. Avoids jarring cuts.
+
+### Patterns Learned
+- WAV files don't loop by default in Godot; `finished` signal + `play()` handles it
+- `linear_to_db()` built-in function for volume conversion
+- Autoloads can be pure GDScript files (no .tscn needed if no children at init)
+- Bus indices are stable once defined in .tres; use `AudioServer.get_bus_index("SFX")` for safety
+
+### Files Created
+- `default_bus_layout.tres` - Audio bus hierarchy
+- `components/meta/audio_manager.gd` - Centralized audio singleton
+
+### Files Modified
+- `project.godot` - AudioManager autoload registration
+- `components/meta/settings.gd` - sfx_volume, ambient_volume, bus volume application
+- `components/ui/settings_menu.gd` / `.tscn` - Three volume sliders, uses AudioManager
+- `components/ui/main_menu.gd` - Plays menu ambient on _ready()
+- `levels/tests/main.gd` - Removed audio pool, plays random gameplay ambient
+- `components/controller/camera_controller.gd` - Uses AudioManager with -6dB offset

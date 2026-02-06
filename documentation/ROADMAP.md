@@ -284,82 +284,25 @@
 
 ---
 
-## Current State: Phase 15 Complete
+## Phase 16: Audio System Refactor [COMPLETE]
 
-A demo-ready competitive strategy game with cohesive terminal/vector aesthetics, proper menu scaffolding, settings persistence, and quality-of-life improvements:
+**Goal:** Centralized audio management with proper bus routing and ambient audio for atmosphere.
 
-**New in Phase 15:**
-- Vector/terminal aesthetic throughout (green phosphor CRT style)
-- All sprites replaced with `_draw()` based vector rendering
-- CRT post-process shader with scanlines, glow, and vignette
-- Terminal-style UI with `> command` button prefixes
-- Color palette selection in settings (green/amber/cyan)
-- Animated dashed wormhole connections
+- [x] Audio bus layout (Master > SFX + Ambient)
+- [x] AudioManager autoload with SFX pool (6 players) and ambient player
+- [x] Settings extended with sfx_volume and ambient_volume (0.0-1.0)
+- [x] Settings menu with three volume sliders (Master, SFX, Ambient)
+- [x] Migrated main.gd audio pool to AudioManager
+- [x] Migrated camera_controller.gd to AudioManager (removed -10dB hack)
+- [x] Migrated settings_menu.gd to AudioManager
+- [x] Menu ambient audio (drone track)
+- [x] Gameplay ambient audio (random selection from 3 tracks, new track each loop)
+- [x] Crossfade support for ambient transitions
 
-**From Phase 14:**
-- Main menu as game entry point (no more launching directly into gameplay)
-- Settings with volume control, persisted across sessions
-- Pause menu accessible via Escape during gameplay
-- Multi-unit selection and movement (finally can move stacks efficiently)
-- AI properly holds captured player home to complete win condition
-
-**Display settings (post-Phase 15):**
-- Proper stretch mode (canvas_items) for resolution-independent UI
-- Window mode selection (fullscreen/windowed/borderless)
-- Resolution selection for windowed mode (720p to 1440p)
-- UI scale adjustment (80% to 150%) via content_scale_factor
-- All settings persisted to user://settings.json
-
-**Core features:**
-- Meta-progression with persistent currency ("Data") earned per run
-- Point-buy research menu with 4 unlocks (map selection, wormholes, repair bay, dense nebula)
-- AI uses scored action queue (lightweight utility AI) -- evaluates all candidate actions numerically, executes in score order
-- AI has its own fog of war (separate VisibilitySystem instance), makes decisions based only on what it can see
-- AI defends home when threatened, attacks enemy homeworld when strong, retreats damaged probes
-- AI adapts tick speed to game state (faster under pressure, slower during peaceful expansion)
-- Stations as buildable structures (35 metal) that anchor territory and enable probe production
-- Two probe types: Scout (fast, extended vision, fragile) and Fighter (strong, durable, standard speed)
-- Fog of war with three-tier visibility (UNKNOWN / REMEMBERED / VISIBLE)
-- Procedural galaxy generation via Poisson disc sampling + proximity graph
-- Win/lose conditions (hold enemy home for 10s)
-
-**Architecture:**
-- MainMenu, PauseMenu, SettingsMenu in components/ui/
-- Settings (RefCounted) handles volume, color palette, display options (window mode, resolution, UI scale) and persistence to user://settings.json
-- MetaProgression (RefCounted) holds currency, unlocks, save/load
-- ProbeManager supports multi-selection via selected_probes array
-- AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
-- Separate VisibilitySystem instances for player (display/fog) and AI (decision-making)
-- Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
-- TerminalColors provides HSV-derived color palette with runtime switching
-- TerminalTheme generates Godot Theme objects for consistent UI styling
-- CRT post-process applied via CanvasLayer with shader material
-- main.gd is purely a level coordinator
-
-**Known limitations:**
-- Station build indicators are solid rings at low opacity (functional but not pretty)
-- Debug hotkeys (O=win, L=lose) still active -- should be gated before release
-
-**Strategic direction:** Demo-ready for itch.io. Next steps could include new probe types (higher risk), automation QoL, difficulty settings, or visual polish for Steam.
+**Design decisions:**
+- Static ambient only: constant background loop, no reactive audio based on game state
+- Camera sounds at -6dB relative to gameplay SFX (subtle terminal feedback)
+- Random track per loop via `play_ambient_random(tracks)` to prevent repetition fatigue
+- WAV looping via `finished` signal + `play()` since Godot WAVs don't loop by default
 
 ---
-
-## Technical Debt
-
-Items to address when convenient, not blocking progress.
-
-- [x] ~~Node state determination awkward~~ - Resolved with `update_display()` API
-- [x] ~~main.gd too large~~ - Reduced from 459 to 312 lines via system extraction
-- [x] ~~Enemy AI hardcoded~~ - EnemyAI is now a separate component
-- [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
-- [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
-- [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
-- [x] ~~Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)~~ - Fixed: proper stretch mode (canvas_items) + UI scale setting in settings menu
-- [x] ~~Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition~~ - Fixed in Phase 14, AI gets +10 score bonus to stay at captured enemy home
-- [x] ~~Moving only single player units at a time is very limiting~~ - Fixed in Phase 14, multi-select with Shift/Ctrl, multi-move on right-click
-- [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
-- [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
-- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
-- [x] ~~Enemy AI can soft-lock itself by suiciding its first probe through a wormhole into your home system~~ - Fixed: AI won't move its last economy-generating probe into unknown/enemy territory
-- [ ] The enemy AI doesn't sit still, this causes it to not win fights as it only exists for one combat turn then takes the retreat damage
-- [ ] There is a fundamental issue with the win/lose condition, the win condition is higher in the if/else so will overwrite the lose condition if it is occurring, both should be possible simultaenously

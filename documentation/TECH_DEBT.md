@@ -1,0 +1,21 @@
+# Space Probe - Technical Debt
+
+Items to address when convenient, not blocking progress.
+
+- [x] ~~Node state determination awkward~~ - Resolved with `update_display()` API
+- [x] ~~main.gd too large~~ - Reduced from 459 to 312 lines via system extraction
+- [x] ~~Enemy AI hardcoded~~ - EnemyAI is now a separate component
+- [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
+- [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
+- [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
+- [x] ~~Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)~~ - Fixed: proper stretch mode (canvas_items) + UI scale setting in settings menu
+- [x] ~~Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition~~ - Fixed in Phase 14, AI gets +10 score bonus to stay at captured enemy home
+- [x] ~~Moving only single player units at a time is very limiting~~ - Fixed in Phase 14, multi-select with Shift/Ctrl, multi-move on right-click
+- [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
+- [x] ~~We don't have a start menu, the game just launches right in~~ - Fixed in Phase 14, MainMenu scene as entry point
+- [ ] Debug hotkeys (O=win, L=lose) should be removed or gated behind a debug flag before release
+- [x] ~~Enemy AI can soft-lock itself by suiciding its first probe through a wormhole into your home system~~ - Fixed: AI won't move its last economy-generating probe into unknown/enemy territory
+- [ ] The enemy AI doesn't sit still, this causes it to not win fights as it only exists for one combat turn then takes the retreat damage
+- [ ] There is a fundamental issue with the win/lose condition, the win condition is higher in the if/else so will overwrite the lose condition if it is occurring, both should be possible simultaenously
+- [ ] We should fade the SFX in and out (can we quick) it is just a little jarring at the moment being so sudden
+- [ ] We should darken the CRT darker stripe slightly as the game is looking a little washed out

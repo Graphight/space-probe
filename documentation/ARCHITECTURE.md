@@ -23,6 +23,7 @@
 │   │   ├── galaxy_data.gd       # Resource class for level-specific layouts (+ wormhole_pairs)
 │   │   └── galaxy_generator.gd  # Procedural galaxy generation (Poisson disc + proximity graph + wormholes)
 │   ├── meta/
+│   │   ├── audio_manager.gd     # Autoload singleton for SFX pool and ambient playback
 │   │   ├── meta_progression.gd  # Persistent currency, unlocks, save/load (RefCounted)
 │   │   ├── research_menu.gd     # Point-buy unlock UI (PanelContainer, built programmatically)
 │   │   ├── run_stats.gd         # Per-run performance tracker (RefCounted)
@@ -64,6 +65,7 @@
 │       ├── main.gd              # Level coordinator (~500 lines)
 │       ├── main.tscn            # Test scene
 │       └── test_galaxy.tres     # GalaxyData resource for test level
+├── default_bus_layout.tres      # Audio bus configuration (Master > SFX, Ambient)
 ├── project.godot
 └── README.md
 ```
@@ -428,12 +430,16 @@ const WINDOW_MODE_OPTIONS := ["fullscreen", "windowed", "borderless"]
 const RESOLUTION_OPTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 
 var master_volume: float = 1.0
+var sfx_volume: float = 1.0
+var ambient_volume: float = 1.0
 var color_palette: String = "green"
 var ui_scale: float = 1.0
 var window_mode: String = "fullscreen"
 var resolution: Vector2i = Vector2i(1920, 1080)
 
 func set_master_volume(value: float) -> void
+func set_sfx_volume(value: float) -> void
+func set_ambient_volume(value: float) -> void
 func set_color_palette(palette: String) -> void
 func set_ui_scale(value: float) -> void      # Applies via content_scale_factor
 func set_window_mode(mode: String) -> void   # fullscreen/windowed/borderless via DisplayServer
@@ -443,7 +449,36 @@ func save_to_disk() -> void
 func load_from_disk() -> void
 ```
 
-User preferences for display and audio. Loaded and applied automatically via `_init()` when instantiated. UI scale uses Godot's `content_scale_factor` for uniform scaling. Window mode uses `DisplayServer` for fullscreen/windowed/borderless switching. Resolution only applies in windowed mode and auto-centers the window.
+User preferences for display and audio. Loaded and applied automatically via `_init()` when instantiated. Volume settings apply to audio buses (Master, SFX, Ambient) via `AudioServer.set_bus_volume_db()`. UI scale uses Godot's `content_scale_factor` for uniform scaling. Window mode uses `DisplayServer` for fullscreen/windowed/borderless switching. Resolution only applies in windowed mode and auto-centers the window.
+
+### AudioManager (Autoload)
+
+```gdscript
+# Autoload singleton - access via AudioManager.method()
+
+const SFX_POOL_SIZE := 6
+const SFX_BUS := "SFX"
+const AMBIENT_BUS := "Ambient"
+
+var _sfx_pool: Array[AudioStreamPlayer]    # Reusable players for one-shot SFX
+var _ambient_player: AudioStreamPlayer      # Single player for looping ambient
+var _ambient_tracks: Array[AudioStream]     # Track list for random selection
+
+func play_sfx(stream: AudioStream, pitch: float = 1.0, volume_db: float = 0.0) -> void
+func play_ambient(stream: AudioStream, crossfade: float = 1.0) -> void
+func play_ambient_random(tracks: Array[AudioStream], crossfade: float = 1.0) -> void
+func stop_ambient(fade_out: float = 1.0) -> void
+func is_ambient_playing() -> bool
+```
+
+Centralized audio playback via autoload singleton. SFX uses a pool of 6 `AudioStreamPlayer` nodes on the SFX bus -- finds first non-playing player, applies pitch variation (+/- 0.1), and plays. Ambient uses a single looping player on the Ambient bus with crossfade support. `play_ambient()` loops the same track; `play_ambient_random()` picks a new random track from the array on each loop. Camera sounds use `-6.0` volume_db offset to stay quieter than gameplay SFX.
+
+**Audio Bus Layout** (`default_bus_layout.tres`):
+```
+Master
+├── SFX      # Gameplay sounds, UI feedback, camera pan clicks
+└── Ambient  # Background loops, menu music
+```
 
 ### ResearchMenu (PanelContainer)
 
@@ -508,6 +543,7 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Run Stats | components/meta | Per-run performance tracking for currency calculation (RefCounted) | None |
 | Research Menu | components/meta | Point-buy unlock UI (PanelContainer, programmatic) | On demand |
 | Settings | components/meta | Display, audio, UI preferences with persistence (RefCounted, loaded on scene ready) | On demand |
+| Audio Manager | components/meta | SFX pool playback, ambient loops, crossfade (Autoload singleton) | On demand |
 | UI | main.gd | Update labels, button state, seed display, game over overlay, preset picker | On demand |
 
 ## Current Architecture
@@ -552,4 +588,10 @@ Main (Node2D) - level coordinator
 	└── Same class as VisibilitySystem, separate instance for AI faction
 	└── Updated on AI probe arrival, death, build, and station build
 	└── Passed to AIEvaluator for fog-filtered decision queries
+
+Autoloads:
+├── AudioManager (Node) - components/meta/audio_manager.gd
+	└── Owns: _sfx_pool (6 players), _ambient_player, _ambient_tracks
+	└── Buses: SFX (one-shot sounds), Ambient (looping background)
+	└── Exposes: play_sfx(), play_ambient(), play_ambient_random(), stop_ambient()
 ```

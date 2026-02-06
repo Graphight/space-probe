@@ -7,6 +7,7 @@ Learning Godot 4.X through a small, tightly-scoped incremental strategy game.
 - **Claude implements, user reviews and extends** - Focus on learning patterns, not fighting syntax
 - **Aggressive scope policing** - Flag any feature creep immediately. Additions require conscious justification.
 - **Feedback loop priority** - If something delays "playable", it's probably wrong.
+- When I ask to **update documentation** I am probably referring to `./documentation/*.md` files.
 
 ## Do Nots
 - Do not author commits - user handles version control
