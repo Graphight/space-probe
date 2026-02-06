@@ -2,7 +2,7 @@ extends Node2D
 
 # === CONSTANTS ===
 
-const TEXTURE_DEATH_EFFECT := preload("res://assets/kenney_simple-space/PNG/Default/effect_yellow.png")
+const DeathEffect := preload("res://components/effects/death_effect.gd")
 
 # Audio
 const SFX_EXPLOSION := [
@@ -675,15 +675,7 @@ func _setup_crt_effect() -> void:
 
 
 func _spawn_death_effect(pos: Vector2) -> void:
-	var effect := Sprite2D.new()
-	effect.texture = TEXTURE_DEATH_EFFECT
+	var effect := DeathEffect.new()
 	effect.position = pos
-	effect.scale = Vector2(0.3, 0.3)
-	effect.modulate.a = 0.9
 	add_child(effect)
-
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(effect, "scale", Vector2(0.8, 0.8), 0.3).set_ease(Tween.EASE_OUT)
-	tween.tween_property(effect, "modulate:a", 0.0, 0.3).set_ease(Tween.EASE_IN)
-	tween.chain().tween_callback(effect.queue_free)
+	effect.start(TerminalColors.ACCENT_WARNING)
