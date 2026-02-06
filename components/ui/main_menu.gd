@@ -4,6 +4,10 @@ var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
+	theme = TerminalTheme.create_theme()
+	$Background.color = TerminalColors.BACKGROUND_DARK
+	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)

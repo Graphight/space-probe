@@ -85,6 +85,10 @@ func _ready() -> void:
 		add_child(player_node)
 		audio_pool.append(player_node)
 
+	var ui_theme := TerminalTheme.create_theme()
+	$UI/VBoxContainer.theme = ui_theme
+	$UI/GameOverOverlay.theme = ui_theme
+
 	pause_menu = preload("res://components/ui/pause_menu.tscn").instantiate()
 	pause_menu.visible = false
 	pause_menu.quit_to_menu.connect(_on_quit_to_menu)
@@ -512,6 +516,7 @@ func _on_game_ended(player_won: bool) -> void:
 		game_over_label.add_theme_color_override("font_color", TerminalColors.ACCENT_DANGER)
 
 	data_earned_label.text = "+%d Data (Total: %d)" % [data_earned, meta_progression.currency]
+	data_earned_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
 
 	if meta_progression.is_unlocked("map_selection"):
 		_build_preset_picker()

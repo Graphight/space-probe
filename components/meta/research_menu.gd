@@ -23,8 +23,8 @@ func _init() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.15, 0.95)
-	style.border_color = Color(0.4, 0.6, 0.8, 0.8)
+	style.bg_color = TerminalColors.UI_PANEL_BG
+	style.border_color = TerminalColors.UI_BORDER
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(20)
@@ -38,13 +38,13 @@ func _init() -> void:
 	title.text = "RESEARCH"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color(0.6, 0.8, 1.0))
+	title.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	root.add_child(title)
 
 	_currency_label = Label.new()
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_currency_label.add_theme_font_size_override("font_size", 22)
-	_currency_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.4))
+	_currency_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
 	root.add_child(_currency_label)
 
 	var separator := HSeparator.new()
@@ -94,13 +94,15 @@ func _create_unlock_row(id: String, info: Dictionary) -> HBoxContainer:
 	name_label.text = info["name"]
 	name_label.add_theme_font_size_override("font_size", 20)
 	if info["owned"]:
-		name_label.add_theme_color_override("font_color", Color(0.4, 0.8, 0.4))
+		name_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_NORMAL)
+	else:
+		name_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT)
 	text_col.add_child(name_label)
 
 	var desc_label := Label.new()
 	desc_label.text = info["description"]
 	desc_label.add_theme_font_size_override("font_size", 15)
-	desc_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
+	desc_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_label.custom_minimum_size.x = 340
 	text_col.add_child(desc_label)
@@ -109,7 +111,7 @@ func _create_unlock_row(id: String, info: Dictionary) -> HBoxContainer:
 		var owned_label := Label.new()
 		owned_label.text = "OWNED"
 		owned_label.add_theme_font_size_override("font_size", 16)
-		owned_label.add_theme_color_override("font_color", Color(0.4, 0.8, 0.4))
+		owned_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_NORMAL)
 		owned_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(owned_label)
 	else:
