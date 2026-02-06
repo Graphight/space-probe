@@ -5,10 +5,12 @@ signal resumed
 signal quit_to_menu
 
 var settings_menu: SettingsMenu
+var how_to_play_menu: HowToPlayMenu
 
 @onready var panel: Panel = $Panel
 @onready var resume_button: Button = $Panel/VBoxContainer/ResumeButton
 @onready var settings_button: Button = $Panel/VBoxContainer/SettingsButton
+@onready var how_to_play_button: Button = $Panel/VBoxContainer/HowToPlayButton
 @onready var quit_button: Button = $Panel/VBoxContainer/QuitButton
 
 
@@ -19,6 +21,7 @@ func _ready() -> void:
 
 	resume_button.pressed.connect(_on_resume_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
+	how_to_play_button.pressed.connect(_on_how_to_play_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 
 	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
@@ -26,11 +29,17 @@ func _ready() -> void:
 	settings_menu.closed.connect(_on_settings_closed)
 	add_child(settings_menu)
 
+	how_to_play_menu = preload("res://components/ui/how_to_play_menu.tscn").instantiate()
+	how_to_play_menu.visible = false
+	how_to_play_menu.closed.connect(_on_how_to_play_closed)
+	add_child(how_to_play_menu)
+
 
 func show_menu() -> void:
 	visible = true
 	panel.visible = true
 	settings_menu.visible = false
+	how_to_play_menu.visible = false
 	get_tree().paused = true
 
 
@@ -53,6 +62,16 @@ func _on_settings_closed() -> void:
 	settings_menu.visible = false
 	panel.visible = true
 	_refresh_theme()
+
+
+func _on_how_to_play_pressed() -> void:
+	panel.visible = false
+	how_to_play_menu.visible = true
+
+
+func _on_how_to_play_closed() -> void:
+	how_to_play_menu.visible = false
+	panel.visible = true
 
 
 func _refresh_theme() -> void:
