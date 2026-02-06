@@ -29,6 +29,12 @@ const SFX_DISCOVERY := [
 ]
 const DISCOVERY_DELAY := 0.5
 
+const AMBIENT_GAMEPLAY := [
+	preload("res://assets/audio/ambient_spacecraft_hum.wav"),
+	preload("res://assets/audio/spaceship_cockpit_ambience.wav"),
+	preload("res://assets/audio/space_ambience.wav"),
+]
+
 
 # === FACTION STATE ===
 
@@ -77,6 +83,7 @@ func _ready() -> void:
 	meta_progression.load_from_disk()
 
 	_setup_crt_effect()
+	AudioManager.play_ambient(AMBIENT_GAMEPLAY.pick_random())
 
 	var ui_theme := TerminalTheme.create_theme()
 	terminal_panel.theme = ui_theme

@@ -1,9 +1,13 @@
 extends Control
 
+const AMBIENT_MENU := preload("res://assets/audio/dune_scifi_ambience_drone.wav")
+
 var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
+	if not AudioManager.is_ambient_playing():
+		AudioManager.play_ambient(AMBIENT_MENU)
 	var loaded_settings := Settings.new()
 	TerminalColors.recalculate(loaded_settings.color_palette)
 
