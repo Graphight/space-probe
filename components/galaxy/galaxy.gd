@@ -26,6 +26,9 @@ var _highway_tween: Tween = null
 var _highway_pulse: float = 0.0
 var _hop_distances: Dictionary = {}     # node_id -> {node_id -> int}
 var _wormhole_keys: Dictionary = {}    # pair_key -> true
+var _wormhole_materials: Dictionary = {}  # pair_key -> ShaderMaterial
+var _wormhole_phase: float = 0.0
+var _wormhole_shader: Shader = preload("res://components/shaders/animated_dash.gdshader")
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -55,6 +58,7 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 	node_instances[enemy_home].set_homeworld()
 	_draw_connections()
 	_compute_hop_distances()
+	_start_wormhole_animation()
 
 
 func get_node_position(node_id: int) -> Vector2:
@@ -319,7 +323,7 @@ func _draw_connections() -> void:
 			drawn_pairs[pair_key] = true
 			var to_pos: Vector2 = node_data[connected_id]["position"]
 			var is_wormhole: bool = pair_key in _wormhole_keys
-			var line := _create_connection_line(from_pos, to_pos, is_wormhole)
+			var line := _create_connection_line(from_pos, to_pos, is_wormhole, pair_key)
 			connection_lines[pair_key] = line
 			connection_nodes[pair_key] = [id, connected_id]
 
@@ -330,12 +334,17 @@ func _make_pair_key(a: int, b: int) -> String:
 	return "%d-%d" % [b, a]
 
 
-func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bool = false) -> Line2D:
+func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bool = false, pair_key: String = "") -> Line2D:
 	var line := Line2D.new()
 	line.points = [from_pos, to_pos]
 	if is_wormhole:
-		line.width = 1.5
+		line.width = 2.5
 		line.default_color = TerminalColors.ACCENT_WORMHOLE
+		var mat := ShaderMaterial.new()
+		mat.shader = _wormhole_shader
+		line.material = mat
+		if pair_key != "":
+			_wormhole_materials[pair_key] = mat
 	else:
 		line.width = 2.0
 		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
@@ -449,6 +458,19 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 			line.width = 2.0
 
 	_apply_highway_colours()
+
+
+func _start_wormhole_animation() -> void:
+	if _wormhole_keys.is_empty():
+		return
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	_wormhole_phase += delta * 20.0
+	for pair_key: String in _wormhole_materials:
+		var mat: ShaderMaterial = _wormhole_materials[pair_key]
+		mat.set_shader_parameter("phase", _wormhole_phase)
 
 
 func _compute_hop_distances() -> void:
