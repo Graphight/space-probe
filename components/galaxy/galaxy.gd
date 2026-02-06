@@ -338,7 +338,7 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bo
 		line.default_color = TerminalColors.ACCENT_WORMHOLE
 	else:
 		line.width = 2.0
-		line.default_color = Color(TerminalColors.PHOSPHOR_DIM, 0.6)
+		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
 	connections_container.add_child(line)
 	return line
 
@@ -359,7 +359,7 @@ func clear_connection_highlights(vis_system: VisibilitySystem = null) -> void:
 		update_connection_fog(vis_system)
 	else:
 		for line: Line2D in connection_lines.values():
-			line.default_color = Color(TerminalColors.PHOSPHOR_DIM, 0.6)
+			line.default_color = Color(0.4, 0.4, 0.4, 0.6)
 			line.width = 2.0
 		_apply_highway_colours()
 
@@ -445,7 +445,7 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 			line.default_color = Color(TerminalColors.ACCENT_WORMHOLE.r, TerminalColors.ACCENT_WORMHOLE.g, TerminalColors.ACCENT_WORMHOLE.b, alpha)
 			line.width = 1.5
 		else:
-			line.default_color = Color(TerminalColors.PHOSPHOR_DIM.r, TerminalColors.PHOSPHOR_DIM.g, TerminalColors.PHOSPHOR_DIM.b, alpha)
+			line.default_color = Color(0.4, 0.4, 0.4, alpha)
 			line.width = 2.0
 
 	_apply_highway_colours()
