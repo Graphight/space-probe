@@ -8,6 +8,7 @@ uniform float glow_radius : hint_range(0.0, 4.0) = 1.5;
 uniform float vignette_intensity : hint_range(0.0, 1.0) = 0.2;
 uniform float chromatic_aberration : hint_range(0.0, 2.0) = 0.3;
 uniform float noise_intensity : hint_range(0.0, 0.1) = 0.015;
+uniform float flicker_boost : hint_range(0.0, 0.5) = 0.0;
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 
@@ -45,6 +46,9 @@ void fragment() {
     float vignette = vignette_uv.x * vignette_uv.y * 15.0;
     vignette = pow(vignette, vignette_intensity);
     color *= vignette;
+
+    // Flicker boost for mechanical feedback
+    color += flicker_boost;
 
     COLOR = vec4(color, 1.0);
 }

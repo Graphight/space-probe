@@ -14,6 +14,11 @@ const SFX_PAN_CLICK := [
 	preload("res://assets/audio/click_002.ogg"),
 	preload("res://assets/audio/click_003.ogg"),
 ]
+const SFX_PAN_BLOCKED := preload("res://assets/audio/drop_001.ogg")
+const CRT_MATERIAL := preload("res://components/shaders/crt_material.tres")
+
+const SHAKE_AMOUNT := 5.0
+const FLICKER_INTENSITY := 0.01
 
 var is_panning := false
 var pan_start := Vector2.ZERO
@@ -24,12 +29,15 @@ var _pan_timer := 0.0
 var _pan_held := false
 var _first_repeat := true
 var _audio_player: AudioStreamPlayer
+var _shake_tween: Tween
+var _target_position := Vector2.ZERO
 
 
 func _ready() -> void:
 	_audio_player = AudioStreamPlayer.new()
 	_audio_player.volume_db = -10.0
 	add_child(_audio_player)
+	_target_position = position
 
 
 func _process(delta: float) -> void:
@@ -69,9 +77,32 @@ func _get_pan_direction() -> Vector2:
 
 
 func _execute_pan_step(dir: Vector2) -> void:
-	position += dir.normalized() * (PAN_STEP / zoom.x)
-	_clamp_position()
-	_play_click()
+	var old_position := _target_position
+	_target_position += dir.normalized() * (PAN_STEP / zoom.x)
+
+	var clamped_x: float = clamp(_target_position.x, bounds_min.x, bounds_max.x)
+	var clamped_y: float = clamp(_target_position.y, bounds_min.y, bounds_max.y)
+	var hit_bounds := (clamped_x != _target_position.x) or (clamped_y != _target_position.y)
+	_target_position = Vector2(clamped_x, clamped_y)
+
+	if _target_position == old_position:
+		_play_blocked()
+		return
+
+	var shake := Vector2(randf_range(-SHAKE_AMOUNT, SHAKE_AMOUNT), randf_range(-SHAKE_AMOUNT, SHAKE_AMOUNT))
+	position = _target_position + shake
+
+	if _shake_tween:
+		_shake_tween.kill()
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(self, "position", _target_position, 0.05).set_ease(Tween.EASE_OUT)
+
+	_trigger_flicker()
+
+	if hit_bounds:
+		_play_blocked()
+	else:
+		_play_click()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,18 +123,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		position -= delta / zoom.x
 		pan_start = event.position
 		_clamp_position()
+		_target_position = position
 
 
 func set_bounds(min_pos: Vector2, max_pos: Vector2) -> void:
 	bounds_min = min_pos
 	bounds_max = max_pos
 	_clamp_position()
+	_target_position = position
 
 
 func _zoom(delta: float) -> void:
 	var new_zoom: float = clamp(zoom.x + delta, ZOOM_MIN, ZOOM_MAX)
 	zoom = Vector2(new_zoom, new_zoom)
 	_clamp_position()
+	_target_position = position
 
 
 func _clamp_position() -> void:
@@ -115,3 +149,19 @@ func _play_click() -> void:
 	_audio_player.stream = SFX_PAN_CLICK.pick_random()
 	_audio_player.pitch_scale = randf_range(0.95, 1.05)
 	_audio_player.play()
+
+
+func _play_blocked() -> void:
+	_audio_player.stream = SFX_PAN_BLOCKED
+	_audio_player.pitch_scale = randf_range(0.85, 0.95)
+	_audio_player.play()
+
+
+func _trigger_flicker() -> void:
+	CRT_MATERIAL.set_shader_parameter("flicker_boost", FLICKER_INTENSITY)
+	var tween := create_tween()
+	tween.tween_method(_set_flicker, FLICKER_INTENSITY, 0.0, 0.08)
+
+
+func _set_flicker(value: float) -> void:
+	CRT_MATERIAL.set_shader_parameter("flicker_boost", value)
