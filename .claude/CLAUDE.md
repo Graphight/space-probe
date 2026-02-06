@@ -48,3 +48,24 @@ Avoid these method/property names - they shadow built-in Node/Object methods:
 When naming methods that could collide, prefix with context (e.g., `get_node_position` instead of `get_position`).
 
 
+## Visual System (Terminal Aesthetic)
+
+The game uses a vector/terminal aesthetic with CRT post-processing.
+
+### Key Files
+- `components/theme/terminal_colors.gd` - Color palette with HSV-based presets (green/amber/cyan)
+- `components/theme/terminal_theme.gd` - Godot Theme factory for UI styling
+- `components/shaders/crt_effect.gdshader` - Post-process shader (scanlines, glow, vignette)
+
+### Color System
+- Call `TerminalColors.recalculate(palette_name)` to switch palettes at runtime
+- Palette choice persisted in Settings, loaded in `main_menu._ready()`
+- Accent colors (ACCENT_DANGER, ACCENT_WARNING, ACCENT_WORMHOLE) are fixed for semantic meaning
+
+### Visual Elements
+- Galaxy nodes: Vector drawn via `_draw()` (circles, squares for stations, double-circle for homeworlds)
+- Probes: Vector triangles (diamond + sensor lines for scouts, triangle + wings for fighters)
+- Connections: Line2D with gray color, wormholes are cyan with animated dashes
+- UI: Terminal-style panel with `> command` style buttons
+
+

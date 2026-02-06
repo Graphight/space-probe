@@ -865,3 +865,88 @@ Goal: Make it presentable for itch.io and friends, with a path toward Steam Next
 - `components/systems/probe_manager.gd` - Multi-select array, additive/toggle modes, modifier key detection
 - `levels/tests/main.gd` - Pause menu wiring, multi-move handler, settings load, escape key behavior
 - `project.godot` - Changed main scene to main_menu.tscn
+
+---
+
+## 2026-02-05: Visual Overhaul (Phase 15)
+
+### Context
+Game was functionally complete but visually placeholder. Using generic space sprites that didn't create a cohesive identity. Wanted a distinctive look that:
+- Requires no external asset creation (can't draw)
+- Scales cleanly at any resolution
+- Creates atmosphere without hurting readability
+
+Settled on Vector/Terminal aesthetic (green phosphor CRT, like Alien or Fallout pip-boy).
+
+### Implemented
+
+**Color System (HSV-based):**
+- `TerminalColors` static class with palette presets (green/amber/cyan)
+- All colors derived from single hue value via HSV for consistent relationships
+- Static vars with `recalculate(palette_name)` for runtime palette switching
+- Fixed accent colors (ACCENT_DANGER red, ACCENT_WARNING yellow, ACCENT_WORMHOLE cyan) for semantic meaning
+
+**CRT Post-Process Shader:**
+- Subtle scanlines (intensity ~0.08)
+- Soft phosphor glow (intensity ~0.15)
+- Minimal chromatic aberration
+- Light vignette
+- No curvature (readability first)
+- Applied via CanvasLayer at layer 100
+
+**Vector Rendering (replaced all sprites):**
+- Galaxy nodes use `_draw()`: circles for standard, squares for stations, double-ring for homeworlds
+- Probes use `_draw()`: diamond with sensor lines for scouts, triangle with wings for fighters
+- Color differentiates factions, not shape complexity
+- `queue_redraw()` called on state changes
+
+**Terminal UI Theme:**
+- `TerminalTheme.create_theme()` factory generates Godot Theme objects
+- StyleBoxFlat for buttons and panels with terminal aesthetic
+- `> command` prefix on build buttons
+- Live theme refresh when palette changes
+
+**Animated Wormholes:**
+- Custom shader (`animated_dash.gdshader`) with phase uniform
+- ShaderMaterial applied per wormhole Line2D
+- `_process()` increments phase for flowing dash animation
+- Cyan color (ACCENT_WORMHOLE) distinguishes from normal connections
+
+**Settings Integration:**
+- Palette picker added to settings menu
+- Live preview (palette applies immediately in menu)
+- Palette choice persisted to settings.json
+- New game loads palette from settings
+
+### Design Decisions
+- **Vector over sprites:** Eliminates asset dependency. Scales cleanly. Matches terminal aesthetic perfectly.
+- **HSV derivation:** Single hue controls entire palette. Changing one number shifts the whole look consistently.
+- **Subtle CRT:** Heavy CRT effects (curvature, strong scanlines) hurt readability. Went for "just enough atmosphere."
+- **Fixed accent colors:** Red for danger, yellow for warning, cyan for wormholes. These need to be consistent across palettes for gameplay clarity.
+- **Shader for wormhole animation:** Tried Line2D texture_begin (doesn't exist), texture_offset (doesn't exist). Shader was the clean solution.
+
+### Patterns Learned
+- `_draw()` is called once per frame when node is visible; use `queue_redraw()` to trigger updates
+- Line2D has no texture offset property; use ShaderMaterial for animated textures
+- Static vars in GDScript work but require explicit recalculation (no automatic reactivity)
+- CanvasLayer doesn't have a `theme` property; apply themes to Control children instead
+
+### Files Created
+- `components/theme/terminal_colors.gd` - HSV color palette with presets
+- `components/theme/terminal_theme.gd` - Theme factory for UI
+- `components/shaders/crt_effect.gdshader` - CRT post-process shader
+- `components/shaders/animated_dash.gdshader` - Wormhole dash animation
+
+### Files Modified
+- `components/units/galaxy_node.gd` - Replaced sprites with `_draw()`, added NodeShape enum
+- `components/units/galaxy_node.tscn` - Removed Sprite2D
+- `components/units/probe.gd` - Replaced sprites with `_draw()`, type-specific shapes
+- `components/units/probe.tscn` - Removed Sprite2D
+- `components/galaxy/galaxy.gd` - Wormhole shader materials, animated phase in `_process()`
+- `components/meta/settings.gd` - Added color_palette field
+- `components/ui/settings_menu.gd` - Palette picker with live preview
+- `components/ui/main_menu.gd` - Theme application, palette load
+- `components/ui/pause_menu.gd` - Theme refresh on settings close
+- `levels/tests/main.gd` - Terminal panel styling, CRT layer setup
+- `levels/tests/main.tscn` - Terminal HUD layout, MainMenuButton in game over
+- `.claude/CLAUDE.md` - Added Visual System documentation section

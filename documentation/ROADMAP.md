@@ -263,11 +263,40 @@
 
 ---
 
-## Current State: Phase 14 Complete
+## Phase 15: Visual Overhaul [COMPLETE]
 
-A demo-ready competitive strategy game with proper menu scaffolding, settings persistence, and quality-of-life improvements:
+**Goal:** Replace placeholder sprite assets with a cohesive vector/terminal aesthetic (green phosphor CRT style).
 
-**New in Phase 14:**
+- [x] HSV-based color system with palette presets (green/amber/cyan)
+- [x] CRT post-process shader (scanlines, glow, chromatic aberration, vignette)
+- [x] Galaxy nodes rendered via `_draw()` (circles, squares, double-ring homeworlds)
+- [x] Probes rendered via `_draw()` (diamond scouts with sensors, triangle fighters with wings)
+- [x] Terminal-style UI theme with `> command` button prefixes
+- [x] Animated wormhole connections (dashed lines via shader)
+- [x] Live palette switching in settings menu
+- [x] Documentation updated (CLAUDE.md Visual System section)
+
+**Design decisions:**
+- Vector shapes over sprites: eliminates asset dependency, scales cleanly, matches terminal aesthetic
+- Color differentiates factions (green=player, red=enemy), not shape complexity
+- Subtle CRT effects: readability first, atmosphere second
+- Palette presets use HSV derivation from a single hue value for consistent color relationships
+
+---
+
+## Current State: Phase 15 Complete
+
+A demo-ready competitive strategy game with cohesive terminal/vector aesthetics, proper menu scaffolding, settings persistence, and quality-of-life improvements:
+
+**New in Phase 15:**
+- Vector/terminal aesthetic throughout (green phosphor CRT style)
+- All sprites replaced with `_draw()` based vector rendering
+- CRT post-process shader with scanlines, glow, and vignette
+- Terminal-style UI with `> command` button prefixes
+- Color palette selection in settings (green/amber/cyan)
+- Animated dashed wormhole connections
+
+**From Phase 14:**
 - Main menu as game entry point (no more launching directly into gameplay)
 - Settings with volume control, persisted across sessions
 - Pause menu accessible via Escape during gameplay
@@ -289,18 +318,20 @@ A demo-ready competitive strategy game with proper menu scaffolding, settings pe
 
 **Architecture:**
 - MainMenu, PauseMenu, SettingsMenu in components/ui/
-- Settings (RefCounted) handles volume and persistence to user://settings.json
+- Settings (RefCounted) handles volume, color palette, and persistence to user://settings.json
 - MetaProgression (RefCounted) holds currency, unlocks, save/load
 - ProbeManager supports multi-selection via selected_probes array
 - AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
 - Separate VisibilitySystem instances for player (display/fog) and AI (decision-making)
 - Systems (Economy, Combat, EnemyAI, GameSession, VisibilitySystem) are independent nodes
+- TerminalColors provides HSV-derived color palette with runtime switching
+- TerminalTheme generates Godot Theme objects for consistent UI styling
+- CRT post-process applied via CanvasLayer with shader material
 - main.gd is purely a level coordinator
 
 **Known limitations:**
 - Station build indicators are solid rings at low opacity (functional but not pretty)
 - Research menu uses fixed pixel sizes (not responsive to screen resolution)
-- Wormhole visual distinction is colour-only (blue vs grey), could be more prominent
 - Debug hotkeys (O=win, L=lose) still active -- should be gated before release
 
 **Strategic direction:** Demo-ready for itch.io. Next steps could include new probe types (higher risk), automation QoL, difficulty settings, or visual polish for Steam.

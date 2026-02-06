@@ -11,6 +11,12 @@
 │   │   └── camera_controller.gd # Zoom, pan, position clamping
 │   ├── faction/
 │   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
+│   ├── shaders/
+│   │   ├── animated_dash.gdshader  # Animated wormhole dash effect
+│   │   └── crt_effect.gdshader     # Post-process CRT (scanlines, glow, vignette)
+│   ├── theme/
+│   │   ├── terminal_colors.gd      # HSV-based color palette with presets
+│   │   └── terminal_theme.gd       # Godot Theme factory for UI styling
 │   ├── galaxy/
 │   │   ├── galaxy.gd            # Galaxy data, ownership, display coordination
 │   │   ├── galaxy.tscn          # Scene with Connections/Nodes containers
@@ -136,11 +142,14 @@ signal arrived(probe, node_id)
 signal clicked(probe)
 signal died(probe)
 
+func _draw()  # Vector rendering (diamond for scouts, triangle for fighters)
 static func get_cost(type: ProbeType) -> int
 func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT)
 func move_to_node(target_pos, node_id, duration)  # duration is required (no default)
 func take_damage(amount: int)
 ```
+
+Probes are rendered via `_draw()` using vector shapes (no sprites). Scouts are diamond-shaped with sensor lines; fighters are triangles with wing extensions. Color indicates faction (TerminalColors.PHOSPHOR_BRIGHT for player, ACCENT_DANGER for enemy).
 
 ### Station (RefCounted)
 
@@ -168,17 +177,20 @@ Stations are lightweight data objects tracked in Galaxy's `node_stations` dictio
 
 ```gdscript
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
+enum NodeShape { CIRCLE, SQUARE, HOMEWORLD }  # Vector shapes for _draw()
 
 var node_id: int
 var is_homeworld: bool = false
 var has_station: bool = false
 var owning_faction: Faction = null
 var current_state: NodeState
+var current_shape: NodeShape  # Determines vector drawing style
 
 signal left_clicked(node_id)
 signal right_clicked(node_id)
 
-func set_homeworld()           # Sets homeworld flag and station_B texture
+func _draw()                   # Vector rendering (circles, squares, homeworld double-ring)
+func set_homeworld()           # Sets homeworld flag and shape
 func set_node_stats(regen_rate: float)  # Sets regen icon/label visibility
 func set_station_display(station_present: bool, hp_ratio: float)  # Shows/hides station HP bar
 func show_build_indicator(colour: Color)  # Ring highlight for valid station build locations
@@ -186,6 +198,8 @@ func hide_build_indicator()
 func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp, current_resources, max_resources)
 func apply_fog_display(remembered_owner: Faction)  # Fog visual state (hidden if null, dimmed if remembered)
 ```
+
+Galaxy nodes are rendered via `_draw()` using vector shapes (no sprites). Shape type indicates function: circles for standard nodes, squares for stations, double-ring for homeworlds. Color indicates ownership (TerminalColors.PHOSPHOR_* for player, ACCENT_DANGER for enemy, PHOSPHOR_DIM for neutral).
 
 ### GalaxyData (Resource)
 
