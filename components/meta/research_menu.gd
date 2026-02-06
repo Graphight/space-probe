@@ -9,16 +9,16 @@ var _currency_label: Label
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(520, 500)
+	custom_minimum_size = Vector2(560, 550)
 	anchors_preset = Control.PRESET_CENTER
 	anchor_left = 0.5
 	anchor_top = 0.5
 	anchor_right = 0.5
 	anchor_bottom = 0.5
-	offset_left = -260.0
-	offset_top = -250.0
-	offset_right = 260.0
-	offset_bottom = 250.0
+	offset_left = -280.0
+	offset_top = -275.0
+	offset_right = 280.0
+	offset_bottom = 275.0
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 

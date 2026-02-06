@@ -23,10 +23,14 @@ script = ExtResource("2")
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="VBoxContainer" type="VBoxContainer" parent="UI"]
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 180.0
-offset_bottom = 120.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
+offset_top = 40.0
+offset_right = 100.0
+offset_bottom = 200.0
+grow_horizontal = 2
 
 [node name="MetalLabel" type="Label" parent="UI/VBoxContainer"]
 layout_mode = 2
@@ -67,10 +71,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -80.0
-offset_right = 160.0
-offset_bottom = 80.0
+offset_left = -180.0
+offset_top = -120.0
+offset_right = 180.0
+offset_bottom = 120.0
 grow_horizontal = 2
 grow_vertical = 2
 alignment = 1
