@@ -25,7 +25,8 @@
 │   ├── meta/
 │   │   ├── meta_progression.gd  # Persistent currency, unlocks, save/load (RefCounted)
 │   │   ├── research_menu.gd     # Point-buy unlock UI (PanelContainer, built programmatically)
-│   │   └── run_stats.gd         # Per-run performance tracker (RefCounted)
+│   │   ├── run_stats.gd         # Per-run performance tracker (RefCounted)
+│   │   └── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
 │   ├── systems/
 │   │   ├── ai_evaluator.gd      # AI scoring/evaluation (RefCounted helper for EnemyAI)
 │   │   ├── combat_system.gd     # Combat resolution and damage
@@ -40,6 +41,13 @@
 │   │   ├── game_session.tscn
 │   │   ├── visibility_system.gd # Fog of war visibility tracking
 │   │   └── visibility_system.tscn
+│   ├── ui/
+│   │   ├── main_menu.gd         # Title screen with play/settings/quit
+│   │   ├── main_menu.tscn
+│   │   ├── pause_menu.gd        # In-game pause overlay
+│   │   ├── pause_menu.tscn
+│   │   ├── settings_menu.gd     # Settings modal (volume, palette, display options)
+│   │   └── settings_menu.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn
@@ -59,6 +67,25 @@
 ├── project.godot
 └── README.md
 ```
+
+## Display Configuration
+
+The project uses Godot's stretch system for resolution-independent rendering:
+
+```ini
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=3                    # Fullscreen
+window/stretch/mode="canvas_items"   # Scales 2D to viewport
+window/stretch/aspect="expand"       # Uses extra space, no letterboxing
+```
+
+- **Base resolution**: 1920x1080 (all UI designed relative to this)
+- **Stretch mode**: `canvas_items` scales all 2D rendering proportionally
+- **Aspect**: `expand` fills available space without black bars
+
+User preferences (window mode, resolution, UI scale) are managed by `Settings` class and persisted to `user://settings.json`.
 
 ## Current Scene Hierarchy
 
@@ -388,6 +415,36 @@ func to_dict() -> Dictionary
 
 Lightweight per-run performance tracker. Accumulated during gameplay by main.gd calling sync/record methods when relevant events occur. Passed to `MetaProgression.award_run()` at game end for currency calculation.
 
+### Settings (RefCounted)
+
+```gdscript
+class_name Settings
+extends RefCounted
+
+const SAVE_PATH := "user://settings.json"
+const PALETTE_OPTIONS := ["green", "amber", "cyan"]
+const UI_SCALE_OPTIONS := [0.8, 1.0, 1.25, 1.5]
+const WINDOW_MODE_OPTIONS := ["fullscreen", "windowed", "borderless"]
+const RESOLUTION_OPTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+
+var master_volume: float = 1.0
+var color_palette: String = "green"
+var ui_scale: float = 1.0
+var window_mode: String = "fullscreen"
+var resolution: Vector2i = Vector2i(1920, 1080)
+
+func set_master_volume(value: float) -> void
+func set_color_palette(palette: String) -> void
+func set_ui_scale(value: float) -> void      # Applies via content_scale_factor
+func set_window_mode(mode: String) -> void   # fullscreen/windowed/borderless via DisplayServer
+func set_resolution(res: Vector2i) -> void   # Only applies in windowed mode
+func apply() -> void                         # Applies all settings (called on init)
+func save_to_disk() -> void
+func load_from_disk() -> void
+```
+
+User preferences for display and audio. Loaded and applied automatically via `_init()` when instantiated. UI scale uses Godot's `content_scale_factor` for uniform scaling. Window mode uses `DisplayServer` for fullscreen/windowed/borderless switching. Resolution only applies in windowed mode and auto-centers the window.
+
 ### ResearchMenu (PanelContainer)
 
 ```gdscript
@@ -450,6 +507,7 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Meta Progression | components/meta | Persistent currency, unlock registry, save/load (RefCounted, loaded by main.gd) | None |
 | Run Stats | components/meta | Per-run performance tracking for currency calculation (RefCounted) | None |
 | Research Menu | components/meta | Point-buy unlock UI (PanelContainer, programmatic) | On demand |
+| Settings | components/meta | Display, audio, UI preferences with persistence (RefCounted, loaded on scene ready) | On demand |
 | UI | main.gd | Update labels, button state, seed display, game over overlay, preset picker | On demand |
 
 ## Current Architecture

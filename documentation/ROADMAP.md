@@ -303,6 +303,13 @@ A demo-ready competitive strategy game with cohesive terminal/vector aesthetics,
 - Multi-unit selection and movement (finally can move stacks efficiently)
 - AI properly holds captured player home to complete win condition
 
+**Display settings (post-Phase 15):**
+- Proper stretch mode (canvas_items) for resolution-independent UI
+- Window mode selection (fullscreen/windowed/borderless)
+- Resolution selection for windowed mode (720p to 1440p)
+- UI scale adjustment (80% to 150%) via content_scale_factor
+- All settings persisted to user://settings.json
+
 **Core features:**
 - Meta-progression with persistent currency ("Data") earned per run
 - Point-buy research menu with 4 unlocks (map selection, wormholes, repair bay, dense nebula)
@@ -318,7 +325,7 @@ A demo-ready competitive strategy game with cohesive terminal/vector aesthetics,
 
 **Architecture:**
 - MainMenu, PauseMenu, SettingsMenu in components/ui/
-- Settings (RefCounted) handles volume, color palette, and persistence to user://settings.json
+- Settings (RefCounted) handles volume, color palette, display options (window mode, resolution, UI scale) and persistence to user://settings.json
 - MetaProgression (RefCounted) holds currency, unlocks, save/load
 - ProbeManager supports multi-selection via selected_probes array
 - AIEvaluator (RefCounted) handles all scoring/evaluation, owned by EnemyAI
@@ -331,7 +338,6 @@ A demo-ready competitive strategy game with cohesive terminal/vector aesthetics,
 
 **Known limitations:**
 - Station build indicators are solid rings at low opacity (functional but not pretty)
-- Research menu uses fixed pixel sizes (not responsive to screen resolution)
 - Debug hotkeys (O=win, L=lose) still active -- should be gated before release
 
 **Strategic direction:** Demo-ready for itch.io. Next steps could include new probe types (higher risk), automation QoL, difficulty settings, or visual polish for Steam.
@@ -348,7 +354,7 @@ Items to address when convenient, not blocking progress.
 - [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
 - [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
 - [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
-- [ ] Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)
+- [x] ~~Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)~~ - Fixed: proper stretch mode (canvas_items) + UI scale setting in settings menu
 - [x] ~~Enemy AI doesn't stay still on player home node if it clears it, leading to no real lose condition~~ - Fixed in Phase 14, AI gets +10 score bonus to stay at captured enemy home
 - [x] ~~Moving only single player units at a time is very limiting~~ - Fixed in Phase 14, multi-select with Shift/Ctrl, multi-move on right-click
 - [x] ~~The sounds are really loud, we should implement a settings menu~~ - Fixed in Phase 14, volume slider with persistence
