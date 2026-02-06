@@ -8,8 +8,12 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 var settings: Settings
 var audio_player: AudioStreamPlayer
 
-@onready var volume_slider: HSlider = $Panel/VBoxContainer/VolumeSlider
-@onready var volume_label: Label = $Panel/VBoxContainer/VolumeLabel
+@onready var master_volume_slider: HSlider = $Panel/VBoxContainer/MasterVolumeSlider
+@onready var master_volume_label: Label = $Panel/VBoxContainer/MasterVolumeLabel
+@onready var sfx_volume_slider: HSlider = $Panel/VBoxContainer/SFXVolumeSlider
+@onready var sfx_volume_label: Label = $Panel/VBoxContainer/SFXVolumeLabel
+@onready var ambient_volume_slider: HSlider = $Panel/VBoxContainer/AmbientVolumeSlider
+@onready var ambient_volume_label: Label = $Panel/VBoxContainer/AmbientVolumeLabel
 @onready var test_button: Button = $Panel/VBoxContainer/TestButton
 @onready var palette_option: OptionButton = $Panel/VBoxContainer/PaletteOption
 @onready var window_mode_option: OptionButton = $Panel/VBoxContainer/WindowModeOption
@@ -28,14 +32,18 @@ func _ready() -> void:
 	add_child(audio_player)
 
 	settings = Settings.new()
-	volume_slider.value = settings.master_volume
-	_update_volume_label()
+	master_volume_slider.value = settings.master_volume
+	sfx_volume_slider.value = settings.sfx_volume
+	ambient_volume_slider.value = settings.ambient_volume
+	_update_volume_labels()
 	_setup_palette_options()
 	_setup_window_mode_options()
 	_setup_resolution_options()
 	_setup_ui_scale_options()
 
-	volume_slider.value_changed.connect(_on_volume_changed)
+	master_volume_slider.value_changed.connect(_on_master_volume_changed)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
+	ambient_volume_slider.value_changed.connect(_on_ambient_volume_changed)
 	test_button.pressed.connect(_on_test_pressed)
 	palette_option.item_selected.connect(_on_palette_selected)
 	window_mode_option.item_selected.connect(_on_window_mode_selected)
@@ -59,13 +67,25 @@ func _on_palette_selected(index: int) -> void:
 	_apply_palette()
 
 
-func _on_volume_changed(value: float) -> void:
+func _on_master_volume_changed(value: float) -> void:
 	settings.set_master_volume(value)
-	_update_volume_label()
+	_update_volume_labels()
 
 
-func _update_volume_label() -> void:
-	volume_label.text = "Volume: %d%%" % int(settings.master_volume * 100)
+func _on_sfx_volume_changed(value: float) -> void:
+	settings.set_sfx_volume(value)
+	_update_volume_labels()
+
+
+func _on_ambient_volume_changed(value: float) -> void:
+	settings.set_ambient_volume(value)
+	_update_volume_labels()
+
+
+func _update_volume_labels() -> void:
+	master_volume_label.text = "Master: %d%%" % int(settings.master_volume * 100)
+	sfx_volume_label.text = "SFX: %d%%" % int(settings.sfx_volume * 100)
+	ambient_volume_label.text = "Ambient: %d%%" % int(settings.ambient_volume * 100)
 
 
 func _on_test_pressed() -> void:

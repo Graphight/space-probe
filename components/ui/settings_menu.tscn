@@ -50,12 +50,40 @@ theme_override_font_sizes/font_size = 24
 text = "Settings"
 horizontal_alignment = 1
 
-[node name="VolumeLabel" type="Label" parent="Panel/VBoxContainer"]
+[node name="MasterVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Volume: 100%"
+text = "Master: 100%"
 horizontal_alignment = 1
 
-[node name="VolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
+[node name="MasterVolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="SFXVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "SFX: 100%"
+horizontal_alignment = 1
+
+[node name="SFXVolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+min_value = 0.0
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="AmbientVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Ambient: 100%"
+horizontal_alignment = 1
+
+[node name="AmbientVolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -68,7 +96,7 @@ value = 1.0
 custom_minimum_size = Vector2(80, 28)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Test"
+text = "Test SFX"
 
 [node name="Spacer" type="Control" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 8)
