@@ -5,11 +5,18 @@ const SAVE_PATH := "user://settings.json"
 const PALETTE_OPTIONS := ["green", "amber", "cyan"]
 const UI_SCALE_OPTIONS := [0.8, 1.0, 1.25, 1.5]
 const WINDOW_MODE_OPTIONS := ["fullscreen", "windowed", "borderless"]
+const RESOLUTION_OPTIONS := [
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
+]
 
 var master_volume: float = 1.0
 var color_palette: String = "green"
 var ui_scale: float = 1.0
 var window_mode: String = "fullscreen"
+var resolution: Vector2i = Vector2i(1920, 1080)
 
 
 func _init() -> void:
@@ -54,8 +61,29 @@ func _apply_window_mode() -> void:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 		"windowed":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			_apply_resolution()
 		"borderless":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func set_resolution(res: Vector2i) -> void:
+	if res in RESOLUTION_OPTIONS:
+		resolution = res
+		if window_mode == "windowed":
+			_apply_resolution()
+		save_to_disk()
+
+
+func _apply_resolution() -> void:
+	DisplayServer.window_set_size(resolution)
+	_center_window()
+
+
+func _center_window() -> void:
+	var screen_size := DisplayServer.screen_get_size()
+	var window_size := DisplayServer.window_get_size()
+	var centered := (screen_size - window_size) / 2
+	DisplayServer.window_set_position(centered)
 
 
 func apply() -> void:
@@ -71,6 +99,8 @@ func save_to_disk() -> void:
 		"color_palette": color_palette,
 		"ui_scale": ui_scale,
 		"window_mode": window_mode,
+		"resolution_x": resolution.x,
+		"resolution_y": resolution.y,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -104,3 +134,9 @@ func load_from_disk() -> void:
 	var loaded_window_mode: String = data.get("window_mode", "fullscreen")
 	if loaded_window_mode in WINDOW_MODE_OPTIONS:
 		window_mode = loaded_window_mode
+	var loaded_resolution := Vector2i(
+		int(data.get("resolution_x", 1920)),
+		int(data.get("resolution_y", 1080))
+	)
+	if loaded_resolution in RESOLUTION_OPTIONS:
+		resolution = loaded_resolution
