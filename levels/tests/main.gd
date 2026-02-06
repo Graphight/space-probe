@@ -597,9 +597,9 @@ func _update_ui() -> void:
 	elif probe_manager.selected_station_node >= 0:
 		at_station = true
 
-	build_scout_button.text = "> scout (%d)" % scout_cost
+	build_scout_button.text = "> BUILD_SCOUT (%d)" % scout_cost
 	build_scout_button.disabled = not at_station or player.metal < scout_cost
-	build_fighter_button.text = "> fighter (%d)" % fighter_cost
+	build_fighter_button.text = "> BUILD_FIGHTER (%d)" % fighter_cost
 	build_fighter_button.disabled = not at_station or player.metal < fighter_cost
 
 	var can_afford_station: bool = player.can_afford(station_cost)
@@ -610,7 +610,7 @@ func _update_ui() -> void:
 			can_build_station = galaxy.can_build_station(selected.current_node_id, player)
 	else:
 		galaxy.hide_station_build_indicators()
-	build_station_button.text = "> station (%d)" % station_cost
+	build_station_button.text = "> BUILD_STATION (%d)" % station_cost
 	build_station_button.disabled = not can_build_station
 
 
