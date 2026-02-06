@@ -4,24 +4,13 @@ signal left_clicked(node_id: int)
 signal right_clicked(node_id: int)
 
 enum NodeState { NEUTRAL, DORMANT, ACTIVE, CONTESTED }
-
-const TEXTURE_HOMEWORLD := preload("res://assets/kenney_simple-space/PNG/Default/station_B.png")
-const TEXTURE_STATION := preload("res://assets/kenney_simple-space/PNG/Default/station_A.png")
-const TEXTURE_INACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/star_large.png")
-const TEXTURE_ACTIVE := preload("res://assets/kenney_simple-space/PNG/Default/satellite_A.png")
+enum NodeShape { CIRCLE_SMALL, CIRCLE_LARGE, SQUARE, HOMEWORLD }
 
 const HP_BAR_WIDTH := 20.0
 const HP_BAR_HEIGHT := 3.0
 const RESOURCE_BAR_WIDTH := 30.0
 const RESOURCE_BAR_HEIGHT := 4.0
-const NEUTRAL_COLOUR := Color(0.6, 0.6, 0.6)
-const CONTESTED_COLOUR := Color(1.0, 0.8, 0.2)
 const DORMANT_MULTIPLIER := 0.4
-const FOG_UNKNOWN_ALPHA := 0.15
-const FOG_REMEMBERED_ALPHA := 0.35
-const RESOURCE_COLOUR_FULL := Color(0.7, 0.7, 0.7)
-const RESOURCE_COLOUR_MID := Color(0.5, 0.5, 0.5)
-const RESOURCE_COLOUR_LOW := Color(0.3, 0.3, 0.3)
 
 var node_id: int = -1
 var is_homeworld: bool = false
@@ -30,7 +19,10 @@ var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
 var pulse_tween: Tween = null
 var fog_tween: Tween = null
-var base_sprite_scale: Vector2
+var base_scale: Vector2 = Vector2.ONE
+
+var current_shape: NodeShape = NodeShape.CIRCLE_SMALL
+var draw_color: Color = TerminalColors.FACTION_NEUTRAL
 
 var left_count_label: Label = null
 var right_count_label: Label = null
@@ -43,18 +35,71 @@ var resource_bar_bg: ColorRect = null
 var resource_label: Label = null
 var station_hp_bar: ColorRect = null
 var station_hp_bar_bg: ColorRect = null
-var regen_icon: Sprite2D = null
 var regen_label: Label = null
 var show_regen_label: bool = false
 var build_indicator: Line2D = null
 
-@onready var sprite: Sprite2D = $Sprite2D
-
 
 func _ready() -> void:
 	input_event.connect(_on_input_event)
-	base_sprite_scale = sprite.scale
+	base_scale = scale
 	_create_ui_elements()
+
+
+func _draw() -> void:
+	match current_shape:
+		NodeShape.HOMEWORLD:
+			_draw_homeworld()
+		NodeShape.SQUARE:
+			_draw_station()
+		NodeShape.CIRCLE_LARGE:
+			_draw_active()
+		NodeShape.CIRCLE_SMALL:
+			_draw_inactive()
+
+
+func _draw_homeworld() -> void:
+	var radius := 16.0
+	_draw_circle_outline(Vector2.ZERO, radius, draw_color, 2.5)
+	_draw_circle_outline(Vector2.ZERO, radius * 0.6, draw_color * 0.7, 1.5)
+	draw_circle(Vector2.ZERO, 4.0, draw_color)
+
+
+func _draw_station() -> void:
+	var size := 12.0
+	var points: PackedVector2Array = [
+		Vector2(-size, -size), Vector2(size, -size),
+		Vector2(size, size), Vector2(-size, size), Vector2(-size, -size)
+	]
+	draw_polyline(points, draw_color, 2.0, true)
+	var corner_size := 4.0
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var base: Vector2 = corner * size
+		draw_line(base, base + Vector2(-corner.x * corner_size, 0), draw_color, 1.5, true)
+		draw_line(base, base + Vector2(0, -corner.y * corner_size), draw_color, 1.5, true)
+
+
+func _draw_active() -> void:
+	var radius := 10.0
+	_draw_circle_outline(Vector2.ZERO, radius, draw_color, 2.0)
+	for i in 4:
+		var angle := i * TAU / 4 + PI / 4
+		var dir := Vector2(cos(angle), sin(angle))
+		draw_line(dir * (radius + 2), dir * (radius + 6), draw_color * 0.6, 1.0, true)
+
+
+func _draw_inactive() -> void:
+	var radius := 6.0
+	_draw_circle_outline(Vector2.ZERO, radius, draw_color, 1.5)
+
+
+func _draw_circle_outline(center: Vector2, radius: float, color: Color, width: float) -> void:
+	var points: PackedVector2Array = []
+	var segments := 24
+	for i in segments + 1:
+		var angle := i * TAU / segments
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	draw_polyline(points, color, width, true)
 
 
 func _create_ui_elements() -> void:
@@ -77,11 +122,10 @@ func _create_ui_elements() -> void:
 	station_hp_bar_bg.visible = false
 	station_hp_bar = _create_hp_bar(Vector2(station_hp_pos.x, station_hp_pos.y))
 	station_hp_bar.size.x = RESOURCE_BAR_WIDTH
-	station_hp_bar.color = Color(0.2, 0.8, 0.4)
+	station_hp_bar.color = TerminalColors.PHOSPHOR_NORMAL
 	station_hp_bar.visible = false
 
 	var regen_pos := Vector2(-RESOURCE_BAR_WIDTH / 2 - 20, -28)
-	#regen_icon = _create_regen_icon(regen_pos)
 	regen_label = _create_regen_label(Vector2(regen_pos.x + 12, regen_pos.y - 2))
 
 	build_indicator = _create_build_indicator()
@@ -100,7 +144,7 @@ func _create_hp_bar_bg(pos: Vector2) -> ColorRect:
 	var bar := ColorRect.new()
 	bar.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
 	bar.position = pos
-	bar.color = Color(0.2, 0.2, 0.2, 0.8)
+	bar.color = TerminalColors.BACKGROUND_MID
 	bar.visible = false
 	add_child(bar)
 	return bar
@@ -119,7 +163,7 @@ func _create_resource_bar_bg(pos: Vector2) -> ColorRect:
 	var bar := ColorRect.new()
 	bar.size = Vector2(RESOURCE_BAR_WIDTH, RESOURCE_BAR_HEIGHT)
 	bar.position = pos
-	bar.color = Color(0.2, 0.2, 0.2, 0.8)
+	bar.color = TerminalColors.BACKGROUND_MID
 	add_child(bar)
 	return bar
 
@@ -128,7 +172,7 @@ func _create_resource_bar(pos: Vector2) -> ColorRect:
 	var bar := ColorRect.new()
 	bar.size = Vector2(RESOURCE_BAR_WIDTH, RESOURCE_BAR_HEIGHT)
 	bar.position = pos
-	bar.color = RESOURCE_COLOUR_FULL
+	bar.color = TerminalColors.RESOURCE_FULL
 	add_child(bar)
 	return bar
 
@@ -140,27 +184,16 @@ func _create_resource_label(pos: Vector2) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 8)
-	label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.9))
+	label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	add_child(label)
 	return label
-
-
-func _create_regen_icon(pos: Vector2) -> Sprite2D:
-	var icon := Sprite2D.new()
-	icon.texture = preload("res://assets/kenney_game-icons/PNG/White/1x/return.png")
-	icon.position = pos
-	icon.scale = Vector2(0.5, 0.5)
-	icon.modulate = Color(1.0, 1.0, 1.0, 0.6)
-	icon.visible = false
-	add_child(icon)
-	return icon
 
 
 func _create_regen_label(pos: Vector2) -> Label:
 	var label := Label.new()
 	label.position = pos
 	label.add_theme_font_size_override("font_size", 8)
-	label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.6))
+	label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	label.visible = false
 	add_child(label)
 	return label
@@ -168,7 +201,8 @@ func _create_regen_label(pos: Vector2) -> Label:
 
 func set_homeworld() -> void:
 	is_homeworld = true
-	sprite.texture = TEXTURE_HOMEWORLD
+	current_shape = NodeShape.HOMEWORLD
+	queue_redraw()
 
 
 func set_node_stats(regen_rate: float) -> void:
@@ -204,7 +238,7 @@ func hide_build_indicator() -> void:
 func _create_build_indicator() -> Line2D:
 	var ring := Line2D.new()
 	ring.width = 1.5
-	ring.default_color = Color(1.0, 1.0, 1.0, 0.5)
+	ring.default_color = TerminalColors.PHOSPHOR_DIM
 	var points: Array[Vector2] = []
 	var radius := 24.0
 	for i in range(17):
@@ -239,7 +273,8 @@ func update_display(
 	max_resources: float
 ) -> void:
 	owning_faction = new_owner
-	sprite.visible = true
+	visible = true
+	modulate.a = 1.0
 	_update_state(is_contested, left_count > 0 or right_count > 0)
 	_update_counts(left_faction, left_count, right_faction, right_count)
 	_update_hp_bars(left_faction, left_hp, left_max_hp, right_faction, right_hp, right_max_hp)
@@ -251,25 +286,17 @@ func update_display(
 func apply_fog_display(remembered_owner: Faction) -> void:
 	_stop_pulse()
 	_hide_all_ui()
-	_set_state_texture(false)
 
 	if remembered_owner == null:
-		# UNKNOWN -- fully hidden
-		sprite.visible = false
+		visible = false
 		return
 
-	# REMEMBERED -- dimmed with faction tint
-	sprite.visible = true
+	visible = true
 	var target_colour: Color = remembered_owner.colour * DORMANT_MULTIPLIER
-	target_colour.a = FOG_REMEMBERED_ALPHA
-	_tween_fog(target_colour)
-
-
-func _tween_fog(target: Color) -> void:
-	if fog_tween and fog_tween.is_valid():
-		fog_tween.kill()
-	fog_tween = create_tween()
-	fog_tween.tween_property(sprite, "modulate", target, 0.3).set_ease(Tween.EASE_IN_OUT)
+	draw_color = target_colour
+	modulate.a = TerminalColors.FOG_REMEMBERED_MULTIPLIER
+	_set_state_shape(false)
+	queue_redraw()
 
 
 func _hide_all_ui() -> void:
@@ -296,32 +323,36 @@ func _update_state(is_contested: bool, has_probes: bool) -> void:
 
 	if is_contested:
 		current_state = NodeState.CONTESTED
-		sprite.modulate = CONTESTED_COLOUR
-		_set_state_texture(true)
+		draw_color = TerminalColors.ACCENT_WARNING
+		_set_state_shape(true)
 		_start_pulse()
 	elif owning_faction == null:
 		current_state = NodeState.NEUTRAL
-		sprite.modulate = NEUTRAL_COLOUR
-		_set_state_texture(false)
+		draw_color = TerminalColors.FACTION_NEUTRAL
+		_set_state_shape(false)
 	elif has_probes or has_station:
 		current_state = NodeState.ACTIVE
-		sprite.modulate = owning_faction.colour
-		_set_state_texture(true)
+		draw_color = owning_faction.colour
+		_set_state_shape(true)
 		_start_pulse()
 	else:
 		current_state = NodeState.DORMANT
-		sprite.modulate = owning_faction.colour * DORMANT_MULTIPLIER
-		sprite.modulate.a = 1.0
-		_set_state_texture(false)
+		draw_color = owning_faction.colour * DORMANT_MULTIPLIER
+		_set_state_shape(false)
+
+	queue_redraw()
 
 
-func _set_state_texture(active: bool) -> void:
+func _set_state_shape(active: bool) -> void:
 	if is_homeworld:
+		current_shape = NodeShape.HOMEWORLD
 		return
 	if has_station:
-		sprite.texture = TEXTURE_STATION
+		current_shape = NodeShape.SQUARE
+	elif active:
+		current_shape = NodeShape.CIRCLE_LARGE
 	else:
-		sprite.texture = TEXTURE_ACTIVE if active else TEXTURE_INACTIVE
+		current_shape = NodeShape.CIRCLE_SMALL
 
 
 func _update_counts(left_faction: Faction, left_count: int, right_faction: Faction, right_count: int) -> void:
@@ -373,23 +404,23 @@ func _update_resource_bar(current: float, max_val: float) -> void:
 	resource_label.text = str(int(current))
 
 	if ratio > 0.5:
-		resource_bar.color = RESOURCE_COLOUR_FULL
+		resource_bar.color = TerminalColors.RESOURCE_FULL
 	elif ratio > 0.2:
-		resource_bar.color = RESOURCE_COLOUR_MID
+		resource_bar.color = TerminalColors.RESOURCE_MID
 	else:
-		resource_bar.color = RESOURCE_COLOUR_LOW
+		resource_bar.color = TerminalColors.RESOURCE_LOW
 
 
 func _start_pulse() -> void:
-	var pulse_scale: Vector2 = base_sprite_scale * 1.1
+	var pulse_scale: Vector2 = base_scale * 1.15
 	pulse_tween = create_tween()
 	pulse_tween.set_loops()
-	pulse_tween.tween_property(sprite, "scale", pulse_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
-	pulse_tween.tween_property(sprite, "scale", base_sprite_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
+	pulse_tween.tween_property(self, "scale", pulse_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
+	pulse_tween.tween_property(self, "scale", base_scale, 0.4).set_ease(Tween.EASE_IN_OUT)
 
 
 func _stop_pulse() -> void:
 	if pulse_tween and pulse_tween.is_valid():
 		pulse_tween.kill()
 		pulse_tween = null
-	sprite.scale = base_sprite_scale
+	scale = base_scale
