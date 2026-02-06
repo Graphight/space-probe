@@ -1,0 +1,139 @@
+[gd_scene load_steps=2 format=3 uid="uid://howtoplay001"]
+
+[ext_resource type="Script" uid="uid://howtoplay_script" path="res://components/ui/how_to_play_menu.gd" id="1_script"]
+
+[node name="HowToPlayMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -280.0
+offset_right = 260.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "> HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="Panel/VBoxContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="ObjectiveHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> OBJECTIVE"
+
+[node name="ObjectiveText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "Hold the enemy homeworld for 10 seconds to win.
+Don't let them hold yours."
+autowrap_mode = 2
+
+[node name="ControlsHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> CONTROLS"
+
+[node name="ControlsText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "Left-click: Select probe (Shift/Ctrl for multi-select)
+Right-click: Move selected probes to adjacent node
+WASD/Arrow keys: Pan camera
+Scroll wheel: Zoom
+Escape: Pause menu"
+autowrap_mode = 2
+
+[node name="UnitsHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> UNITS"
+
+[node name="UnitsText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "Scout (Q) - 7 Metal
+  Fast, reveals adjacent nodes, weak in combat
+  STR:1 DEF:0 HP:3
+
+Fighter (E) - 14 Metal
+  Strong combat unit, standard speed
+  STR:2 DEF:1 HP:6
+
+Station (R) - 35 Metal
+  Anchors territory, enables probe building
+  Must be adjacent to existing station
+  STR:2 DEF:2 HP:15"
+autowrap_mode = 2
+
+[node name="FogHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> FOG OF WAR"
+
+[node name="FogText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "Unknown nodes are hidden until discovered.
+Scouts reveal connected nodes.
+Remembered nodes show last-known owner."
+autowrap_mode = 2
+
+[node name="TipsHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> TIPS"
+
+[node name="TipsText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "- Stations generate income only when probes are present
+- Resources deplete over time, forcing expansion
+- Wormholes (cyan lines) connect distant nodes"
+autowrap_mode = 2
+
+[node name="Spacer" type="Control" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "> BACK"

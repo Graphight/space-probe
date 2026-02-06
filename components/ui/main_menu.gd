@@ -3,6 +3,7 @@ extends Control
 const AMBIENT_MENU := preload("res://assets/audio/dune_scifi_ambience_drone.wav")
 
 var settings_menu: SettingsMenu
+var how_to_play_menu: HowToPlayMenu
 
 
 func _ready() -> void:
@@ -17,12 +18,18 @@ func _ready() -> void:
 
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
+	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
 	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
 	settings_menu.visible = false
 	settings_menu.closed.connect(_on_settings_closed)
 	add_child(settings_menu)
+
+	how_to_play_menu = preload("res://components/ui/how_to_play_menu.tscn").instantiate()
+	how_to_play_menu.visible = false
+	how_to_play_menu.closed.connect(_on_how_to_play_closed)
+	add_child(how_to_play_menu)
 
 
 func _on_play_pressed() -> void:
@@ -36,6 +43,14 @@ func _on_settings_pressed() -> void:
 func _on_settings_closed() -> void:
 	settings_menu.visible = false
 	_refresh_theme()
+
+
+func _on_how_to_play_pressed() -> void:
+	how_to_play_menu.visible = true
+
+
+func _on_how_to_play_closed() -> void:
+	how_to_play_menu.visible = false
 
 
 func _refresh_theme() -> void:
