@@ -347,6 +347,8 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bo
 		line.material = mat
 		if pair_key != "":
 			_wormhole_materials[pair_key] = mat
+		var particles := WormholeParticles.new(from_pos, to_pos)
+		connections_container.add_child(particles)
 	else:
 		line.width = 2.0
 		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
