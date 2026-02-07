@@ -182,6 +182,7 @@ func _ready() -> void:
 	build_scout_button.pressed.connect(_on_build_scout_pressed)
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
 	build_station_button.pressed.connect(_on_build_station_pressed)
+	_setup_build_tooltips()
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_quit_to_menu)
 	research_button.pressed.connect(_on_research_pressed)
@@ -659,6 +660,22 @@ func _style_terminal_panel() -> void:
 	metal_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	income_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_NORMAL)
 	hold_progress_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
+
+
+func _setup_build_tooltips() -> void:
+	var tooltip_scene := preload("res://components/ui/terminal_tooltip.tscn")
+
+	var scout_tooltip: TerminalTooltip = tooltip_scene.instantiate()
+	scout_tooltip.setup(build_scout_button, "SCT: STR 1 / DEF 0 / HP 3 / SPD 1.5x / Vision+1")
+	$UI.add_child(scout_tooltip)
+
+	var fighter_tooltip: TerminalTooltip = tooltip_scene.instantiate()
+	fighter_tooltip.setup(build_fighter_button, "FTR: STR 2 / DEF 1 / HP 6 / SPD 1.0x")
+	$UI.add_child(fighter_tooltip)
+
+	var station_tooltip: TerminalTooltip = tooltip_scene.instantiate()
+	station_tooltip.setup(build_station_button, "STN: STR 2 / DEF 2 / HP 15 / Enables building")
+	$UI.add_child(station_tooltip)
 
 
 # === EFFECTS ===

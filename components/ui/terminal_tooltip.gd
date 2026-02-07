@@ -2,7 +2,7 @@ class_name TerminalTooltip
 extends PanelContainer
 
 var target: Control
-var tooltip_text: String
+var tooltip_text_str: String
 
 @onready var label: Label = $Label
 
@@ -11,7 +11,7 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_style()
-	label.text = tooltip_text
+	label.text = tooltip_text_str
 
 	if target:
 		target.mouse_entered.connect(_show_tooltip)
@@ -20,9 +20,9 @@ func _ready() -> void:
 
 func setup(p_target: Control, p_text: String) -> void:
 	target = p_target
-	tooltip_text = p_text
+	tooltip_text_str = p_text
 	if label:
-		label.text = tooltip_text
+		label.text = tooltip_text_str
 
 
 func _apply_style() -> void:
