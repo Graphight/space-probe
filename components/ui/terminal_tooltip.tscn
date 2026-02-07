@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://tooltip001"]
+
+[ext_resource type="Script" uid="uid://tooltip_script" path="res://components/ui/terminal_tooltip.gd" id="1_script"]
+
+[node name="TerminalTooltip" type="PanelContainer"]
+script = ExtResource("1_script")
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 2
