@@ -38,6 +38,7 @@ var station_hp_bar_bg: ColorRect = null
 var regen_label: Label = null
 var show_regen_label: bool = false
 var build_indicator: Line2D = null
+var station_ambient: StationAmbient = null
 
 
 func _ready() -> void:
@@ -215,15 +216,32 @@ func set_node_stats(regen_rate: float) -> void:
 		show_regen_label = false
 
 
-func set_station_display(station_present: bool, hp_ratio: float = 0.0) -> void:
+func set_station_display(station_present: bool, hp_ratio: float = 0.0, faction_color: Color = Color.WHITE) -> void:
+	var was_station := has_station
 	has_station = station_present
 	if has_station:
 		station_hp_bar.size.x = RESOURCE_BAR_WIDTH * hp_ratio
 		station_hp_bar.visible = true
 		station_hp_bar_bg.visible = true
+		if not was_station:
+			_create_station_ambient(faction_color)
 	else:
 		station_hp_bar.visible = false
 		station_hp_bar_bg.visible = false
+		_remove_station_ambient()
+
+
+func _create_station_ambient(faction_color: Color) -> void:
+	if station_ambient:
+		return
+	station_ambient = StationAmbient.new(faction_color)
+	add_child(station_ambient)
+
+
+func _remove_station_ambient() -> void:
+	if station_ambient:
+		station_ambient.queue_free()
+		station_ambient = null
 
 
 func show_build_indicator(colour: Color) -> void:

@@ -233,9 +233,11 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 	var station: Station = node_stations[node_id]
 	var station_present: bool = station != null
 	var station_hp_ratio: float = 0.0
+	var station_color := Color.WHITE
 	if station_present:
 		station_hp_ratio = float(station.hp) / float(station.max_hp)
-	node_instance.set_station_display(station_present, station_hp_ratio)
+		station_color = station.faction.colour
+	node_instance.set_station_display(station_present, station_hp_ratio, station_color)
 
 	node_instance.update_display(
 		owner_faction,
