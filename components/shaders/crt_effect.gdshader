@@ -10,10 +10,24 @@ uniform float chromatic_aberration : hint_range(0.0, 2.0) = 0.3;
 uniform float noise_intensity : hint_range(0.0, 0.1) = 0.015;
 uniform float flicker_boost : hint_range(0.0, 0.5) = 0.0;
 
+// Rolling hum bar
+uniform float hum_bar_intensity : hint_range(0.0, 0.3) = 0.0;
+uniform float hum_bar_speed : hint_range(0.5, 3.0) = 1.5;
+uniform float hum_bar_width : hint_range(0.02, 0.15) = 0.06;
+
+// Static burst (controlled externally)
+uniform float static_burst_intensity : hint_range(0.0, 1.0) = 0.0;
+
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 
 void fragment() {
     vec2 uv = SCREEN_UV;
+
+    // Rolling hum bar - horizontal wobble in bar region
+    float hum_y = fract(TIME * hum_bar_speed * 0.1);
+    float hum_dist = abs(uv.y - hum_y);
+    float hum_mask = smoothstep(hum_bar_width, 0.0, hum_dist);
+    uv.x += hum_mask * 0.002 * sin(TIME * 25.0);
 
     // Chromatic aberration - subtle RGB split
     vec2 offset = vec2(chromatic_aberration / 1000.0, 0.0);
@@ -40,6 +54,13 @@ void fragment() {
     // Subtle noise for that analog feel
     float noise = fract(sin(dot(uv + TIME * 0.01, vec2(12.9898, 78.233))) * 43758.5453);
     color += (noise - 0.5) * noise_intensity;
+
+    // Rolling hum bar darkening
+    color *= 1.0 - (hum_mask * hum_bar_intensity);
+
+    // Static burst overlay
+    float burst_noise = fract(sin(dot(uv * 100.0 + TIME * 50.0, vec2(12.9898, 78.233))) * 43758.5453);
+    color += (burst_noise - 0.5) * static_burst_intensity * 0.4;
 
     // Vignette - darken edges
     vec2 vignette_uv = uv * (1.0 - uv);
