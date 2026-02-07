@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://dclpause001"]
 
-[ext_resource type="Script" path="res://components/ui/pause_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://6gt1qylgdjky" path="res://components/ui/pause_menu.gd" id="1_script"]
 
 [node name="PauseMenu" type="Control"]
 layout_mode = 3
@@ -30,7 +30,7 @@ anchor_bottom = 0.5
 offset_left = -140.0
 offset_top = -120.0
 offset_right = 140.0
-offset_bottom = 120.0
+offset_bottom = 160.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -39,6 +39,8 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 8.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
