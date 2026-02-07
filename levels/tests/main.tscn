@@ -45,15 +45,15 @@ layout_mode = 2
 
 [node name="BuildScoutButton" type="Button" parent="UI/TerminalPanel/VBoxContainer"]
 layout_mode = 2
-text = "> scout (7)"
+text = "> SCOUT (7)"
 
 [node name="BuildFighterButton" type="Button" parent="UI/TerminalPanel/VBoxContainer"]
 layout_mode = 2
-text = "> fighter (14)"
+text = "> FIGHTER (14)"
 
 [node name="BuildStationButton" type="Button" parent="UI/TerminalPanel/VBoxContainer"]
 layout_mode = 2
-text = "> station (35)"
+text = "> STATION (35)"
 
 [node name="HoldProgressLabel" type="Label" parent="UI/TerminalPanel/VBoxContainer"]
 visible = false
@@ -95,15 +95,15 @@ horizontal_alignment = 1
 
 [node name="ResearchButton" type="Button" parent="UI/GameOverOverlay/VBoxContainer"]
 layout_mode = 2
-text = "Research"
+text = "RESEARCH"
 
 [node name="RestartButton" type="Button" parent="UI/GameOverOverlay/VBoxContainer"]
 layout_mode = 2
-text = "Play Again"
+text = "PLAY AGAIN"
 
 [node name="MainMenuButton" type="Button" parent="UI/GameOverOverlay/VBoxContainer"]
 layout_mode = 2
-text = "Main Menu"
+text = "MAIN MENU"
 
 [node name="SeedLabel" type="Label" parent="UI"]
 anchors_preset = 2

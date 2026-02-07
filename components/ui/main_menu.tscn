@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://dclmenu001"]
 
-[ext_resource type="Script" path="res://components/ui/main_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://lpe686y3q4n5" path="res://components/ui/main_menu.gd" id="1_script"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -48,19 +48,19 @@ layout_mode = 2
 [node name="PlayButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
-text = "Play"
+text = "PLAY"
 
 [node name="SettingsButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
-text = "Settings"
+text = "SETTINGS"
 
 [node name="HowToPlayButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
-text = "How to Play"
+text = "HOW TO PLAY"
 
 [node name="QuitButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
-text = "Quit"
+text = "QUIT"

@@ -47,19 +47,18 @@ alignment = 1
 [node name="TitleLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Settings"
+text = "SETTINGS"
 horizontal_alignment = 1
 
 [node name="MasterVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Master: 100%"
+text = "MASTER: 100%"
 horizontal_alignment = 1
 
 [node name="MasterVolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-min_value = 0.0
 max_value = 1.0
 step = 0.05
 value = 0.5
@@ -74,13 +73,12 @@ custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 max_value = 1.0
-min_value = 0.0
 step = 0.05
 value = 0.5
 
 [node name="AmbientVolumeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Ambient: 100%"
+text = "AMBIENT: 100%"
 horizontal_alignment = 1
 
 [node name="AmbientVolumeSlider" type="HSlider" parent="Panel/VBoxContainer"]
@@ -88,7 +86,6 @@ custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 max_value = 1.0
-min_value = 0.0
 step = 0.05
 value = 0.5
 
@@ -96,7 +93,7 @@ value = 0.5
 custom_minimum_size = Vector2(80, 28)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Test SFX"
+text = "TEST SFX"
 
 [node name="Spacer" type="Control" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 8)
@@ -104,7 +101,7 @@ layout_mode = 2
 
 [node name="PaletteLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Color Palette"
+text = "COLOUR PALLETE"
 horizontal_alignment = 1
 
 [node name="PaletteOption" type="OptionButton" parent="Panel/VBoxContainer"]
@@ -114,7 +111,7 @@ size_flags_horizontal = 4
 [node name="RestartNote" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "(new game to apply in-game)"
+text = "(NEW GAME TO APPLY IN-GAME)"
 horizontal_alignment = 1
 
 [node name="Spacer2" type="Control" parent="Panel/VBoxContainer"]
@@ -123,7 +120,7 @@ layout_mode = 2
 
 [node name="WindowModeLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Window Mode"
+text = "WINDOW MODE"
 horizontal_alignment = 1
 
 [node name="WindowModeOption" type="OptionButton" parent="Panel/VBoxContainer"]
@@ -132,7 +129,7 @@ size_flags_horizontal = 4
 
 [node name="ResolutionLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "Resolution"
+text = "RESOLUTION"
 horizontal_alignment = 1
 
 [node name="ResolutionOption" type="OptionButton" parent="Panel/VBoxContainer"]
@@ -141,7 +138,7 @@ size_flags_horizontal = 4
 
 [node name="UIScaleLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
-text = "UI Scale"
+text = "UI SCALE"
 horizontal_alignment = 1
 
 [node name="UIScaleOption" type="OptionButton" parent="Panel/VBoxContainer"]
@@ -156,4 +153,4 @@ layout_mode = 2
 custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Back"
+text = "BACK"

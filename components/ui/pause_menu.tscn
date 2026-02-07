@@ -49,7 +49,7 @@ alignment = 1
 [node name="TitleLabel" type="Label" parent="Panel/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Paused"
+text = "PAUSED"
 horizontal_alignment = 1
 
 [node name="Spacer" type="Control" parent="Panel/VBoxContainer"]
@@ -60,22 +60,22 @@ layout_mode = 2
 custom_minimum_size = Vector2(160, 36)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Resume"
+text = "RESUME"
 
 [node name="SettingsButton" type="Button" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(160, 36)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Settings"
+text = "SETTINGS"
 
 [node name="HowToPlayButton" type="Button" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(160, 36)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "How to Play"
+text = "HOW TO PLAY"
 
 [node name="QuitButton" type="Button" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(160, 36)
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Main Menu"
+text = "MAIN MENU"

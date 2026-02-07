@@ -79,9 +79,9 @@ func _on_ambient_volume_changed(value: float) -> void:
 
 
 func _update_volume_labels() -> void:
-	master_volume_label.text = "Master: %d%%" % int(settings.master_volume * 100)
+	master_volume_label.text = "MASTER: %d%%" % int(settings.master_volume * 100)
 	sfx_volume_label.text = "SFX: %d%%" % int(settings.sfx_volume * 100)
-	ambient_volume_label.text = "Ambient: %d%%" % int(settings.ambient_volume * 100)
+	ambient_volume_label.text = "AMBIENT: %d%%" % int(settings.ambient_volume * 100)
 
 
 func _on_test_pressed() -> void:
@@ -97,7 +97,11 @@ func _apply_palette() -> void:
 
 func _setup_window_mode_options() -> void:
 	window_mode_option.clear()
-	var labels := {"fullscreen": "Fullscreen", "windowed": "Windowed", "borderless": "Borderless"}
+	var labels := {
+		"fullscreen": "FULLSCREEN", 
+		"windowed": "WINDOWED", 
+		"borderless": "BORDERLESS"
+	}
 	for i: int in Settings.WINDOW_MODE_OPTIONS.size():
 		var mode: String = Settings.WINDOW_MODE_OPTIONS[i]
 		window_mode_option.add_item(labels[mode], i)

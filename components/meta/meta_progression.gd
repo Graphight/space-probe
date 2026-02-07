@@ -10,25 +10,25 @@ const VICTORY_BONUS := 8
 
 const UNLOCK_REGISTRY := {
 	"map_selection": {
-		"name": "Map Selection",
+		"name": "MAP SELECTION",
 		"description": "Choose your galaxy preset instead of random selection.",
 		"cost": 8,
 		"category": "Map Modifier",
 	},
 	"repair_bay": {
-		"name": "Repair Bay",
+		"name": "REPAIR BAY",
 		"description": "Stations heal idle probes by 1 HP per tick. Both sides benefit.",
 		"cost": 10,
 		"category": "Station Variant",
 	},
 	"wormholes": {
-		"name": "Wormholes",
+		"name": "WORMHOLES",
 		"description": "Galaxies gain 1-2 long-distance connections between distant nodes.",
 		"cost": 12,
 		"category": "Map Modifier",
 	},
 	"dense_nebula": {
-		"name": "Dense Nebula",
+		"name": "DENSE NEBULA",
 		"description": "Unlocks a new galaxy preset with tight clusters and narrow chokepoints.",
 		"cost": 15,
 		"category": "Map Modifier",
