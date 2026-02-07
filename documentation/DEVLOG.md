@@ -1060,3 +1060,82 @@ Goal: Centralized audio with proper bus routing and ambient background audio for
 - `components/ui/main_menu.gd` - Plays menu ambient on _ready()
 - `levels/tests/main.gd` - Removed audio pool, plays random gameplay ambient
 - `components/controller/camera_controller.gd` - Uses AudioManager with -6dB offset
+
+---
+
+## 2026-02-07: Visual and Audio Polish
+
+### Context
+Core gameplay was functional but lacked juice. CRT effect was static, no audio feedback on UI interactions, and moving units had no visual trails. Goal: add polish effects to enhance the terminal/CRT aesthetic without scope creep.
+
+### Implemented
+
+**UI Sounds:**
+- Static `UISounds` utility class with toggle/click/hover sounds
+- Toggle sounds (toggle_001/002) for menu navigation
+- Click sounds (click_001/002/003) for gameplay actions (build, purchase)
+- Hover sounds (drop_001) for button mouse_entered
+- `connect_button()` helper wires both signals automatically
+- Applied to: main_menu, settings_menu, pause_menu, how_to_play_menu, research_menu, game_over overlay, preset picker
+
+**Enhanced CRT Effects:**
+- Added rolling hum bar to CRT shader (dark band scrolling vertically with horizontal wobble)
+- Added static burst overlay (controlled via shader uniform)
+- `CRTMenuController` triggers random bursts every 4-15 seconds
+- Both menu and gameplay use enhanced effects (menu slightly stronger)
+- Material duplicated at runtime so each instance has independent uniforms
+
+**Engine Trails:**
+- `EngineTrail` (Line2D) follows moving probes
+- 10 points max, 8px spacing, faction color at 50% opacity
+- Gradient fade (transparent at tail, opaque at head)
+- Auto-fades when probe stops moving, self-cleans when done
+- Syncs visibility with probe (respects fog of war)
+
+**Station Ambient:**
+- `StationAmbient` (Node2D with _draw()) shows 4 orbital dots
+- Dots circle station at 18px radius, 0.8 rad/sec
+- Pulsing alpha (0.3-0.7) via sin wave
+- Uses faction color, created when station built
+
+**Wormhole Particles:**
+- `WormholeParticles` (Node2D with _draw()) electric crackle effect
+- Random sparks appear along wormhole line, not traveling
+- Short lifetime (0.12s), fades out
+- Perpendicular jitter (+/-4px), varied size (1.5-3px)
+- Spawn every 0.08-0.25s, max 5 active
+
+### Design Decisions
+- **Toggle vs Click sounds:** Semantic separation - toggle for menu navigation, click for gameplay actions
+- **Probe trails as siblings:** Added to probe's parent (not as child) so trail persists during fade after probe stops
+- **Visibility sync for trails:** Trail matches probe.visible every frame to respect fog of war
+- **Electric crackle over flowing dots:** Initial wormhole effect (dots traveling along line) looked like ships. Crackle feels more like unstable energy.
+- **CRT material duplication:** Each scene gets its own material instance so shader uniforms don't conflict
+
+### Patterns Learned
+- `top_level = true` makes child use global coords but inherit visibility (useful for trails)
+- Gradient on Line2D requires creating Gradient resource with color stops
+- Static functions in RefCounted classes can call autoloads (AudioManager) directly
+- ShaderMaterial uniforms persist; duplicate material for per-instance control
+
+### Files Created
+- `components/meta/ui_sounds.gd` - Static UI sound utility
+- `components/effects/crt_menu_controller.gd` - Random static burst controller
+- `components/effects/engine_trail.gd` - Probe movement trail
+- `components/effects/station_ambient.gd` - Station orbital dots
+- `components/effects/wormhole_particles.gd` - Wormhole electric crackle
+- `components/shaders/crt_effect_menu.gdshader` - Menu-specific CRT (unused, consolidated into base)
+- `components/shaders/crt_material_menu.tres` - Menu CRT material
+
+### Files Modified
+- `components/shaders/crt_effect.gdshader` - Added hum bar and static burst uniforms
+- `components/shaders/crt_material.tres` - Added hum bar parameters
+- `components/ui/main_menu.gd` - Menu CRT material, controller, button sounds
+- `components/ui/settings_menu.gd` - Button sounds
+- `components/ui/pause_menu.gd` - Button sounds
+- `components/ui/how_to_play_menu.gd` - Button sounds
+- `components/meta/research_menu.gd` - Button sounds
+- `components/units/probe.gd` - Spawns engine trail on move
+- `components/units/galaxy_node.gd` - Creates/removes station ambient
+- `components/galaxy/galaxy.gd` - Spawns wormhole particles, passes faction color to station display
+- `levels/tests/main.gd` - CRT controller, gameplay action sounds, game over button sounds

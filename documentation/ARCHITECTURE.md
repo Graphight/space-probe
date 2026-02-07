@@ -11,9 +11,17 @@
 │   │   └── camera_controller.gd # Zoom, pan, position clamping
 │   ├── faction/
 │   │   └── faction.gd           # Faction resource (id, colour, metal, helpers)
+│   ├── effects/
+│   │   ├── crt_menu_controller.gd  # Triggers random CRT static bursts
+│   │   ├── engine_trail.gd         # Line2D trail following moving probes
+│   │   ├── station_ambient.gd      # Orbital dots around stations
+│   │   └── wormhole_particles.gd   # Electric crackle sparks along wormholes
 │   ├── shaders/
 │   │   ├── animated_dash.gdshader  # Animated wormhole dash effect
-│   │   └── crt_effect.gdshader     # Post-process CRT (scanlines, glow, vignette)
+│   │   ├── crt_effect.gdshader     # Post-process CRT (scanlines, glow, vignette, hum bar, static burst)
+│   │   ├── crt_effect_menu.gdshader # Menu-specific CRT with enhanced effects
+│   │   ├── crt_material.tres       # Gameplay CRT material
+│   │   └── crt_material_menu.tres  # Menu CRT material (stronger effects)
 │   ├── theme/
 │   │   ├── terminal_colors.gd      # HSV-based color palette with presets
 │   │   └── terminal_theme.gd       # Godot Theme factory for UI styling (buttons, panels, scrollbars)
@@ -27,7 +35,8 @@
 │   │   ├── meta_progression.gd  # Persistent currency, unlocks, save/load (RefCounted)
 │   │   ├── research_menu.gd     # Point-buy unlock UI (PanelContainer, built programmatically)
 │   │   ├── run_stats.gd         # Per-run performance tracker (RefCounted)
-│   │   └── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
+│   │   ├── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
+│   │   └── ui_sounds.gd         # Static utility for button click/hover/toggle sounds
 │   ├── systems/
 │   │   ├── ai_evaluator.gd      # AI scoring/evaluation (RefCounted helper for EnemyAI)
 │   │   ├── combat_system.gd     # Combat resolution and damage
@@ -483,6 +492,48 @@ Master
 ├── SFX      # Gameplay sounds, UI feedback, camera pan clicks
 └── Ambient  # Background loops, menu music
 ```
+
+### UISounds (Static Utility)
+
+```gdscript
+class_name UISounds
+extends RefCounted
+
+const SFX_TOGGLE  # toggle_001/002 - menu button clicks
+const SFX_CLICK   # click_001/002/003 - gameplay action sounds
+const SFX_HOVER   # drop_001 - button hover
+
+static func play_toggle() -> void   # Menu navigation sounds
+static func play_click() -> void    # Gameplay action sounds (build, purchase)
+static func play_hover() -> void    # Button hover feedback
+static func connect_button(button: Button, include_hover: bool = true) -> void
+```
+
+Static utility for wiring UI sounds to buttons. Two sound categories: **toggle** for menu navigation (settings, pause, main menu), **click** for gameplay actions (build probe/station, research purchase). `connect_button()` wires both pressed (toggle) and mouse_entered (hover) signals.
+
+### Visual Effects
+
+**EngineTrail (Line2D):**
+- Follows probe's `global_position` while `state == MOVING`
+- Fading gradient (transparent at tail, faction color at head)
+- Auto-fades when probe stops, self-cleans when done
+- Syncs visibility with probe (respects fog of war)
+
+**StationAmbient (Node2D):**
+- 4 orbital dots circling station at 18px radius
+- Pulsing alpha (0.3-0.7) using sin wave
+- Uses faction color, created when station built
+
+**WormholeParticles (Node2D):**
+- Electric crackle effect along wormhole lines
+- Random sparks appear/fade (0.12s lifetime)
+- Perpendicular jitter (+/-4px from center line)
+- Max 5 active sparks, spawn every 0.08-0.25s
+
+**CRTMenuController (Node):**
+- Triggers random static bursts every 4-15 seconds
+- Tweens `static_burst_intensity` shader uniform (0 -> 0.7 -> 0)
+- Used by main_menu.gd and main.gd for CRT atmosphere
 
 ### ResearchMenu (PanelContainer)
 
