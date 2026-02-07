@@ -133,6 +133,7 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float) -> void:
 
 	current_node_id = -1
 	state = State.MOVING
+	_spawn_engine_trail()
 
 	var direction: Vector2 = target_pos - position
 	rotation = direction.angle() + PI / 2
@@ -140,6 +141,11 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "position", target_pos, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(_on_arrival.bind(node_id))
+
+
+func _spawn_engine_trail() -> void:
+	var trail := EngineTrail.new(self)
+	get_parent().add_child(trail)
 
 
 func _on_arrival(node_id: int) -> void:
