@@ -33,6 +33,13 @@ static func create_theme() -> Theme:
 	theme.set_stylebox("grabber_area", "HSlider", _create_slider_fill_style())
 	theme.set_stylebox("grabber_area_highlight", "HSlider", _create_slider_fill_style())
 
+	# VScrollBar styles
+	theme.set_stylebox("scroll", "VScrollBar", _create_scrollbar_track_style())
+	theme.set_stylebox("grabber", "VScrollBar", _create_scrollbar_grabber_style(TerminalColors.PHOSPHOR_FAINT, TerminalColors.UI_BORDER))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", _create_scrollbar_grabber_style(TerminalColors.PHOSPHOR_DIM, TerminalColors.PHOSPHOR_DIM))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", _create_scrollbar_grabber_style(TerminalColors.PHOSPHOR_NORMAL, TerminalColors.PHOSPHOR_NORMAL))
+	theme.set_constant("minimum_grabber_size", "VScrollBar", 24)
+
 	return theme
 
 
@@ -91,4 +98,24 @@ static func _create_slider_fill_style() -> StyleBoxFlat:
 	style.set_corner_radius_all(2)
 	style.content_margin_top = 4
 	style.content_margin_bottom = 4
+	return style
+
+
+static func _create_scrollbar_track_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = TerminalColors.BACKGROUND_DARK
+	style.border_color = TerminalColors.UI_BORDER
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(0)
+	style.set_content_margin_all(4)
+	return style
+
+
+static func _create_scrollbar_grabber_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg_color
+	style.border_color = border_color
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(0)
+	style.set_content_margin_all(4)
 	return style
