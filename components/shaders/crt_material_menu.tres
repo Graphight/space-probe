@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://ckhgdrstrehhd"]
 
-[ext_resource type="Shader" path="res://components/shaders/crt_effect_menu.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://l2y0o6flb60h" path="res://components/shaders/crt_effect_menu.gdshader" id="1"]
 
 [resource]
 shader = ExtResource("1")

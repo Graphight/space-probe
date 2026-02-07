@@ -15,6 +15,7 @@ func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	_setup_demo_label()
 	_setup_crt_effect()
 
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
@@ -67,6 +68,16 @@ func _refresh_theme() -> void:
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
+
+
+func _setup_demo_label() -> void:
+	var demo_label := Label.new()
+	demo_label.text = "DEMO"
+	demo_label.add_theme_font_size_override("font_size", 30)
+	demo_label.add_theme_color_override("font_color", Color(TerminalColors.ACCENT_WARNING, 0.8))
+	demo_label.set_anchors_preset(Control.PRESET_CENTER)
+	demo_label.position = Vector2(-45, -110)
+	add_child(demo_label)
 
 
 func _setup_crt_effect() -> void:
