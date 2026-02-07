@@ -5,11 +5,13 @@ extends RefCounted
 const PALETTE_GREEN := 0.35
 const PALETTE_AMBER := 0.08
 const PALETTE_CYAN := 0.5
+const PALETTE_MAGENTA := 0.87
 
 const PALETTE_MAP := {
 	"green": PALETTE_GREEN,
 	"amber": PALETTE_AMBER,
 	"cyan": PALETTE_CYAN,
+	"magenta": PALETTE_MAGENTA,
 }
 
 # Active palette hue

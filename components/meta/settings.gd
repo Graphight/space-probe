@@ -2,7 +2,7 @@ class_name Settings
 extends RefCounted
 
 const SAVE_PATH := "user://settings.json"
-const PALETTE_OPTIONS := ["green", "amber", "cyan"]
+const PALETTE_OPTIONS := ["green", "amber", "cyan", "magenta"]
 const UI_SCALE_OPTIONS := [0.8, 1.0, 1.25, 1.5]
 const WINDOW_MODE_OPTIONS := ["fullscreen", "windowed", "borderless"]
 const RESOLUTION_OPTIONS := [
