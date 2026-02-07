@@ -75,6 +75,11 @@ func _setup_crt_effect() -> void:
 	var crt_rect := ColorRect.new()
 	crt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	crt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crt_rect.material = preload("res://components/shaders/crt_material.tres")
+
+	var menu_material: ShaderMaterial = preload("res://components/shaders/crt_material_menu.tres").duplicate()
+	crt_rect.material = menu_material
 	crt_layer.add_child(crt_rect)
 	add_child(crt_layer)
+
+	var crt_controller := CRTMenuController.new(menu_material)
+	add_child(crt_controller)
