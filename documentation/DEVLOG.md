@@ -953,6 +953,52 @@ Settled on Vector/Terminal aesthetic (green phosphor CRT, like Alien or Fallout 
 
 ---
 
+## 2026-02-06: Onboarding and Tooltips
+
+### Context
+New players had no way to learn the game mechanics. Controls, unit stats, and win conditions were undocumented. Build buttons gave no indication of what each unit does.
+
+### Implemented
+
+**How to Play Screen:**
+- Modal overlay accessible from main menu and pause menu
+- Scrollable content with terminal-styled section headers (> PREFIX)
+- Sections: Objective, Controls, Units (with stats), Fog of War, Tips
+- Keyboard navigation (Arrow/J/K for lines, Page Up/Down for pages, Home/End)
+- Styled VScrollBar to match terminal aesthetic (chunky grabber, phosphor glow states)
+
+**Build Button Tooltips:**
+- Reusable TerminalTooltip component (PanelContainer with hover logic)
+- Shows on mouse_entered, hides on mouse_exited
+- Positioned to the right of target button
+- Tooltips for Scout, Fighter, Station showing stats (STR/DEF/HP/SPD/special)
+
+**Main Menu CRT Effect:**
+- Added CRT post-process shader to main menu (matches gameplay)
+
+### Design Decisions
+- **Multiple Labels over RichTextLabel:** Matches existing settings_menu pattern, easier per-section theming
+- **Custom tooltips over built-in:** Godot's tooltip_text doesn't style with custom themes
+- **Keyboard scroll in How to Play:** Terminal-authentic navigation (j/k/arrows), captures input to prevent UI focus leaking to background buttons
+- **Chunky scrollbar:** Thin modern scrollbars clash with terminal aesthetic; added borders and larger grabber
+
+### Patterns Learned
+- `_input` fires before UI focus navigation; `_unhandled_input` fires after. Use `_input` when you need to intercept arrow keys before they move focus.
+- Grabbing focus on visibility change prevents background controls from receiving keyboard events
+- VScrollBar theming requires `scroll`, `grabber`, `grabber_highlight`, `grabber_pressed` styleboxes
+
+### Files Created
+- `components/ui/how_to_play_menu.gd` / `.tscn` - Help screen modal
+- `components/ui/terminal_tooltip.gd` / `.tscn` - Reusable tooltip component
+
+### Files Modified
+- `components/ui/main_menu.gd` / `.tscn` - How to Play button, CRT effect
+- `components/ui/pause_menu.gd` / `.tscn` - How to Play button
+- `components/theme/terminal_theme.gd` - VScrollBar styling
+- `levels/tests/main.gd` - Build button tooltip setup
+
+---
+
 ## 2026-02-06: Audio System Refactor (Phase 16)
 
 ### Context

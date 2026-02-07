@@ -16,7 +16,7 @@
 │   │   └── crt_effect.gdshader     # Post-process CRT (scanlines, glow, vignette)
 │   ├── theme/
 │   │   ├── terminal_colors.gd      # HSV-based color palette with presets
-│   │   └── terminal_theme.gd       # Godot Theme factory for UI styling
+│   │   └── terminal_theme.gd       # Godot Theme factory for UI styling (buttons, panels, scrollbars)
 │   ├── galaxy/
 │   │   ├── galaxy.gd            # Galaxy data, ownership, display coordination
 │   │   ├── galaxy.tscn          # Scene with Connections/Nodes containers
@@ -43,12 +43,16 @@
 │   │   ├── visibility_system.gd # Fog of war visibility tracking
 │   │   └── visibility_system.tscn
 │   ├── ui/
-│   │   ├── main_menu.gd         # Title screen with play/settings/quit
+│   │   ├── main_menu.gd         # Title screen with play/settings/how-to-play/quit
 │   │   ├── main_menu.tscn
 │   │   ├── pause_menu.gd        # In-game pause overlay
 │   │   ├── pause_menu.tscn
 │   │   ├── settings_menu.gd     # Settings modal (volume, palette, display options)
-│   │   └── settings_menu.tscn
+│   │   ├── settings_menu.tscn
+│   │   ├── how_to_play_menu.gd  # Scrollable help screen with game instructions
+│   │   ├── how_to_play_menu.tscn
+│   │   ├── terminal_tooltip.gd  # Reusable hover tooltip component
+│   │   └── terminal_tooltip.tscn
 │   └── units/
 │       ├── galaxy_node.gd       # Node visuals and state display
 │       ├── galaxy_node.tscn

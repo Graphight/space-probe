@@ -306,3 +306,22 @@
 - WAV looping via `finished` signal + `play()` since Godot WAVs don't loop by default
 
 ---
+
+## Phase 17: Onboarding [COMPLETE]
+
+**Goal:** Help new players learn the game without external documentation.
+
+- [x] How to Play screen accessible from main menu and pause menu
+- [x] Scrollable content with terminal-styled section headers
+- [x] Keyboard navigation for scroll (arrows, j/k, page up/down, home/end)
+- [x] Terminal-styled VScrollBar (chunky grabber, phosphor glow states)
+- [x] Build button tooltips showing unit stats (STR/DEF/HP/SPD/special)
+- [x] Reusable TerminalTooltip component for hover info
+- [x] CRT shader applied to main menu
+
+**Design decisions:**
+- Custom tooltips over Godot's built-in: tooltip_text doesn't respect custom themes
+- Keyboard scroll uses `_input` to intercept before UI focus navigation
+- Section headers use `>` prefix to match terminal command aesthetic
+
+---
