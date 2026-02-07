@@ -457,7 +457,7 @@ static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) 
 # -- Fallback: Load Hardcoded Galaxy --
 
 static func _fallback_galaxy() -> Dictionary:
-	var galaxy_data: GalaxyData = load("res://levels/tests/test_galaxy.tres")
+	var galaxy_data: GalaxyData = load("res://levels/game/fallback_galaxy.tres")
 	return {
 		"galaxy_data": galaxy_data,
 		"player_home_id": 0,

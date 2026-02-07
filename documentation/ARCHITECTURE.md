@@ -74,10 +74,10 @@
 │   ├── GAME_DESIGN.md           # Game design document
 │   └── ROADMAP.md               # Feature roadmap and milestones
 ├── levels/
-│   └── tests/
-│       ├── main.gd              # Level coordinator (~500 lines)
-│       ├── main.tscn            # Test scene
-│       └── test_galaxy.tres     # GalaxyData resource for test level
+│   └── game/
+│       ├── main.gd              # Level coordinator (~700 lines)
+│       ├── main.tscn            # Main game scene
+│       └── fallback_galaxy.tres # Hardcoded fallback if generation fails
 ├── default_bus_layout.tres      # Audio bus configuration (Master > SFX, Ambient)
 ├── project.godot
 └── README.md
