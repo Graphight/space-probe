@@ -30,6 +30,7 @@ var _pan_held := false
 var _first_repeat := true
 var _shake_tween: Tween
 var _target_position := Vector2.ZERO
+var _keys_held := {}
 
 
 func _ready() -> void:
@@ -61,13 +62,13 @@ func _process(delta: float) -> void:
 
 func _get_pan_direction() -> Vector2:
 	var dir := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W):
+	if _keys_held.get(KEY_W, false):
 		dir.y -= 1
-	if Input.is_key_pressed(KEY_S):
+	if _keys_held.get(KEY_S, false):
 		dir.y += 1
-	if Input.is_key_pressed(KEY_A):
+	if _keys_held.get(KEY_A, false):
 		dir.x -= 1
-	if Input.is_key_pressed(KEY_D):
+	if _keys_held.get(KEY_D, false):
 		dir.x += 1
 	return dir
 
@@ -102,6 +103,9 @@ func _execute_pan_step(dir: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		_keys_held[event.keycode] = event.pressed
+
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom(ZOOM_STEP)
