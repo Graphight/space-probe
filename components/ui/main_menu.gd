@@ -15,6 +15,7 @@ func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	_setup_crt_effect()
 
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
@@ -61,3 +62,14 @@ func _refresh_theme() -> void:
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
+
+
+func _setup_crt_effect() -> void:
+	var crt_layer := CanvasLayer.new()
+	crt_layer.layer = 100
+	var crt_rect := ColorRect.new()
+	crt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	crt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crt_rect.material = preload("res://components/shaders/crt_material.tres")
+	crt_layer.add_child(crt_rect)
+	add_child(crt_layer)
