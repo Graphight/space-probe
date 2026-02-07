@@ -22,6 +22,11 @@ func _ready() -> void:
 	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
+	UISounds.connect_button($VBoxContainer/PlayButton)
+	UISounds.connect_button($VBoxContainer/SettingsButton)
+	UISounds.connect_button($VBoxContainer/HowToPlayButton)
+	UISounds.connect_button($VBoxContainer/QuitButton)
+
 	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
 	settings_menu.visible = false
 	settings_menu.closed.connect(_on_settings_closed)

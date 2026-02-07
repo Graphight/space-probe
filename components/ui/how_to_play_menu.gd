@@ -15,6 +15,8 @@ func _ready() -> void:
 	$Panel/VBoxContainer/BackButton.pressed.connect(_on_back_pressed)
 	visibility_changed.connect(_on_visibility_changed)
 
+	UISounds.connect_button($Panel/VBoxContainer/BackButton)
+
 
 func _on_visibility_changed() -> void:
 	if visible:

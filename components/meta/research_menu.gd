@@ -62,6 +62,7 @@ func _init() -> void:
 	var close_button := Button.new()
 	close_button.text = "Close"
 	close_button.pressed.connect(_on_close_pressed)
+	UISounds.connect_button(close_button)
 	root.add_child(close_button)
 
 
@@ -128,6 +129,7 @@ func _create_unlock_row(id: String, info: Dictionary) -> HBoxContainer:
 
 func _on_buy_pressed(id: String) -> void:
 	if meta_progression.purchase(id):
+		UISounds.play_click()
 		_refresh()
 
 

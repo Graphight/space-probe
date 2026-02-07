@@ -47,6 +47,8 @@ func _ready() -> void:
 	ui_scale_option.item_selected.connect(_on_ui_scale_selected)
 	back_button.pressed.connect(_on_back_pressed)
 
+	UISounds.connect_button(back_button)
+
 
 func _setup_palette_options() -> void:
 	palette_option.clear()

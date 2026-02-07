@@ -24,6 +24,11 @@ func _ready() -> void:
 	how_to_play_button.pressed.connect(_on_how_to_play_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 
+	UISounds.connect_button(resume_button)
+	UISounds.connect_button(settings_button)
+	UISounds.connect_button(how_to_play_button)
+	UISounds.connect_button(quit_button)
+
 	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
 	settings_menu.visible = false
 	settings_menu.closed.connect(_on_settings_closed)

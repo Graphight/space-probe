@@ -187,6 +187,10 @@ func _ready() -> void:
 	main_menu_button.pressed.connect(_on_quit_to_menu)
 	research_button.pressed.connect(_on_research_pressed)
 
+	UISounds.connect_button(restart_button)
+	UISounds.connect_button(main_menu_button)
+	UISounds.connect_button(research_button)
+
 	research_menu = ResearchMenu.new()
 	research_menu.visible = false
 	research_menu.closed.connect(_on_research_closed)
@@ -393,11 +397,13 @@ func _on_economy_tick() -> void:
 
 func _on_build_scout_pressed() -> void:
 	if probe_manager.build_probe(Probe.ProbeType.SCOUT):
+		UISounds.play_click()
 		_update_ui()
 
 
 func _on_build_fighter_pressed() -> void:
 	if probe_manager.build_probe(Probe.ProbeType.FIGHTER):
+		UISounds.play_click()
 		_update_ui()
 
 
@@ -419,6 +425,7 @@ func _on_build_station_pressed() -> void:
 		AudioManager.play_sfx(SFX_ERROR)
 		return
 
+	UISounds.play_click()
 	player.spend(station_cost)
 	galaxy.add_station(target_id, player)
 	run_stats.record_station_built()
@@ -552,6 +559,7 @@ func _build_preset_picker() -> void:
 		var btn := Button.new()
 		btn.text = preset_name.replace("_", " ").capitalize()
 		btn.pressed.connect(_on_preset_selected.bind(preset_name))
+		UISounds.connect_button(btn)
 		button_row.add_child(btn)
 
 	# Insert before the restart button
