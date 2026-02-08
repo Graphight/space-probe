@@ -11,6 +11,7 @@ var galaxy: Galaxy
 var visibility_system: VisibilitySystem
 var game_session: GameSession
 var player: Faction
+var player_unlocks: Dictionary = {}
 var selected_probes: Array[Area2D] = []
 var selected_station_node: int = -1
 
@@ -113,7 +114,7 @@ func build_probe(type: Probe.ProbeType) -> bool:
 		return false
 
 	player.spend(cost)
-	var new_probe := create_probe(spawn_id, player, type)
+	var new_probe := create_probe(spawn_id, player, type, player_unlocks)
 	select_probe(new_probe)
 	probe_built.emit(spawn_id)
 	return true

@@ -137,6 +137,7 @@ func _ready() -> void:
 	probe_manager.visibility_system = visibility_system
 	probe_manager.game_session = game_session
 	probe_manager.player = player
+	probe_manager.player_unlocks = meta_progression.unlocks
 	probe_manager.probe_created.connect(_on_probe_created)
 	probe_manager.probe_built.connect(_on_probe_built)
 	probe_manager.selection_changed.connect(_on_selection_changed)
@@ -243,7 +244,7 @@ func _on_quit_to_menu() -> void:
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
-	var probe: Probe = probe_manager.create_probe(player.home_node_id, player)
+	var probe: Probe = probe_manager.create_probe(player.home_node_id, player, Probe.ProbeType.SCOUT, meta_progression.unlocks)
 	probe_manager.select_probe(probe)
 
 
@@ -427,7 +428,7 @@ func _on_build_station_pressed() -> void:
 
 	UISounds.play_click()
 	player.spend(station_cost)
-	galaxy.add_station(target_id, player)
+	galaxy.add_station(target_id, player, meta_progression.unlocks)
 	run_stats.record_station_built()
 	if galaxy.get_node_owner(target_id) != player:
 		galaxy.set_node_owner(target_id, player)
