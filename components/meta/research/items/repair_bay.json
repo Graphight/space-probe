@@ -1,11 +1,11 @@
 {
     "id": "repair_bay",
-    "branch": "economy",
+    "branch": "stations",
     "order": 1,
     "name": "REPAIR BAY",
     "cost": 10,
     "requires": [],
     "synopsis": "Stations heal idle probes by 1 HP per tick.",
     "description": "Enables station-based repairs for damaged probes. Idle probes at friendly stations regenerate 1 HP per economy tick.\n\nThis is a symmetric upgrade: enemy stations gain the same capability.",
-    "see_also": []
+    "see_also": ["station_armor"]
 }

@@ -1,7 +1,8 @@
 {
-    "display_order": ["galaxy", "economy"],
+    "display_order": ["galaxy", "stations", "probes"],
     "display_names": {
         "galaxy": "GALAXY",
-        "economy": "ECONOMY"
+        "stations": "STATIONS",
+        "probes": "PROBES"
     }
 }
