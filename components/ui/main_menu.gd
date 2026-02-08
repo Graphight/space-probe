@@ -4,6 +4,7 @@ const AMBIENT_MENU := preload("res://assets/audio/dune_scifi_ambience_drone.wav"
 
 var settings_menu: SettingsMenu
 var how_to_play_menu: HowToPlayMenu
+var research_terminal: ResearchTerminal
 
 
 func _ready() -> void:
@@ -20,11 +21,13 @@ func _ready() -> void:
 
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
+	$VBoxContainer/ResearchButton.pressed.connect(_on_research_pressed)
 	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
 	UISounds.connect_button($VBoxContainer/PlayButton)
 	UISounds.connect_button($VBoxContainer/SettingsButton)
+	UISounds.connect_button($VBoxContainer/ResearchButton)
 	UISounds.connect_button($VBoxContainer/HowToPlayButton)
 	UISounds.connect_button($VBoxContainer/QuitButton)
 
@@ -37,6 +40,11 @@ func _ready() -> void:
 	how_to_play_menu.visible = false
 	how_to_play_menu.closed.connect(_on_how_to_play_closed)
 	add_child(how_to_play_menu)
+
+	research_terminal = preload("res://components/ui/research_terminal.tscn").instantiate()
+	research_terminal.visible = false
+	research_terminal.closed.connect(_on_research_closed)
+	add_child(research_terminal)
 
 
 func _on_play_pressed() -> void:
@@ -58,6 +66,17 @@ func _on_how_to_play_pressed() -> void:
 
 func _on_how_to_play_closed() -> void:
 	how_to_play_menu.visible = false
+
+
+func _on_research_pressed() -> void:
+	var progression := MetaProgression.new()
+	progression.load_from_disk()
+	research_terminal.populate(progression)
+	research_terminal.visible = true
+
+
+func _on_research_closed() -> void:
+	research_terminal.visible = false
 
 
 func _refresh_theme() -> void:

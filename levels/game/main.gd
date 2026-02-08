@@ -73,7 +73,7 @@ var run_stats := RunStats.new()
 @onready var visibility_system := $VisibilitySystem
 @onready var probe_manager := $ProbeManager
 var ai_visibility_system: VisibilitySystem
-var research_menu: ResearchMenu
+var research_terminal: ResearchTerminal
 var pause_menu: PauseMenu
 
 # === LIFECYCLE ===
@@ -191,10 +191,10 @@ func _ready() -> void:
 	UISounds.connect_button(main_menu_button)
 	UISounds.connect_button(research_button)
 
-	research_menu = ResearchMenu.new()
-	research_menu.visible = false
-	research_menu.closed.connect(_on_research_closed)
-	game_over_overlay.add_child(research_menu)
+	research_terminal = preload("res://components/ui/research_terminal.tscn").instantiate()
+	research_terminal.visible = false
+	research_terminal.closed.connect(_on_research_closed)
+	game_over_overlay.add_child(research_terminal)
 
 	game_over_overlay.hide()
 
@@ -579,12 +579,12 @@ func _on_restart_pressed() -> void:
 
 
 func _on_research_pressed() -> void:
-	research_menu.populate(meta_progression)
-	research_menu.visible = true
+	research_terminal.populate(meta_progression)
+	research_terminal.visible = true
 
 
 func _on_research_closed() -> void:
-	research_menu.visible = false
+	research_terminal.visible = false
 
 
 # === UI ===

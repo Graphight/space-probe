@@ -55,6 +55,11 @@ custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 text = "SETTINGS"
 
+[node name="ResearchButton" type="Button" parent="VBoxContainer"]
+custom_minimum_size = Vector2(200, 40)
+layout_mode = 2
+text = "RESEARCH"
+
 [node name="HowToPlayButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
