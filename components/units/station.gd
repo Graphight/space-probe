@@ -21,13 +21,20 @@ static func get_cost() -> int:
 	return STATS["cost"]
 
 
-func _init(f: Faction, nid: int) -> void:
+func _init(f: Faction, nid: int, unlocks: Dictionary = {}) -> void:
 	faction = f
 	node_id = nid
 	hp = STATS["hp"]
 	max_hp = STATS["max_hp"]
 	strength = STATS["strength"]
 	defence = STATS["defence"]
+	_apply_unlocks(unlocks)
+
+
+func _apply_unlocks(_unlocks: Dictionary) -> void:
+	# Placeholder for research-based stat modifiers
+	# Phase C will implement: station_armor
+	pass
 
 
 func take_damage(amount: int) -> void:
