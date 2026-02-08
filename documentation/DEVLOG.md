@@ -1139,3 +1139,88 @@ Core gameplay was functional but lacked juice. CRT effect was static, no audio f
 - `components/units/galaxy_node.gd` - Creates/removes station ambient
 - `components/galaxy/galaxy.gd` - Spawns wormhole particles, passes faction color to station display
 - `levels/tests/main.gd` - CRT controller, gameplay action sounds, game over button sounds
+
+---
+
+## 2026-02-08: Research Terminal Redesign
+
+### Context
+The flat research menu (list of unlocks with buy buttons) was functional but didn't fit the terminal aesthetic. Wanted an interactive tech tree that felt like using Unix commands, not a generic game UI. Also needed extensibility -- adding research items shouldn't require code changes.
+
+### Implemented
+
+**Data-Driven Research System:**
+- Research items defined in individual JSON files (`components/meta/research/items/*.json`)
+- Each item specifies: id, branch, order, name, cost, requires (prerequisites), synopsis, description, see_also
+- `branches.json` defines branch display order and names
+- `_manifest.json` lists all item files for export compatibility (Godot export can't enumerate directories)
+- Adding new items = adding JSON files, no code changes needed
+
+**ResearchLoader (Static Utility):**
+- `load_tree()` returns complete tree structure with items, branches, ordering
+- `get_item(id)` returns single item data
+- `get_all_item_ids()` for iteration
+- Caches loaded data for performance
+- Uses manifest file for export safety
+
+**MetaProgression Refactor:**
+- Removed hardcoded `UNLOCK_REGISTRY` constant
+- Now loads research tree from ResearchLoader
+- Added `can_purchase()` for affordability + prerequisites check
+- Added `has_prerequisites()` for dependency validation
+- Existing interfaces (`is_unlocked`, `purchase`) preserved
+
+**Research Terminal UI:**
+- Split-pane layout: tree on left (340px), man page on right (420px)
+- Terminal theme applied throughout
+- Currency display in header
+- Keyboard navigation (up/down arrows, enter to activate, escape to close)
+- Accessible from main menu and game-over screen
+
+**Tree Panel (Left Pane):**
+- ASCII tree rendering like Unix `tree` command
+- Collapsible branches with `[-]`/`[+]` indicators
+- Branch lines: `├─`, `└─`, `│` characters
+- Item status: `[x]` owned, `[ ]` available/locked
+- Selection indicator `>>` uses transparent color when not selected (maintains alignment)
+- BBCode colors: PHOSPHOR_BRIGHT for branches, ACCENT_WARNING for affordable items, PHOSPHOR_FAINT for locked
+
+**Manual Panel (Right Pane):**
+- Man page format matching Unix conventions
+- Sections: NAME (title header), SYNOPSIS, DESCRIPTION, COST, REQUIRES, STATUS, SEE ALSO
+- Status shows: OWNED, AVAILABLE (with cost), LOCKED (missing prereqs), INSUFFICIENT DATA (can't afford)
+- Cross-references in SEE ALSO are uppercased with (1) suffix
+
+### Design Decisions
+- **JSON over GDScript constants:** Extensibility was the goal. JSON files can be added/modified without touching code. Manifest file handles export limitation.
+- **RefCounted panels over Node scenes:** Tree panel and manual panel are lightweight helpers that render into RichTextLabel. No need for scene overhead.
+- **Transparent color trick for selection:** `#00000000` hides the `>>` indicator without changing character width. Avoids row shifting when selection moves.
+- **Man page format:** Fits terminal aesthetic perfectly. Sections are familiar to Unix users, scannable for everyone else.
+- **Prerequisites support:** JSON schema includes `requires` array even though current items have no dependencies. Ready for future complexity.
+
+### Patterns Learned
+- BBCode in RichTextLabel is powerful for styled text without complex node hierarchies
+- Transparent color (`#00000000`) maintains character width while hiding content -- useful for alignment
+- Manifest files solve Godot's export directory enumeration limitation
+- RefCounted helper classes keep UI logic separate from scene tree concerns
+
+### Files Created
+- `components/meta/research/branches.json` - Branch ordering and display names
+- `components/meta/research/items/_manifest.json` - Item file list for export
+- `components/meta/research/items/map_selection.json`
+- `components/meta/research/items/wormholes.json`
+- `components/meta/research/items/dense_nebula.json`
+- `components/meta/research/items/repair_bay.json`
+- `components/meta/research/research_loader.gd` - Static JSON loader
+- `components/ui/research_terminal.gd` - Main controller
+- `components/ui/research_terminal.tscn` - Split-pane scene
+- `components/ui/research_tree_panel.gd` - Tree rendering and navigation
+- `components/ui/research_manual_panel.gd` - Man page display
+
+### Files Modified
+- `components/meta/meta_progression.gd` - Removed UNLOCK_REGISTRY, uses ResearchLoader
+- `components/ui/main_menu.gd` / `.tscn` - Added Research button, instantiates terminal
+- `levels/game/main.gd` - Replaced ResearchMenu with ResearchTerminal
+
+### Files Deleted
+- `components/meta/research_menu.gd` - Replaced by research_terminal system

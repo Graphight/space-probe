@@ -33,7 +33,15 @@
 │   ├── meta/
 │   │   ├── audio_manager.gd     # Autoload singleton for SFX pool and ambient playback
 │   │   ├── meta_progression.gd  # Persistent currency, unlocks, save/load (RefCounted)
-│   │   ├── research_menu.gd     # Point-buy unlock UI (PanelContainer, built programmatically)
+│   │   ├── research/
+│   │   │   ├── branches.json        # Branch display order and names
+│   │   │   ├── research_loader.gd   # Static loader for research JSON files
+│   │   │   └── items/
+│   │   │       ├── _manifest.json   # Item file list for export compatibility
+│   │   │       ├── map_selection.json
+│   │   │       ├── wormholes.json
+│   │   │       ├── dense_nebula.json
+│   │   │       └── repair_bay.json
 │   │   ├── run_stats.gd         # Per-run performance tracker (RefCounted)
 │   │   ├── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
 │   │   └── ui_sounds.gd         # Static utility for button click/hover/toggle sounds
@@ -52,7 +60,7 @@
 │   │   ├── visibility_system.gd # Fog of war visibility tracking
 │   │   └── visibility_system.tscn
 │   ├── ui/
-│   │   ├── main_menu.gd         # Title screen with play/settings/how-to-play/quit
+│   │   ├── main_menu.gd         # Title screen with play/settings/research/how-to-play/quit
 │   │   ├── main_menu.tscn
 │   │   ├── pause_menu.gd        # In-game pause overlay
 │   │   ├── pause_menu.tscn
@@ -60,6 +68,10 @@
 │   │   ├── settings_menu.tscn
 │   │   ├── how_to_play_menu.gd  # Scrollable help screen with game instructions
 │   │   ├── how_to_play_menu.tscn
+│   │   ├── research_terminal.gd     # Research tree UI controller
+│   │   ├── research_terminal.tscn   # Split-pane research interface
+│   │   ├── research_tree_panel.gd   # Left pane: collapsible tree rendering
+│   │   ├── research_manual_panel.gd # Right pane: man page display
 │   │   ├── terminal_tooltip.gd  # Reusable hover tooltip component
 │   │   └── terminal_tooltip.tscn
 │   └── units/
@@ -390,12 +402,6 @@ class_name MetaProgression
 extends RefCounted
 
 const SAVE_PATH := "user://meta_save.json"
-const UNLOCK_REGISTRY := {
-    "map_selection": {name, description, cost: 8, category: "Map Modifier"},
-    "repair_bay":    {name, description, cost: 10, category: "Station Variant"},
-    "wormholes":     {name, description, cost: 12, category: "Map Modifier"},
-    "dense_nebula":  {name, description, cost: 15, category: "Map Modifier"},
-}
 
 var currency: int = 0
 var unlocks: Dictionary = {}          # id -> bool
@@ -403,14 +409,38 @@ var next_preset: String = ""          # Persists map selection choice across sce
 
 func award_run(stats: RunStats) -> int  # base(2) + nodes_explored(x0.5) + stations_built(x1) + victory_bonus(8)
 func purchase(id: String) -> bool
+func can_purchase(id: String) -> bool   # Checks affordability and prerequisites
+func has_prerequisites(id: String) -> bool
 func is_unlocked(id: String) -> bool
 func get_unlocks_dict() -> Dictionary   # {id: bool, ...} for passing to systems
+func get_research_tree() -> Dictionary  # Returns full tree structure from ResearchLoader
 func consume_next_preset() -> String    # Returns and clears stored preset
 func save_to_disk() -> void             # JSON to user://meta_save.json
 func load_from_disk() -> void           # JSON from user://meta_save.json, validates on load
 ```
 
-Persistent across runs via JSON save/load. No autoload -- loaded by main.gd on `_ready()` and passed where needed. Point-buy model with no prerequisites. Sidegrades only: unlocks add options, never raw power.
+Persistent across runs via JSON save/load. No autoload -- loaded by main.gd on `_ready()` and passed where needed. Research items defined in JSON files (see ResearchLoader), not hardcoded. Point-buy model with optional prerequisites. Sidegrades only: unlocks add options, never raw power.
+
+### ResearchLoader (Static Utility)
+
+```gdscript
+class_name ResearchLoader
+extends RefCounted
+
+static func load_tree() -> Dictionary
+    # Returns: {
+    #     "items": {id: item_data, ...},
+    #     "branches": {branch_id: [item_ids], ...},
+    #     "branch_order": [branch_ids],
+    #     "branch_names": {branch_id: display_name, ...}
+    # }
+
+static func get_item(id: String) -> Dictionary
+static func get_all_item_ids() -> Array[String]
+static func invalidate_cache() -> void
+```
+
+Loads research items from JSON files in `components/meta/research/items/`. Uses `_manifest.json` for export compatibility (Godot export doesn't support directory enumeration). Caches loaded data for performance. Each item JSON defines: id, branch, order, name, cost, requires (prerequisites), synopsis, description, see_also.
 
 ### RunStats (RefCounted)
 
@@ -535,18 +565,30 @@ Static utility for wiring UI sounds to buttons. Two sound categories: **toggle**
 - Tweens `static_burst_intensity` shader uniform (0 -> 0.7 -> 0)
 - Used by main_menu.gd and main.gd for CRT atmosphere
 
-### ResearchMenu (PanelContainer)
+### ResearchTerminal (Control)
 
 ```gdscript
-class_name ResearchMenu
-extends PanelContainer
+class_name ResearchTerminal
+extends Control
 
 signal closed
 
-func populate(progression: MetaProgression) -> void  # Builds UI from UNLOCK_REGISTRY
+var meta_progression: MetaProgression
+
+func populate(progression: MetaProgression) -> void  # Loads tree, sets up panels
 ```
 
-Built entirely programmatically in GDScript (no .tscn). Shows unlock list with buy buttons, currency balance, and close button. Instantiated by main.gd, added to UI CanvasLayer, shown/hidden via research button on game over overlay.
+Split-pane research UI with terminal aesthetic. Left pane shows collapsible tree (like Unix `tree` command) with branches and items. Right pane shows man page for selected item. Accessible from main menu and game-over screen.
+
+**Components:**
+- `ResearchTreePanel` (RefCounted): Renders ASCII tree with BBCode colors in RichTextLabel. Handles keyboard navigation (up/down/enter), branch collapse/expand. Emits `item_selected` and `item_activated` signals.
+- `ResearchManualPanel` (RefCounted): Renders man page format (NAME, SYNOPSIS, DESCRIPTION, COST, REQUIRES, STATUS, SEE ALSO) in RichTextLabel. Shows purchase status and prerequisites.
+
+**Item states in tree:**
+- `[x]` owned (PHOSPHOR_NORMAL color)
+- `[ ]` affordable, not owned (ACCENT_WARNING color)
+- `[ ]` locked/can't afford (PHOSPHOR_FAINT color)
+- `>>` selection indicator (uses transparent color when not selected to maintain alignment)
 
 ## Key Patterns
 
@@ -594,9 +636,10 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 | Enemy AI | components/systems | Execute AI decisions, retreat, tempo variation | Timer (variable, 1.5-4s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
 | Visibility | components/systems | Fog of war tracking, three-tier node visibility (separate instances for player and AI) | On demand |
-| Meta Progression | components/meta | Persistent currency, unlock registry, save/load (RefCounted, loaded by main.gd) | None |
+| Meta Progression | components/meta | Persistent currency, unlock tracking, save/load (RefCounted, loaded by main.gd) | None |
+| Research Loader | components/meta/research | Static JSON loader for research items and branches, caching | On demand |
 | Run Stats | components/meta | Per-run performance tracking for currency calculation (RefCounted) | None |
-| Research Menu | components/meta | Point-buy unlock UI (PanelContainer, programmatic) | On demand |
+| Research Terminal | components/ui | Tree-style unlock UI with man page display (Control scene) | On demand |
 | Settings | components/meta | Display, audio, UI preferences with persistence (RefCounted, loaded on scene ready) | On demand |
 | Audio Manager | components/meta | SFX pool playback, ambient loops, crossfade (Autoload singleton) | On demand |
 | UI | main.gd | Update labels, button state, seed display, game over overlay, preset picker | On demand |
