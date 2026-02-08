@@ -1,11 +1,11 @@
 {
-    "id": "wormhole_construction",
-    "branch": "galaxy",
-    "order": 5,
-    "name": "WORMHOLE CONSTRUCTION",
-    "cost": 25,
-    "requires": ["wormholes"],
-    "synopsis": "Build your own wormhole connections between distant stations.",
-    "description": "Enables construction of player-built wormholes. Requires stations at both endpoints, minimum 4 hops apart. Cost: 75 metal. Limit: 1 per faction per game.\n\nTwo-click build mode: select first endpoint, then second.",
-    "see_also": ["wormholes"]
+	"id": "wormhole_construction",
+	"branch": "galaxy",
+	"order": 5,
+	"name": "WORMHOLE CONSTRUCTION [SOON]",
+	"cost": 25,
+	"requires": ["wormholes"],
+	"synopsis": "Build your own wormhole connections between distant stations.",
+	"description": "Enables construction of player-built wormholes. Requires stations at both endpoints, minimum 4 hops apart. Cost: 75 metal. Limit: 1 per faction per game.\n\nTwo-click build mode: select first endpoint, then second.",
+	"see_also": ["wormholes"]
 }
