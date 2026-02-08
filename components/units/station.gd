@@ -31,10 +31,10 @@ func _init(f: Faction, nid: int, unlocks: Dictionary = {}) -> void:
 	_apply_unlocks(unlocks)
 
 
-func _apply_unlocks(_unlocks: Dictionary) -> void:
-	# Placeholder for research-based stat modifiers
-	# Phase C will implement: station_armor
-	pass
+func _apply_unlocks(unlocks: Dictionary) -> void:
+	if unlocks.get("station_armor", false):
+		max_hp += 2
+		hp += 2
 
 
 func take_damage(amount: int) -> void:
