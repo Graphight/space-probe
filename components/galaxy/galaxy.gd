@@ -11,6 +11,7 @@ const TRAVEL_SPEED := 100.0
 const PROBE_OFFSET_DISTANCE := 25.0
 const PROBE_SPACING_ANGLE := PI / 8
 const PROBE_MAX_ARC := deg_to_rad(160.0)
+const MAX_RELAYS_PER_FACTION := 3
 
 var node_data: Dictionary = {}          # id -> {position: Vector2, connections: Array}
 var node_ownership: Dictionary = {}     # id -> Faction or null
@@ -19,6 +20,8 @@ var node_resources: Dictionary = {}     # id -> float (current resources)
 var node_max_resources: Dictionary = {} # id -> float
 var node_regen_rates: Dictionary = {}   # id -> float
 var node_stations: Dictionary = {}      # id -> Station or null
+var node_relays: Dictionary = {}        # id -> Relay or null
+var hazard_nodes: Dictionary = {}       # id -> true if hazard
 var connection_lines: Dictionary = {}   # pair_key -> Line2D
 var connection_nodes: Dictionary = {}   # pair_key -> [int, int]
 var _highway_pairs: Dictionary = {}     # pair_key -> Faction
@@ -40,6 +43,9 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 	for pair: Array in data.wormhole_pairs:
 		_wormhole_keys[_make_pair_key(pair[0], pair[1])] = true
 
+	for hazard_id: int in data.hazard_nodes:
+		hazard_nodes[hazard_id] = true
+
 	for id: int in node_data:
 		var entry: Dictionary = node_data[id]
 		node_max_resources[id] = entry.get("max_resources", NODE_MAX_RESOURCES)
@@ -47,6 +53,7 @@ func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home:
 		node_ownership[id] = null
 		node_resources[id] = node_max_resources[id]
 		node_stations[id] = null
+		node_relays[id] = null
 	node_ownership[player_home] = player
 	node_ownership[enemy_home] = enemy
 
@@ -133,6 +140,70 @@ func remove_station(node_id: int) -> void:
 	node_stations[node_id] = null
 
 
+func get_relay_at_node(node_id: int) -> Relay:
+	return node_relays[node_id]
+
+
+func has_faction_relay(node_id: int, faction: Faction) -> bool:
+	var relay: Relay = node_relays[node_id]
+	return relay != null and relay.faction == faction
+
+
+func get_faction_relay_nodes(faction: Faction) -> Array:
+	var result: Array = []
+	for id: int in node_relays:
+		var relay: Relay = node_relays[id]
+		if relay != null and relay.faction == faction:
+			result.append(id)
+	return result
+
+
+func get_faction_relay_count(faction: Faction) -> int:
+	var count := 0
+	for id: int in node_relays:
+		var relay: Relay = node_relays[id]
+		if relay != null and relay.faction == faction:
+			count += 1
+	return count
+
+
+func add_relay(node_id: int, faction: Faction, unlocks: Dictionary = {}) -> Relay:
+	var relay := Relay.new(faction, node_id, unlocks)
+	node_relays[node_id] = relay
+	return relay
+
+
+func remove_relay(node_id: int) -> void:
+	node_relays[node_id] = null
+
+
+func can_build_relay(node_id: int, faction: Faction) -> bool:
+	if node_relays[node_id] != null:
+		return false
+	if node_stations[node_id] != null:
+		return false
+	if get_faction_relay_count(faction) >= MAX_RELAYS_PER_FACTION:
+		return false
+
+	var node_owner: Faction = node_ownership[node_id]
+	if node_owner != null and node_owner != faction:
+		return false
+
+	var probes_here: Array = get_probes_at_node(node_id)
+	var has_friendly_probe := false
+	var has_enemy_probe := false
+	for p: Area2D in probes_here:
+		if p.faction == faction:
+			has_friendly_probe = true
+		else:
+			has_enemy_probe = true
+
+	if has_enemy_probe or not has_friendly_probe:
+		return false
+
+	return true
+
+
 func can_build_station(node_id: int, faction: Faction) -> bool:
 	if node_stations[node_id] != null:
 		return false
@@ -184,7 +255,14 @@ func hide_station_build_indicators() -> void:
 
 
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float:
-	return get_node_position(from_id).distance_to(get_node_position(to_id)) / (TRAVEL_SPEED * speed_multiplier)
+	var duration: float = get_node_position(from_id).distance_to(get_node_position(to_id)) / (TRAVEL_SPEED * speed_multiplier)
+	if is_hazard_node(to_id):
+		duration *= 1.5
+	return duration
+
+
+func is_hazard_node(node_id: int) -> bool:
+	return hazard_nodes.get(node_id, false)
 
 
 func get_hop_distance(from_id: int, to_id: int) -> int:
@@ -238,6 +316,13 @@ func update_node_display(node_id: int, is_contested: bool, left_faction: Faction
 		station_hp_ratio = float(station.hp) / float(station.max_hp)
 		station_color = station.faction.colour
 	node_instance.set_station_display(station_present, station_hp_ratio, station_color)
+
+	var relay: Relay = node_relays[node_id]
+	var relay_present: bool = relay != null
+	var relay_color := Color.WHITE
+	if relay_present:
+		relay_color = relay.faction.colour
+	node_instance.set_relay_display(relay_present, relay_color)
 
 	node_instance.update_display(
 		owner_faction,
@@ -307,6 +392,8 @@ func _spawn_nodes() -> void:
 		instance.right_clicked.connect(_on_node_right_clicked)
 		nodes_container.add_child(instance)
 		instance.set_node_stats(node_regen_rates[id])
+		if is_hazard_node(id):
+			instance.set_hazard_display(true)
 		node_instances[id] = instance
 
 

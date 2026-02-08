@@ -91,6 +91,11 @@ static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dicti
 			wormhole_rng.seed = base_seed + attempt + 1000
 			_add_wormholes(galaxy_data, wormhole_rng)
 
+		if unlocks.get("gas_nebulae", false):
+			var nebula_rng := RandomNumberGenerator.new()
+			nebula_rng.seed = base_seed + attempt + 2000
+			_add_gas_nebulae(galaxy_data, nebula_rng, player_home, enemy_home, connections)
+
 		return {
 			"galaxy_data": galaxy_data,
 			"player_home_id": player_home,
@@ -452,6 +457,55 @@ static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) 
 		used_nodes[id_a] = true
 		used_nodes[id_b] = true
 		added += 1
+
+
+# -- Step 8: Add Gas Nebula Hazard Nodes --
+
+static func _add_gas_nebulae(
+	galaxy_data: GalaxyData,
+	rng: RandomNumberGenerator,
+	player_home: int,
+	enemy_home: int,
+	connections: Array[Array]
+) -> void:
+	var node_ids: Array = galaxy_data.nodes.keys()
+	var n: int = node_ids.size()
+	if n < 8:
+		return
+
+	var player_dists: Array[int] = _bfs_distances(player_home, connections, n)
+	var enemy_dists: Array[int] = _bfs_distances(enemy_home, connections, n)
+
+	# Collect candidates: not homeworlds, min 2 hops from each homeworld
+	var candidates: Array[Dictionary] = []
+	for id: int in node_ids:
+		if id == player_home or id == enemy_home:
+			continue
+		var p_dist: int = player_dists[id]
+		var e_dist: int = enemy_dists[id]
+		if p_dist < 2 or e_dist < 2:
+			continue
+
+		# Score by how mid-map (low distance difference = more central)
+		var diff: int = absi(p_dist - e_dist)
+		candidates.append({"id": id, "diff": diff})
+
+	if candidates.is_empty():
+		return
+
+	# Sort by most mid-map first (lowest diff)
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["diff"] < b["diff"]
+	)
+
+	# Pick 2-4 hazard nodes
+	var count: int = rng.randi_range(2, 4)
+	count = mini(count, candidates.size())
+
+	for i in count:
+		var hazard_id: int = candidates[i]["id"]
+		galaxy_data.hazard_nodes.append(hazard_id)
+		galaxy_data.nodes[hazard_id]["is_hazard"] = true
 
 
 # -- Fallback: Load Hardcoded Galaxy --

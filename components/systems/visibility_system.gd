@@ -22,6 +22,16 @@ func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
 	for station_node_id: int in galaxy.get_faction_station_nodes(faction):
 		visible_nodes[station_node_id] = true
 
+	# Relays grant visibility of own node + adjacent nodes (1-2 hops based on vision_range)
+	for relay_node_id: int in galaxy.get_faction_relay_nodes(faction):
+		var relay: Relay = galaxy.get_relay_at_node(relay_node_id)
+		visible_nodes[relay_node_id] = true
+		for hop1_id: int in galaxy.get_connections(relay_node_id):
+			visible_nodes[hop1_id] = true
+			if relay.vision_range >= 2:
+				for hop2_id: int in galaxy.get_connections(hop1_id):
+					visible_nodes[hop2_id] = true
+
 	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
 		var node_id: int = probe.current_node_id
 		if node_id < 0:

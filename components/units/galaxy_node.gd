@@ -15,6 +15,9 @@ const DORMANT_MULTIPLIER := 0.4
 var node_id: int = -1
 var is_homeworld: bool = false
 var has_station: bool = false
+var has_relay: bool = false
+var is_hazard: bool = false
+var relay_faction_color: Color = Color.WHITE
 var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
 var pulse_tween: Tween = null
@@ -48,6 +51,9 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	if is_hazard:
+		_draw_hazard_background()
+
 	match current_shape:
 		NodeShape.HOMEWORLD:
 			_draw_homeworld()
@@ -57,6 +63,9 @@ func _draw() -> void:
 			_draw_active()
 		NodeShape.CIRCLE_SMALL:
 			_draw_inactive()
+
+	if has_relay:
+		_draw_relay()
 
 
 func _draw_homeworld() -> void:
@@ -92,6 +101,48 @@ func _draw_active() -> void:
 func _draw_inactive() -> void:
 	var radius := 6.0
 	_draw_circle_outline(Vector2.ZERO, radius, draw_color, 1.5)
+
+
+func _draw_relay() -> void:
+	# Draw antenna/beacon shape offset from node center
+	var base_pos := Vector2(16, -8)
+	var antenna_height := 12.0
+	var dish_width := 6.0
+
+	# Antenna mast
+	draw_line(base_pos, base_pos + Vector2(0, -antenna_height), relay_faction_color, 1.5, true)
+
+	# Dish (V shape)
+	var dish_top := base_pos + Vector2(0, -antenna_height)
+	draw_line(dish_top + Vector2(-dish_width, 4), dish_top, relay_faction_color, 1.5, true)
+	draw_line(dish_top, dish_top + Vector2(dish_width, 4), relay_faction_color, 1.5, true)
+
+	# Signal waves
+	for i in 3:
+		var wave_offset := 4.0 + i * 3.0
+		var wave_size := 2.0 + i * 1.5
+		var wave_start := dish_top + Vector2(wave_offset, -wave_size)
+		var wave_end := dish_top + Vector2(wave_offset, wave_size)
+		draw_line(wave_start, wave_end, Color(relay_faction_color, 0.6 - i * 0.15), 1.0, true)
+
+
+func _draw_hazard_background() -> void:
+	# Draw swirling toxic nebula effect behind the node
+	var hazard_color := Color(0.6, 0.2, 0.7, 0.3)  # Purple/toxic
+
+	# Outer swirl rings
+	for i in 3:
+		var radius := 20.0 + i * 6.0
+		var points: PackedVector2Array = []
+		var segments := 16
+		for j in segments + 1:
+			var angle := j * TAU / segments + i * 0.5
+			var wobble := sin(angle * 3.0 + i) * 2.0
+			points.append(Vector2(cos(angle), sin(angle)) * (radius + wobble))
+		draw_polyline(points, Color(hazard_color, 0.25 - i * 0.06), 1.5, true)
+
+	# Inner hazard indicator
+	draw_circle(Vector2.ZERO, 22.0, Color(hazard_color, 0.15))
 
 
 func _draw_circle_outline(center: Vector2, radius: float, color: Color, width: float) -> void:
@@ -231,6 +282,17 @@ func set_station_display(station_present: bool, hp_ratio: float = 0.0, faction_c
 		_remove_station_ambient()
 
 
+func set_relay_display(relay_present: bool, faction_color: Color = Color.WHITE) -> void:
+	has_relay = relay_present
+	relay_faction_color = faction_color
+	queue_redraw()
+
+
+func set_hazard_display(hazard_present: bool) -> void:
+	is_hazard = hazard_present
+	queue_redraw()
+
+
 func _create_station_ambient(faction_color: Color) -> void:
 	if station_ambient:
 		return
@@ -304,6 +366,7 @@ func update_display(
 func apply_fog_display(remembered_owner: Faction) -> void:
 	_stop_pulse()
 	_hide_all_ui()
+	has_relay = false
 
 	if remembered_owner == null:
 		visible = false

@@ -55,6 +55,10 @@ text = "> FIGHTER (14)"
 layout_mode = 2
 text = "> STATION (35)"
 
+[node name="BuildRelayButton" type="Button" parent="UI/TerminalPanel/VBoxContainer"]
+layout_mode = 2
+text = "> RELAY (12)"
+
 [node name="HoldProgressLabel" type="Label" parent="UI/TerminalPanel/VBoxContainer"]
 visible = false
 layout_mode = 2

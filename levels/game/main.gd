@@ -56,6 +56,7 @@ var run_stats := RunStats.new()
 @onready var build_scout_button := $UI/TerminalPanel/VBoxContainer/BuildScoutButton
 @onready var build_fighter_button := $UI/TerminalPanel/VBoxContainer/BuildFighterButton
 @onready var build_station_button := $UI/TerminalPanel/VBoxContainer/BuildStationButton
+@onready var build_relay_button := $UI/TerminalPanel/VBoxContainer/BuildRelayButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
@@ -125,6 +126,7 @@ func _ready() -> void:
 	economy_system.factions.assign([player, enemy])
 	economy_system.combat_system = combat_system
 	economy_system.repair_enabled = meta_progression.is_unlocked("repair_bay")
+	economy_system.hazard_damage_enabled = meta_progression.is_unlocked("gas_nebulae")
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
@@ -171,8 +173,11 @@ func _ready() -> void:
 	enemy_ai.visibility = ai_visibility_system
 	enemy_ai.enemy_home_id = player.home_node_id
 	enemy_ai.repair_enabled = meta_progression.is_unlocked("repair_bay")
+	enemy_ai.relay_enabled = meta_progression.is_unlocked("relay_beacons")
+	enemy_ai.relay_unlocks = meta_progression.unlocks
 	enemy_ai.build_requested.connect(_on_enemy_build_requested)
 	enemy_ai.station_build_requested.connect(_on_enemy_station_build_requested)
+	enemy_ai.relay_build_requested.connect(_on_enemy_relay_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
 	enemy_ai.initialize()
 
@@ -184,6 +189,7 @@ func _ready() -> void:
 	build_scout_button.pressed.connect(_on_build_scout_pressed)
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
 	build_station_button.pressed.connect(_on_build_station_pressed)
+	build_relay_button.pressed.connect(_on_build_relay_pressed)
 	_setup_build_tooltips()
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_quit_to_menu)
@@ -227,6 +233,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_build_station_pressed()
 			KEY_E:
 				_on_build_fighter_pressed()
+			KEY_T:
+				_on_build_relay_pressed()
 			KEY_O when OS.is_debug_build():
 				_end_game(true)
 			KEY_L when OS.is_debug_build():
@@ -332,6 +340,14 @@ func _on_node_right_clicked(id: int) -> void:
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
+	# Check for relay destruction - relays are instantly destroyed when enemy arrives
+	var relay: Relay = galaxy.get_relay_at_node(id)
+	if relay and relay.faction != probe.faction:
+		galaxy.remove_relay(id)
+		if visibility_system.is_visible(id):
+			AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.6, -10.0)
+		_update_node_display(id)
+
 	var was_fogged: bool = not visibility_system.is_visible(id)
 
 	if probe in probe_manager.selected_probes:
@@ -439,6 +455,35 @@ func _on_build_station_pressed() -> void:
 	_update_ui()
 
 
+func _on_build_relay_pressed() -> void:
+	if game_session.is_game_over():
+		return
+	if not meta_progression.is_unlocked("relay_beacons"):
+		return
+
+	var relay_cost: int = Relay.get_cost()
+	if not player.can_afford(relay_cost):
+		return
+
+	var target_id := -1
+	var selected: Area2D = probe_manager.get_selected()
+	if selected and selected.state == selected.State.IDLE:
+		target_id = selected.current_node_id
+
+	if target_id < 0 or not galaxy.can_build_relay(target_id, player):
+		AudioManager.play_sfx(SFX_ERROR)
+		return
+
+	UISounds.play_click()
+	player.spend(relay_cost)
+	galaxy.add_relay(target_id, player, meta_progression.unlocks)
+	if galaxy.get_node_owner(target_id) != player:
+		galaxy.set_node_owner(target_id, player)
+	_update_visibility()
+	_update_node_display(target_id)
+	_update_ui()
+
+
 # === COMBAT ===
 
 func _on_combat_started(node_id: int) -> void:
@@ -499,6 +544,14 @@ func _on_enemy_build_requested(node_id: int, probe_type: Probe.ProbeType) -> voi
 
 func _on_enemy_station_build_requested(node_id: int) -> void:
 	galaxy.add_station(node_id, enemy)
+	if galaxy.get_node_owner(node_id) != enemy:
+		galaxy.set_node_owner(node_id, enemy)
+	ai_visibility_system.update_visibility(galaxy, enemy)
+	_update_node_display(node_id)
+
+
+func _on_enemy_relay_build_requested(node_id: int) -> void:
+	galaxy.add_relay(node_id, enemy, enemy_ai.relay_unlocks)
 	if galaxy.get_node_owner(node_id) != enemy:
 		galaxy.set_node_owner(node_id, enemy)
 	ai_visibility_system.update_visibility(galaxy, enemy)
@@ -622,6 +675,18 @@ func _update_ui() -> void:
 	build_station_button.text = "> BUILD_STATION (%d)" % station_cost
 	build_station_button.disabled = not can_build_station
 
+	# Relay button - only visible when unlocked
+	var relay_unlocked: bool = meta_progression.is_unlocked("relay_beacons")
+	build_relay_button.visible = relay_unlocked
+	if relay_unlocked:
+		var relay_cost: int = Relay.get_cost()
+		var relay_count: int = galaxy.get_faction_relay_count(player)
+		var can_build_relay := false
+		if selected and selected.state == selected.State.IDLE:
+			can_build_relay = galaxy.can_build_relay(selected.current_node_id, player)
+		build_relay_button.text = "> BUILD_RELAY (%d) [%d/%d]" % [relay_cost, relay_count, galaxy.MAX_RELAYS_PER_FACTION]
+		build_relay_button.disabled = not can_build_relay or not player.can_afford(relay_cost)
+
 
 func _update_hold_progress_ui() -> void:
 	var progress: Dictionary = game_session.get_hold_progress()
@@ -686,6 +751,10 @@ func _setup_build_tooltips() -> void:
 	var station_tooltip: TerminalTooltip = tooltip_scene.instantiate()
 	station_tooltip.setup(build_station_button, "STN: STR 2 / DEF 2 / HP 15 / Enables building")
 	$UI.add_child(station_tooltip)
+
+	var relay_tooltip: TerminalTooltip = tooltip_scene.instantiate()
+	relay_tooltip.setup(build_relay_button, "RLY: HP 4 / Vision+1 / Destroyed on enemy contact")
+	$UI.add_child(relay_tooltip)
 
 
 # === EFFECTS ===

@@ -8,6 +8,7 @@ var factions: Array[Faction] = []
 var galaxy: Galaxy = null
 var combat_system: CombatSystem = null
 var repair_enabled: bool = false
+var hazard_damage_enabled: bool = false
 var depleted_nodes: Dictionary = {}  # node_id -> true (tracks already-depleted nodes)
 
 @onready var timer := $Timer
@@ -20,6 +21,8 @@ func _ready() -> void:
 func _on_timer_timeout() -> void:
 	_extraction_pass()
 	_regen_pass()
+	if hazard_damage_enabled:
+		_hazard_damage_pass()
 	if repair_enabled:
 		_repair_pass()
 	tick_completed.emit()
@@ -48,6 +51,14 @@ func _regen_pass() -> void:
 		galaxy.regen_resources(node_id)
 		if node_id in depleted_nodes and galaxy.get_node_resources(node_id) > galaxy.get_node_max_resources(node_id) * 0.25:
 			depleted_nodes.erase(node_id)
+
+
+func _hazard_damage_pass() -> void:
+	for node_id: int in galaxy.hazard_nodes:
+		var probes: Array = galaxy.get_probes_at_node(node_id)
+		for probe: Area2D in probes:
+			if probe.state == probe.State.IDLE:
+				probe.take_damage(1)
 
 
 func _repair_pass() -> void:

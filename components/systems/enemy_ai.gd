@@ -3,6 +3,7 @@ extends Node
 
 signal build_requested(node_id: int, probe_type: Probe.ProbeType)
 signal station_build_requested(node_id: int)
+signal relay_build_requested(node_id: int)
 signal probe_moved(from_node_id: int)
 
 var faction: Faction
@@ -10,6 +11,8 @@ var galaxy: Galaxy
 var visibility: VisibilitySystem
 var evaluator: AIEvaluator
 var repair_enabled: bool = false
+var relay_enabled: bool = false
+var relay_unlocks: Dictionary = {}
 
 var last_visited := {}
 
@@ -40,6 +43,7 @@ func _on_timer_timeout() -> void:
 		_try_build_station()
 	else:
 		_try_build_station()
+		_try_build_relay()
 		_try_build_probe()
 		_move_probes()
 
@@ -68,6 +72,57 @@ func _try_build_station() -> void:
 
 	faction.spend(cost)
 	station_build_requested.emit(best_id)
+
+
+func _try_build_relay() -> void:
+	if not relay_enabled:
+		return
+
+	var cost: int = Relay.get_cost()
+	if not faction.can_afford(cost):
+		return
+
+	if galaxy.get_faction_relay_count(faction) >= galaxy.MAX_RELAYS_PER_FACTION:
+		return
+
+	# Low probability to build - relays are situational
+	if randf() > 0.15:
+		return
+
+	# Find frontier nodes (owned, with probe, near enemy territory)
+	var candidates: Array = []
+	var station_nodes: Array = galaxy.get_faction_station_nodes(faction)
+
+	for probe in get_tree().get_nodes_in_group(faction.get_group_name()):
+		if probe.state != probe.State.IDLE:
+			continue
+		var node_id: int = probe.current_node_id
+		if not galaxy.can_build_relay(node_id, faction):
+			continue
+
+		# Prefer nodes near the frontier (adjacent to non-owned nodes)
+		var connections: Array = galaxy.get_connections(node_id)
+		var frontier_score: float = 0.0
+		for connected_id: int in connections:
+			var owner: Faction = galaxy.get_node_owner(connected_id)
+			if owner != faction:
+				frontier_score += 1.0
+				if not visibility.is_visible(connected_id):
+					frontier_score += 0.5
+
+		if frontier_score > 0:
+			candidates.append({"node_id": node_id, "score": frontier_score})
+
+	if candidates.is_empty():
+		return
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["score"] > b["score"]
+	)
+
+	var best_id: int = candidates[0]["node_id"]
+	faction.spend(cost)
+	relay_build_requested.emit(best_id)
 
 
 func _try_build_probe() -> void:
