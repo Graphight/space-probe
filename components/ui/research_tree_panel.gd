@@ -55,10 +55,10 @@ func render() -> void:
 
 		var branch_prefix := "└─ " if is_last_branch else "├─ "
 		var collapse_indicator := "[+]" if is_collapsed else "[-]"
-		var select_marker := ">> " if is_selected else "   "
 
 		var branch_color := _get_color_hex(TerminalColors.PHOSPHOR_BRIGHT)
-		lines.append("%s[color=%s]%s%s %s[/color]" % [select_marker, branch_color, branch_prefix, collapse_indicator, branch_name])
+		var indicator_color := branch_color if is_selected else "#00000000"
+		lines.append("[color=%s]>>[/color][color=%s] %s%s %s[/color]" % [indicator_color, branch_color, branch_prefix, collapse_indicator, branch_name])
 		nav_index += 1
 
 		if is_collapsed:
@@ -82,7 +82,6 @@ func render() -> void:
 
 func _render_item_line(item: Dictionary, is_last: bool, vert_line: String, is_selected: bool) -> String:
 	var item_prefix := "└─ " if is_last else "├─ "
-	var select_marker := ">> " if is_selected else "   "
 
 	var is_owned: bool = _meta_progression.is_unlocked(item["id"])
 	var can_purchase: bool = _meta_progression.can_purchase(item["id"])
@@ -107,7 +106,8 @@ func _render_item_line(item: Dictionary, is_last: bool, vert_line: String, is_se
 	if not is_owned:
 		cost_display = " .... %d" % cost
 
-	return "%s[color=%s]%s%s%s %s%s[/color]" % [select_marker, item_color, vert_line, item_prefix, status_char, name, cost_display]
+	var indicator_color := item_color if is_selected else "#00000000"
+	return "[color=%s]>>[/color][color=%s] %s%s%s %s%s[/color]" % [indicator_color, item_color, vert_line, item_prefix, status_char, name, cost_display]
 
 
 func navigate_up() -> void:

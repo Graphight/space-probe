@@ -27,78 +27,92 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -450.0
-offset_top = -300.0
-offset_right = 450.0
-offset_bottom = 300.0
+offset_left = -480.0
+offset_top = -320.0
+offset_right = 480.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
+[node name="MarginContainer" type="MarginContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
 
-[node name="Header" type="HBoxContainer" parent="Panel/VBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="TitleLabel" type="Label" parent="Panel/VBoxContainer/Header"]
+[node name="TitleLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
 text = "RESEARCH TERMINAL"
 
-[node name="CurrencyLabel" type="Label" parent="Panel/VBoxContainer/Header"]
+[node name="CurrencyLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/Header"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "[0 Data]"
 horizontal_alignment = 2
 
-[node name="HSeparator" type="HSeparator" parent="Panel/VBoxContainer"]
-layout_mode = 2
-
-[node name="HSplitContainer" type="HSplitContainer" parent="Panel/VBoxContainer"]
+[node name="HSplitContainer" type="HSplitContainer" parent="Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-split_offset = -100
+split_offset = -80
 
-[node name="TreePanel" type="PanelContainer" parent="Panel/VBoxContainer/HSplitContainer"]
-custom_minimum_size = Vector2(320, 0)
+[node name="TreePanel" type="PanelContainer" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TreeContent" type="RichTextLabel" parent="Panel/VBoxContainer/HSplitContainer/TreePanel"]
+[node name="Margin" type="MarginContainer" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer/TreePanel"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 16
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="TreeContent" type="RichTextLabel" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer/TreePanel/Margin"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 15
 bbcode_enabled = true
 text = "Tree placeholder"
-scroll_following = true
 
-[node name="ManualPanel" type="PanelContainer" parent="Panel/VBoxContainer/HSplitContainer"]
-custom_minimum_size = Vector2(400, 0)
+[node name="ManualPanel" type="PanelContainer" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer"]
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.5
+size_flags_stretch_ratio = 1.4
 
-[node name="ManualContent" type="RichTextLabel" parent="Panel/VBoxContainer/HSplitContainer/ManualPanel"]
+[node name="Margin" type="MarginContainer" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer/ManualPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="ManualContent" type="RichTextLabel" parent="Panel/MarginContainer/VBoxContainer/HSplitContainer/ManualPanel/Margin"]
 layout_mode = 2
 theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 text = "Manual placeholder"
 
-[node name="HSeparator2" type="HSeparator" parent="Panel/VBoxContainer"]
-layout_mode = 2
-
-[node name="Footer" type="HBoxContainer" parent="Panel/VBoxContainer"]
+[node name="Footer" type="HBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 alignment = 1
 
-[node name="BackButton" type="Button" parent="Panel/VBoxContainer/Footer"]
+[node name="BackButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/Footer"]
 custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
 text = "BACK"
