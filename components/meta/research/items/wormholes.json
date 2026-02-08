@@ -1,0 +1,11 @@
+{
+    "id": "wormholes",
+    "branch": "galaxy",
+    "order": 2,
+    "name": "WORMHOLES",
+    "cost": 12,
+    "requires": ["map_selection"],
+    "synopsis": "Galaxies gain 1-2 long-distance connections between distant nodes.",
+    "description": "Adds wormhole connections to generated galaxies. These shortcuts link distant regions, enabling rapid transit across the map.\n\nBoth you and the enemy can use wormholes. Plan accordingly.",
+    "see_also": ["dense_nebula"]
+}

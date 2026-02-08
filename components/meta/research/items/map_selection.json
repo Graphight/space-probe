@@ -1,0 +1,11 @@
+{
+    "id": "map_selection",
+    "branch": "galaxy",
+    "order": 1,
+    "name": "MAP SELECTION",
+    "cost": 8,
+    "requires": [],
+    "synopsis": "Choose your galaxy preset instead of random selection.",
+    "description": "Enables preset selection before each run. Choose from available galaxy configurations to match your preferred playstyle.\n\nUnlocking additional presets expands your options.",
+    "see_also": ["wormholes", "dense_nebula"]
+}

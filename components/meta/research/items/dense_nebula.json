@@ -1,0 +1,11 @@
+{
+    "id": "dense_nebula",
+    "branch": "galaxy",
+    "order": 3,
+    "name": "DENSE NEBULA",
+    "cost": 15,
+    "requires": ["wormholes"],
+    "synopsis": "Unlocks a new galaxy preset with tight clusters and narrow chokepoints.",
+    "description": "Adds the DENSE NEBULA preset to galaxy selection. This configuration features tightly packed node clusters connected by narrow passages.\n\nIdeal for defensive play and ambush tactics.",
+    "see_also": ["map_selection"]
+}

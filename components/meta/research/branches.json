@@ -1,0 +1,7 @@
+{
+    "display_order": ["galaxy", "economy"],
+    "display_names": {
+        "galaxy": "GALAXY",
+        "economy": "ECONOMY"
+    }
+}
