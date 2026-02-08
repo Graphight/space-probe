@@ -26,17 +26,15 @@ func display_item(item_id: String) -> void:
 	var faint := _get_color_hex(TerminalColors.PHOSPHOR_FAINT)
 	var warning := _get_color_hex(TerminalColors.ACCENT_WARNING)
 
-	var item_id_upper := item_id.to_upper()
-	lines.append("[color=%s]%s(1)%sResearch Manual[/color]" % [bright, item_id_upper, "        "])
-	lines.append("")
-
-	lines.append("[color=%s]NAME[/color]" % bright)
-	var synopsis_short: String = info.get("synopsis", "No description available.")
-	lines.append("[color=%s]       %s - %s[/color]" % [normal, item_id, _truncate(synopsis_short, 40)])
+	var name_upper: String = info.get("name", item_id.to_upper())
+	lines.append("[color=%s]%s(1)%sResearch Manual[/color]" % [bright, name_upper, "        "])
 	lines.append("")
 
 	lines.append("[color=%s]SYNOPSIS[/color]" % bright)
-	lines.append("[color=%s]       %s[/color]" % [normal, synopsis_short])
+	var synopsis: String = info.get("synopsis", "No description available.")
+	var synopsis_lines := _wrap_text(synopsis, 50)
+	for line: String in synopsis_lines:
+		lines.append("[color=%s]       %s[/color]" % [normal, line])
 	lines.append("")
 
 	lines.append("[color=%s]DESCRIPTION[/color]" % bright)

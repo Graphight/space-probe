@@ -100,14 +100,9 @@ func _render_item_line(item: Dictionary, is_last: bool, vert_line: String, is_se
 		item_color = _get_color_hex(TerminalColors.PHOSPHOR_FAINT)
 
 	var name: String = item.get("name", "Unknown")
-	var cost: int = item.get("cost", 0)
-
-	var cost_display := ""
-	if not is_owned:
-		cost_display = " .... %d" % cost
 
 	var indicator_color := item_color if is_selected else "#00000000"
-	return "[color=%s]>>[/color][color=%s] %s%s%s %s%s[/color]" % [indicator_color, item_color, vert_line, item_prefix, status_char, name, cost_display]
+	return "[color=%s]>>[/color][color=%s] %s%s%s %s[/color]" % [indicator_color, item_color, vert_line, item_prefix, status_char, name]
 
 
 func navigate_up() -> void:
