@@ -9,6 +9,8 @@ signal station_destroyed(node_id: int, faction: Faction)
 var galaxy: Galaxy
 var player_faction: Faction
 var enemy_faction: Faction
+var player_unlocks: Dictionary = {}
+var enemy_unlocks: Dictionary = {}
 var active_combats := {}
 
 @onready var timer := $Timer
@@ -45,8 +47,12 @@ func _on_timer_timeout() -> void:
 			ended_combats.append(node_id)
 			continue
 
-		player_probes.sort_custom(_sort_by_hp)
-		enemy_probes.sort_custom(_sort_by_hp)
+		# Formation tactics: rotate damage across probes (healthiest tanks)
+		# Without it: focus-fire (same probe takes all damage)
+		if player_unlocks.get("formation_tactics", false):
+			player_probes.sort_custom(_sort_by_hp)
+		if enemy_unlocks.get("formation_tactics", false):
+			enemy_probes.sort_custom(_sort_by_hp)
 
 		var player_s := _pool_stat(player_probes, "strength") + _station_stat(player_station, "strength")
 		var player_d := _pool_stat(player_probes, "defence") + _station_stat(player_station, "defence")

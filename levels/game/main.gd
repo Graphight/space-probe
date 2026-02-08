@@ -152,6 +152,7 @@ func _ready() -> void:
 	combat_system.galaxy = galaxy
 	combat_system.player_faction = player
 	combat_system.enemy_faction = enemy
+	combat_system.player_unlocks = meta_progression.unlocks
 	combat_system.combat_started.connect(_on_combat_started)
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
