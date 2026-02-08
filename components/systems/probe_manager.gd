@@ -21,9 +21,9 @@ var selected_probe: Area2D:
 		return selected_probes[0] if not selected_probes.is_empty() else null
 
 
-func create_probe(node_id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT) -> Probe:
+func create_probe(node_id: int, faction: Faction, type: Probe.ProbeType = Probe.ProbeType.SCOUT, unlocks: Dictionary = {}) -> Probe:
 	var probe: Area2D = SCENE_PROBE.instantiate()
-	probe.initialise(faction, node_id, type)
+	probe.initialise(faction, node_id, type, unlocks)
 	probe.position = galaxy.get_node_position(node_id)
 	probe.current_node_id = node_id
 	probe.clicked.connect(_on_probe_clicked)
