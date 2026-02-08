@@ -3,6 +3,19 @@
         "map_selection.json",
         "wormholes.json",
         "dense_nebula.json",
-        "repair_bay.json"
+        "gas_nebulae.json",
+        "wormhole_construction.json",
+        "repair_bay.json",
+        "station_armor.json",
+        "fortification.json",
+        "relay_beacons.json",
+        "extended_relay_range.json",
+        "scout_plating.json",
+        "scout_thrusters.json",
+        "deep_scan.json",
+        "fighter_armor.json",
+        "fighter_weapons.json",
+        "resource_siphon.json",
+        "formation_tactics.json"
     ]
 }
