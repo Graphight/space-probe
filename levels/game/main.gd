@@ -73,6 +73,8 @@ var run_stats := RunStats.new()
 @onready var camera := $Camera2D
 @onready var visibility_system := $VisibilitySystem
 @onready var probe_manager := $ProbeManager
+@onready var ability_system := $AbilitySystem
+@onready var ability_panel := $UI/AbilityPanel
 var ai_visibility_system: VisibilitySystem
 var research_terminal: ResearchTerminal
 var pause_menu: PauseMenu
@@ -159,6 +161,17 @@ func _ready() -> void:
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
 	combat_system.station_destroyed.connect(_on_station_destroyed)
+	combat_system.ability_system = ability_system
+
+	ability_system.galaxy = galaxy
+	ability_system.visibility_system = visibility_system
+	ability_system.combat_system = combat_system
+	ability_system.player_faction = player
+	ability_system.enemy_faction = enemy
+	ability_system.unlocks = meta_progression.unlocks
+	ability_system.ability_activated.connect(_on_ability_activated)
+
+	ability_panel.ability_system = ability_system
 
 	ai_visibility_system = VisibilitySystem.new()
 	ai_visibility_system.name = "AIVisibilitySystem"
@@ -213,6 +226,13 @@ func _process(delta: float) -> void:
 	game_session.update(delta)
 	_update_hold_progress_ui()
 
+	# Tick temporary reveals and update visibility if any expired
+	var had_reveals: bool = not visibility_system.temporary_reveals.is_empty()
+	visibility_system.tick_temporary_reveals(delta)
+	if had_reveals and visibility_system.temporary_reveals.is_empty():
+		_update_visibility()
+		galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -235,6 +255,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_build_fighter_pressed()
 			KEY_T:
 				_on_build_relay_pressed()
+			KEY_1:
+				_try_use_ability("deep_scan")
+			KEY_2:
+				_try_use_ability("fortification")
+			KEY_3:
+				_try_use_ability("resource_siphon")
 			KEY_O when OS.is_debug_build():
 				_end_game(true)
 			KEY_L when OS.is_debug_build():
@@ -278,6 +304,22 @@ func _on_probe_built(node_id: int) -> void:
 
 func _on_selection_changed() -> void:
 	_update_ui()
+	_update_ability_panel()
+
+
+func _update_ability_panel() -> void:
+	var selected: Area2D = probe_manager.get_selected()
+	if selected:
+		ability_panel.set_unit(selected)
+		return
+
+	if probe_manager.selected_station_node >= 0:
+		var station: Station = galaxy.get_station_at_node(probe_manager.selected_station_node)
+		if station and station.faction == player:
+			ability_panel.set_unit(station)
+			return
+
+	ability_panel.clear_unit()
 
 
 func _on_node_left_clicked(id: int) -> void:
@@ -453,6 +495,41 @@ func _on_build_station_pressed() -> void:
 	galaxy.update_station_highways(player)
 	_update_node_display(target_id)
 	_update_ui()
+
+
+func _try_use_ability(ability_id: String) -> void:
+	var selected: Area2D = probe_manager.get_selected()
+
+	# Try selected probe first
+	if selected and ability_system.can_use_ability(selected, ability_id):
+		if ability_system.use_ability(selected, ability_id):
+			UISounds.play_click()
+			return
+
+	# Try selected station
+	if probe_manager.selected_station_node >= 0:
+		var station: Station = galaxy.get_station_at_node(probe_manager.selected_station_node)
+		if station and ability_system.can_use_ability(station, ability_id):
+			if ability_system.use_ability(station, ability_id):
+				UISounds.play_click()
+				return
+
+	AudioManager.play_sfx(SFX_ERROR)
+
+
+func _on_ability_activated(unit: Variant, ability_id: String) -> void:
+	match ability_id:
+		"deep_scan":
+			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 1.0)
+			_update_visibility()
+			galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
+		"fortification":
+			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.8)
+			if unit is Station:
+				_update_node_display(unit.node_id)
+		"resource_siphon":
+			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.9)
+			_update_ui()
 
 
 func _on_build_relay_pressed() -> void:

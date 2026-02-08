@@ -11,6 +11,7 @@ var player_faction: Faction
 var enemy_faction: Faction
 var player_unlocks: Dictionary = {}
 var enemy_unlocks: Dictionary = {}
+var ability_system: AbilitySystem = null
 var active_combats := {}
 
 @onready var timer := $Timer
@@ -119,7 +120,11 @@ func _get_faction_station(node_id: int, faction: Faction) -> Station:
 func _station_stat(station: Station, stat: String) -> int:
 	if station == null:
 		return 0
-	return station.get(stat)
+	var base: int = station.get(stat)
+	# Fortification ability bonus
+	if stat == "defence" and ability_system and ability_system.is_ability_active(station, "fortification"):
+		base += 3
+	return base
 
 
 func _destroy_station(node_id: int, faction: Faction) -> void:

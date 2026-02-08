@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://components/systems/game_session.tscn" id="7"]
 [ext_resource type="PackedScene" uid="uid://c08qsvowh1i51" path="res://components/systems/visibility_system.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://components/systems/probe_manager.tscn" id="9"]
+[ext_resource type="PackedScene" uid="uid://dxabilsys001" path="res://components/systems/ability_system.tscn" id="10"]
+[ext_resource type="PackedScene" uid="uid://dxabilpnl001" path="res://components/ui/ability_panel.tscn" id="11"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -62,6 +64,8 @@ text = "> RELAY (12)"
 [node name="HoldProgressLabel" type="Label" parent="UI/TerminalPanel/VBoxContainer"]
 visible = false
 layout_mode = 2
+
+[node name="AbilityPanel" parent="UI" instance=ExtResource("11")]
 
 [node name="GameOverOverlay" type="ColorRect" parent="UI"]
 anchors_preset = 15
@@ -132,3 +136,5 @@ theme_override_font_sizes/font_size = 12
 [node name="VisibilitySystem" parent="." instance=ExtResource("8")]
 
 [node name="ProbeManager" parent="." instance=ExtResource("9")]
+
+[node name="AbilitySystem" parent="." instance=ExtResource("10")]

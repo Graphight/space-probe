@@ -7,6 +7,7 @@ signal visibility_changed
 
 var visible_nodes: Dictionary = {}     # node_id -> true
 var remembered_nodes: Dictionary = {}  # node_id -> {faction: Faction}
+var temporary_reveals: Dictionary = {} # node_id -> expiry_time (seconds remaining)
 
 
 func initialize_remembered(node_ids: Array, factions: Array) -> void:
@@ -42,6 +43,10 @@ func update_visibility(galaxy: Galaxy, faction: Faction) -> void:
 			for connected_id: int in galaxy.get_connections(node_id):
 				visible_nodes[connected_id] = true
 
+	# Temporary reveals (from abilities like Deep Scan)
+	for reveal_node_id: int in temporary_reveals:
+		visible_nodes[reveal_node_id] = true
+
 	# Snapshot ownership for nodes that just lost visibility
 	for node_id: int in old_visible:
 		if node_id not in visible_nodes:
@@ -73,3 +78,20 @@ func get_remembered_owner(node_id: int) -> Faction:
 
 func is_visible(node_id: int) -> bool:
 	return node_id in visible_nodes
+
+
+func add_temporary_reveal(node_id: int, duration: float) -> void:
+	# Extend if already revealed, otherwise set new
+	var current: float = temporary_reveals.get(node_id, 0.0)
+	temporary_reveals[node_id] = maxf(current, duration)
+
+
+func tick_temporary_reveals(delta: float) -> void:
+	var expired: Array[int] = []
+	for node_id: int in temporary_reveals:
+		temporary_reveals[node_id] -= delta
+		if temporary_reveals[node_id] <= 0:
+			expired.append(node_id)
+
+	for node_id: int in expired:
+		temporary_reveals.erase(node_id)

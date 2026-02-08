@@ -33,6 +33,9 @@ var defence: int = 0
 var hp: int = 3
 var max_hp: int = 3
 
+var ability_cooldowns: Dictionary = {}  # ability_id -> time_remaining
+var active_abilities: Dictionary = {}   # ability_id -> time_remaining
+
 
 static func get_cost(type: ProbeType) -> int:
 	return PROBE_STATS[type]["cost"]
@@ -41,6 +44,18 @@ static func get_cost(type: ProbeType) -> int:
 func _ready() -> void:
 	_create_selection_indicator()
 	input_event.connect(_on_input_event)
+
+
+func _process(delta: float) -> void:
+	# Tick down ability cooldowns
+	for ability_id: String in ability_cooldowns.keys():
+		ability_cooldowns[ability_id] = maxf(0.0, ability_cooldowns[ability_id] - delta)
+
+	# Tick down active abilities
+	for ability_id: String in active_abilities.keys():
+		active_abilities[ability_id] -= delta
+		if active_abilities[ability_id] <= 0:
+			active_abilities.erase(ability_id)
 
 
 func _draw() -> void:
