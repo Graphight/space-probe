@@ -82,7 +82,7 @@ func _draw_fighter(color: Color) -> void:
 	draw_circle(Vector2(0, 1), 2.5, color * 0.5)
 
 
-func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT) -> void:
+func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT, unlocks: Dictionary = {}) -> void:
 	probe_type = type
 	faction = f
 	current_node_id = start_node_id
@@ -95,9 +95,18 @@ func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOU
 	speed_multiplier = stats["speed_multiplier"]
 	has_extended_vision = stats["has_extended_vision"]
 
+	# Apply research unlocks (Phase B will add stat modifiers here)
+	_apply_unlocks(unlocks)
+
 	add_to_group("probes")
 	add_to_group(faction.get_group_name())
 	queue_redraw()
+
+
+func _apply_unlocks(_unlocks: Dictionary) -> void:
+	# Placeholder for research-based stat modifiers
+	# Phase B will implement: scout_plating, scout_thrusters, fighter_armor, fighter_weapons
+	pass
 
 
 func _create_selection_indicator() -> void:
