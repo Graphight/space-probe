@@ -103,10 +103,19 @@ func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOU
 	queue_redraw()
 
 
-func _apply_unlocks(_unlocks: Dictionary) -> void:
-	# Placeholder for research-based stat modifiers
-	# Phase B will implement: scout_plating, scout_thrusters, fighter_armor, fighter_weapons
-	pass
+func _apply_unlocks(unlocks: Dictionary) -> void:
+	match probe_type:
+		ProbeType.SCOUT:
+			if unlocks.get("scout_plating", false):
+				max_hp += 1
+				hp += 1
+			if unlocks.get("scout_thrusters", false):
+				speed_multiplier *= 1.15
+		ProbeType.FIGHTER:
+			if unlocks.get("fighter_armor", false):
+				defence += 1
+			if unlocks.get("fighter_weapons", false):
+				strength += 1
 
 
 func _create_selection_indicator() -> void:
