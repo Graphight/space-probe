@@ -5,6 +5,7 @@ signal closed
 
 var meta_progression: MetaProgression
 var _tree_panel: ResearchTreePanel
+var _manual_panel: ResearchManualPanel
 
 @onready var currency_label: Label = $Panel/VBoxContainer/Header/CurrencyLabel
 @onready var tree_content: RichTextLabel = $Panel/VBoxContainer/HSplitContainer/TreePanel/TreeContent
@@ -27,12 +28,15 @@ func _ready() -> void:
 	_tree_panel.item_selected.connect(_on_item_selected)
 	_tree_panel.item_activated.connect(_on_item_activated)
 
+	_manual_panel = ResearchManualPanel.new()
+
 
 func populate(progression: MetaProgression) -> void:
 	meta_progression = progression
 	_tree_panel.setup(tree_content, meta_progression)
+	_manual_panel.setup(manual_content, meta_progression)
 	_update_currency()
-	_render_manual_placeholder()
+	_manual_panel.display_placeholder()
 
 
 func _update_currency() -> void:
@@ -40,16 +44,11 @@ func _update_currency() -> void:
 		currency_label.text = "[%d Data]" % meta_progression.currency
 
 
-func _render_manual_placeholder() -> void:
-	var color := _get_color_hex(TerminalColors.PHOSPHOR_DIM)
-	manual_content.text = "[color=%s]Select an item to view details[/color]" % color
-
-
 func _on_item_selected(item_id: String) -> void:
 	if item_id.is_empty():
-		_render_manual_placeholder()
+		_manual_panel.display_placeholder()
 	else:
-		_render_manual_for_item(item_id)
+		_manual_panel.display_item(item_id)
 
 
 func _on_item_activated(item_id: String) -> void:
@@ -58,14 +57,7 @@ func _on_item_activated(item_id: String) -> void:
 			UISounds.play_click()
 			_tree_panel.refresh()
 			_update_currency()
-			_render_manual_for_item(item_id)
-
-
-func _render_manual_for_item(item_id: String) -> void:
-	# Placeholder - will be implemented in Task 6
-	var info := meta_progression.get_unlock_info(item_id)
-	var color := _get_color_hex(TerminalColors.PHOSPHOR_NORMAL)
-	manual_content.text = "[color=%s]%s\n\n%s[/color]" % [color, info.get("name", ""), info.get("description", "")]
+			_manual_panel.display_item(item_id)
 
 
 func _on_back_pressed() -> void:
@@ -88,7 +80,3 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		_tree_panel.activate_selected()
 		get_viewport().set_input_as_handled()
-
-
-func _get_color_hex(color: Color) -> String:
-	return "#" + color.to_html(false)
