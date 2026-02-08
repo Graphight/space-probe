@@ -74,7 +74,7 @@ var run_stats := RunStats.new()
 @onready var visibility_system := $VisibilitySystem
 @onready var probe_manager := $ProbeManager
 @onready var ability_system := $AbilitySystem
-@onready var ability_panel := $UI/AbilityPanel
+@onready var ability_panel := $UI/TerminalPanel/VBoxContainer/AbilityPanel
 var ai_visibility_system: VisibilitySystem
 var research_terminal: ResearchTerminal
 var pause_menu: PauseMenu

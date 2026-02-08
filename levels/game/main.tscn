@@ -65,7 +65,8 @@ text = "> RELAY (12)"
 visible = false
 layout_mode = 2
 
-[node name="AbilityPanel" parent="UI" instance=ExtResource("11")]
+[node name="AbilityPanel" parent="UI/TerminalPanel/VBoxContainer" instance=ExtResource("11")]
+layout_mode = 2
 
 [node name="GameOverOverlay" type="ColorRect" parent="UI"]
 anchors_preset = 15
