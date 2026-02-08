@@ -106,6 +106,21 @@ Station (R) - 35 Metal
   STR:2 DEF:2 HP:15"
 autowrap_mode = 2
 
+[node name="CombatHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "> COMBAT"
+
+[node name="CombatText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
+layout_mode = 2
+text = "Combat triggers when opposing forces share a node.
+Damage dealt = attacker STR - defender DEF (min 1).
+Weakest probe takes all damage until destroyed.
+Stations only take hits when no friendly probes remain.
+
+Retreat: Moving out of combat costs parting damage.
+You take one hit based on enemy STR before escaping."
+autowrap_mode = 2
+
 [node name="FogHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
 layout_mode = 2
 text = "> FOG OF WAR"
