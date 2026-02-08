@@ -1,0 +1,11 @@
+{
+    "id": "scout_plating",
+    "branch": "probes",
+    "order": 1,
+    "name": "SCOUT PLATING",
+    "cost": 6,
+    "requires": [],
+    "synopsis": "Scouts gain +1 max HP.",
+    "description": "Lightweight armor plating for scout probes. Increases scout HP from 3 to 4.\n\nApplies to newly built scouts only.",
+    "see_also": ["scout_thrusters"]
+}

@@ -1,0 +1,11 @@
+{
+    "id": "fighter_weapons",
+    "branch": "probes",
+    "order": 5,
+    "name": "FIGHTER WEAPONS",
+    "cost": 10,
+    "requires": ["fighter_armor"],
+    "synopsis": "Fighters gain +1 STR.",
+    "description": "Upgraded weapon systems for fighter probes. Increases fighter strength from 2 to 3.\n\nApplies to newly built fighters only.",
+    "see_also": ["fighter_armor", "resource_siphon"]
+}

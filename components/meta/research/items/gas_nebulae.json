@@ -1,0 +1,11 @@
+{
+    "id": "gas_nebulae",
+    "branch": "galaxy",
+    "order": 3,
+    "name": "GAS NEBULAE",
+    "cost": 20,
+    "requires": ["dense_nebula"],
+    "synopsis": "Hazardous nebula zones slow movement and damage idle probes.",
+    "description": "Introduces gas nebula hazard nodes to galaxy generation. Probes traveling TO nebula nodes suffer 50% speed penalty. Idle probes at nebula nodes take 1 HP damage per tick.\n\n2-4 nodes selected during generation, preferring mid-map locations.",
+    "see_also": ["dense_nebula"]
+}

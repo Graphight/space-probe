@@ -1,0 +1,11 @@
+{
+    "id": "station_armor",
+    "branch": "stations",
+    "order": 2,
+    "name": "STATION ARMOR",
+    "cost": 8,
+    "requires": ["repair_bay"],
+    "synopsis": "Stations gain +2 max HP.",
+    "description": "Reinforced hull plating for all newly constructed stations. Increases station HP from 15 to 17.\n\nApplies to new stations only. Existing stations are not retrofitted.",
+    "see_also": ["repair_bay", "fortification"]
+}

@@ -1,0 +1,11 @@
+{
+    "id": "scout_thrusters",
+    "branch": "probes",
+    "order": 2,
+    "name": "SCOUT THRUSTERS",
+    "cost": 8,
+    "requires": ["scout_plating"],
+    "synopsis": "Scouts gain +15% movement speed.",
+    "description": "Enhanced thruster systems for scout probes. Increases speed multiplier from 1.5x to 1.725x.\n\nApplies to newly built scouts only.",
+    "see_also": ["scout_plating", "deep_scan"]
+}

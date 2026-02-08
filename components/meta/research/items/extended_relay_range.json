@@ -1,0 +1,11 @@
+{
+    "id": "extended_relay_range",
+    "branch": "stations",
+    "order": 5,
+    "name": "EXTENDED RELAY RANGE",
+    "cost": 10,
+    "requires": ["relay_beacons"],
+    "synopsis": "Relay beacons reveal nodes up to 2 hops away.",
+    "description": "Improved sensor arrays for relay beacons. Vision range extends from 1 hop to 2 hops.\n\nApplies to newly built relays only.",
+    "see_also": ["relay_beacons"]
+}

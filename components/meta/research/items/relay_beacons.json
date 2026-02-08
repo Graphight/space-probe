@@ -1,0 +1,11 @@
+{
+    "id": "relay_beacons",
+    "branch": "stations",
+    "order": 4,
+    "name": "RELAY BEACONS",
+    "cost": 12,
+    "requires": [],
+    "synopsis": "Deploy vision relays that reveal adjacent nodes.",
+    "description": "Enables construction of relay beacons. Cost: 12 metal, HP: 4, no combat stats. Grants vision of own node plus adjacent nodes.\n\nLimit: 3 per faction. Auto-destroyed when enemy forces arrive.",
+    "see_also": ["extended_relay_range"]
+}

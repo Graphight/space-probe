@@ -1,0 +1,11 @@
+{
+    "id": "fighter_armor",
+    "branch": "probes",
+    "order": 4,
+    "name": "FIGHTER ARMOR",
+    "cost": 8,
+    "requires": [],
+    "synopsis": "Fighters gain +1 DEF.",
+    "description": "Reinforced hull plating for fighter probes. Increases fighter defence from 1 to 2.\n\nApplies to newly built fighters only.",
+    "see_also": ["fighter_weapons"]
+}

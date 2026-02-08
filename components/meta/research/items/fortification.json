@@ -1,0 +1,11 @@
+{
+    "id": "fortification",
+    "branch": "stations",
+    "order": 3,
+    "name": "FORTIFICATION",
+    "cost": 18,
+    "requires": ["station_armor"],
+    "synopsis": "Activate to grant a station +3 DEF for 10 seconds.",
+    "description": "Active ability for stations. When activated, the station gains +3 defence for 10 seconds. 45 second cooldown.\n\nHotkey: 2 (when station selected)",
+    "see_also": ["station_armor"]
+}

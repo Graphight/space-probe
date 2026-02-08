@@ -1,0 +1,11 @@
+{
+    "id": "deep_scan",
+    "branch": "probes",
+    "order": 3,
+    "name": "DEEP SCAN",
+    "cost": 15,
+    "requires": ["scout_thrusters"],
+    "synopsis": "Activate to reveal nodes within 3 hops for 5 seconds.",
+    "description": "Active ability for scouts. When activated, temporarily reveals all nodes within 3 hops for 5 seconds. 30 second cooldown.\n\nHotkey: 1 (when scout selected)",
+    "see_also": ["scout_thrusters"]
+}

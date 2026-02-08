@@ -1,0 +1,11 @@
+{
+    "id": "formation_tactics",
+    "branch": "probes",
+    "order": 7,
+    "name": "FORMATION TACTICS",
+    "cost": 12,
+    "requires": [],
+    "synopsis": "Your probes rotate damage instead of focus-firing.",
+    "description": "Enables defensive rotation for your probe stacks. The healthiest probe absorbs damage each tick, spreading damage across the group.\n\nWithout this upgrade, the same probe takes all damage until destroyed. Asymmetric: only applies to your faction.",
+    "see_also": ["repair_bay"]
+}

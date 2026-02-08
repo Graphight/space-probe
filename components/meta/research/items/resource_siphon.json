@@ -1,0 +1,11 @@
+{
+    "id": "resource_siphon",
+    "branch": "probes",
+    "order": 6,
+    "name": "RESOURCE SIPHON",
+    "cost": 20,
+    "requires": ["fighter_weapons"],
+    "synopsis": "Activate to steal 10 metal when in combat.",
+    "description": "Active ability for fighters. When activated at a contested node, steal 10 metal from the enemy faction. 60 second cooldown.\n\nRequires active combat at the node.\n\nHotkey: 3 (when fighter selected)",
+    "see_also": ["fighter_weapons"]
+}
