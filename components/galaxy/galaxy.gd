@@ -123,8 +123,8 @@ func get_faction_station_nodes(faction: Faction) -> Array:
 	return result
 
 
-func add_station(node_id: int, faction: Faction) -> Station:
-	var station := Station.new(faction, node_id)
+func add_station(node_id: int, faction: Faction, unlocks: Dictionary = {}) -> Station:
+	var station := Station.new(faction, node_id, unlocks)
 	node_stations[node_id] = station
 	return station
 
