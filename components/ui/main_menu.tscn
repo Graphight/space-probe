@@ -41,6 +41,13 @@ theme_override_font_sizes/font_size = 32
 text = "SPACE PROBE"
 horizontal_alignment = 1
 
+[node name="DemoLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(18.892157, 15.581995, 7.2009463, 1)
+theme_override_font_sizes/font_size = 24
+text = "[ DEMO ]"
+horizontal_alignment = 1
+
 [node name="Spacer" type="Control" parent="VBoxContainer"]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
