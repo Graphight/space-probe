@@ -1224,3 +1224,69 @@ The flat research menu (list of unlocks with buy buttons) was functional but did
 
 ### Files Deleted
 - `components/meta/research_menu.gd` - Replaced by research_terminal system
+
+---
+
+## 2026-02-08: Research Expansion (Phase 18)
+
+### Context
+With the research terminal UI complete, the next step was expanding the research tree from 4 items to 17 items. Goal was to add meaningful progression without power creep - stat upgrades that apply only to newly built units, and one asymmetric combat mechanic (formation tactics).
+
+### Implemented
+
+**Unlock Infrastructure:**
+- Added `unlocks: Dictionary = {}` parameter to `probe.initialise()` and `station._init()`
+- Created `_apply_unlocks()` methods in both classes for stat modification
+- Wired unlocks through ProbeManager (`player_unlocks`) and Galaxy (`add_station`)
+- CombatSystem gets `player_unlocks` and `enemy_unlocks` for formation tactics
+- Enemy builds receive empty dict (no upgrades) - asymmetric by design
+
+**Power Upgrades (6 total):**
+- Scout: `scout_plating` (+1 HP), `scout_thrusters` (+15% speed via 1.15 multiplier)
+- Fighter: `fighter_armor` (+1 DEF), `fighter_weapons` (+1 STR)
+- Station: `station_armor` (+2 HP)
+- All apply to newly built units only, no retroactive buffs
+
+**Formation Tactics (Asymmetric Combat):**
+- Default behavior changed: probes are now focus-fired (same probe takes all damage until dead)
+- With `formation_tactics` unlocked: probes sorted by HP, healthiest tanks (damage rotation)
+- Checked per-faction in CombatSystem - only the unlocking faction gets rotation
+- Creates meaningful tactical advantage without raw power increase
+
+**Research Tree Structure:**
+- GALAXY branch: map_selection, wormholes, dense_nebula, gas_nebulae, wormhole_construction
+- STATIONS branch: repair_bay, station_armor, fortification, relay_beacons, extended_relay_range
+- PROBES branch: scout_plating, scout_thrusters, deep_scan, fighter_armor, fighter_weapons, resource_siphon, formation_tactics
+
+**UI Polish:**
+- Widened left tree panel (340px -> 400px) to prevent name wrapping
+- Removed redundant cost display from tree items
+- Removed redundant NAME section from manual panel
+- Fixed synopsis wrapping to use proper indentation
+
+### Design Decisions
+- **New units only:** Retroactive buffs would complicate state management and create confusing mid-game power spikes. Clean mental model: "upgrades affect what you build next."
+- **Asymmetric formation tactics:** More interesting than symmetric. Creates early-game advantage if player unlocks first. Pairs well with repair_bay for retreat-and-heal strategies.
+- **Enemy gets no upgrades:** Player should feel the impact of their research. AI is already competent; doesn't need power compensation.
+- **Placeholder items purchasable:** Unimplemented features (relay beacons, gas nebulae, abilities, wormhole construction) can be purchased but do nothing yet. Keeps tree visible for planning.
+
+### Patterns Learned
+- Default parameters (`unlocks: Dictionary = {}`) allow incremental migration - existing call sites don't break
+- Per-faction dictionaries in shared systems (CombatSystem) enable asymmetric mechanics cleanly
+- Match statements with probe_type enum keep upgrade logic readable
+
+### Files Created
+- 13 new research item JSON files in `components/meta/research/items/`
+
+### Files Modified
+- `components/units/probe.gd` - Added unlocks param, _apply_unlocks() with stat modifiers
+- `components/units/station.gd` - Added unlocks param, _apply_unlocks() with station_armor
+- `components/systems/probe_manager.gd` - Added player_unlocks var, passes to create_probe()
+- `components/galaxy/galaxy.gd` - Added unlocks param to add_station()
+- `components/systems/combat_system.gd` - Added player_unlocks/enemy_unlocks, conditional sorting for formation_tactics
+- `components/meta/research/branches.json` - Restructured to 3 branches (GALAXY, STATIONS, PROBES)
+- `components/meta/research/items/_manifest.json` - Added all new item files
+- `components/ui/research_terminal.tscn` - Widened left panel
+- `components/ui/research_tree_panel.gd` - Removed cost display
+- `components/ui/research_manual_panel.gd` - Removed NAME section, fixed synopsis wrapping
+- `levels/game/main.gd` - Wired unlocks to probe_manager, combat_system

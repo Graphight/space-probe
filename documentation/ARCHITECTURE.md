@@ -41,7 +41,20 @@
 │   │   │       ├── map_selection.json
 │   │   │       ├── wormholes.json
 │   │   │       ├── dense_nebula.json
-│   │   │       └── repair_bay.json
+│   │   │       ├── gas_nebulae.json
+│   │   │       ├── wormhole_construction.json
+│   │   │       ├── repair_bay.json
+│   │   │       ├── station_armor.json
+│   │   │       ├── fortification.json
+│   │   │       ├── relay_beacons.json
+│   │   │       ├── extended_relay_range.json
+│   │   │       ├── scout_plating.json
+│   │   │       ├── scout_thrusters.json
+│   │   │       ├── deep_scan.json
+│   │   │       ├── fighter_armor.json
+│   │   │       ├── fighter_weapons.json
+│   │   │       ├── resource_siphon.json
+│   │   │       └── formation_tactics.json
 │   │   ├── run_stats.gd         # Per-run performance tracker (RefCounted)
 │   │   ├── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
 │   │   └── ui_sounds.gd         # Static utility for button click/hover/toggle sounds
@@ -198,7 +211,8 @@ signal died(probe)
 
 func _draw()  # Vector rendering (diamond for scouts, triangle for fighters)
 static func get_cost(type: ProbeType) -> int
-func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT)
+func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT, unlocks: Dictionary = {})
+func _apply_unlocks(unlocks: Dictionary)  # Applies stat modifiers from research
 func move_to_node(target_pos, node_id, duration)  # duration is required (no default)
 func take_damage(amount: int)
 ```
@@ -221,6 +235,8 @@ var strength: int
 var defence: int
 
 static func get_cost() -> int
+func _init(f: Faction, nid: int, unlocks: Dictionary = {})
+func _apply_unlocks(unlocks: Dictionary)  # Applies stat modifiers from research
 func take_damage(amount: int)
 func is_alive() -> bool
 ```
@@ -441,6 +457,43 @@ static func invalidate_cache() -> void
 ```
 
 Loads research items from JSON files in `components/meta/research/items/`. Uses `_manifest.json` for export compatibility (Godot export doesn't support directory enumeration). Caches loaded data for performance. Each item JSON defines: id, branch, order, name, cost, requires (prerequisites), synopsis, description, see_also.
+
+**Research Branches:**
+- GALAXY: Map modifiers (map_selection, wormholes, dense_nebula, gas_nebulae, wormhole_construction)
+- STATIONS: Infrastructure (repair_bay, station_armor, fortification, relay_beacons, extended_relay_range)
+- PROBES: Unit upgrades (scout_plating, scout_thrusters, deep_scan, fighter_armor, fighter_weapons, resource_siphon, formation_tactics)
+
+### Unlock System Flow
+
+Unlocks are passed from MetaProgression through the creation chain to apply stat modifiers:
+
+```
+MetaProgression.unlocks
+    ↓
+main.gd._ready()
+    ├── probe_manager.player_unlocks = meta_progression.unlocks
+    ├── combat_system.player_unlocks = meta_progression.unlocks
+    └── (enemy systems get empty {} - asymmetric upgrades)
+    ↓
+ProbeManager.create_probe(..., unlocks)
+    → Probe.initialise(..., unlocks)
+        → Probe._apply_unlocks(unlocks)
+    ↓
+Galaxy.add_station(..., unlocks)
+    → Station._init(..., unlocks)
+        → Station._apply_unlocks(unlocks)
+```
+
+**Implemented Upgrades:**
+- `scout_plating`: +1 max_hp, +1 hp to scouts
+- `scout_thrusters`: speed_multiplier * 1.15 for scouts
+- `fighter_armor`: +1 defence for fighters
+- `fighter_weapons`: +1 strength for fighters
+- `station_armor`: +2 max_hp, +2 hp for stations
+- `formation_tactics`: Enables damage rotation in combat (asymmetric - only applies to faction with unlock)
+
+**Combat System - Formation Tactics:**
+Without formation_tactics, probes are focus-fired (same probe takes all damage until dead). With the unlock, probes are sorted by HP each tick so the healthiest absorbs damage, spreading damage across the stack. This is checked per-faction via `player_unlocks` and `enemy_unlocks` dictionaries in CombatSystem.
 
 ### RunStats (RefCounted)
 

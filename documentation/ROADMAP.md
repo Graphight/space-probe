@@ -325,3 +325,31 @@
 - Section headers use `>` prefix to match terminal command aesthetic
 
 ---
+
+## Phase 18: Research Expansion [IN PROGRESS]
+
+**Goal:** Expand research tree from 4 items to 17 items across 3 branches, adding power upgrades and new mechanics.
+
+**Completed:**
+- [x] Unlock infrastructure: unlocks dict flows from MetaProgression through ProbeManager/Galaxy/CombatSystem to units
+- [x] 13 new research item JSON files created
+- [x] Restructured branches: GALAXY, STATIONS, PROBES
+- [x] Scout power upgrades: scout_plating (+1 HP), scout_thrusters (+15% speed)
+- [x] Fighter power upgrades: fighter_armor (+1 DEF), fighter_weapons (+1 STR)
+- [x] Station power upgrade: station_armor (+2 HP)
+- [x] Formation tactics: asymmetric damage rotation (unlocking faction's probes spread damage, enemy focus-fires)
+- [x] Research terminal UI polish (wider left pane, removed redundant cost display, fixed synopsis wrapping)
+
+**Remaining (future phases):**
+- [ ] Relay Beacons: new deployable vision unit
+- [ ] Gas Nebulae: hazard zones that slow movement and damage idle probes
+- [ ] Active abilities: Deep Scan (scout), Fortification (station), Resource Siphon (fighter)
+- [ ] Wormhole Construction: player-built wormholes between distant stations
+
+**Design decisions:**
+- Power upgrades apply to newly built units only (no retroactive buffs)
+- Formation tactics is asymmetric: creates tactical advantage for unlocking faction
+- Enemy gets no research unlocks (empty dict) - player upgrades feel impactful
+- Unimplemented items are purchasable but have no effect yet (placeholder for future phases)
+
+---
