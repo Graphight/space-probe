@@ -8,40 +8,16 @@ const EXPLORE_MULTIPLIER := 0.5
 const STATION_MULTIPLIER := 1.0
 const VICTORY_BONUS := 8
 
-const UNLOCK_REGISTRY := {
-	"map_selection": {
-		"name": "MAP SELECTION",
-		"description": "Choose your galaxy preset instead of random selection.",
-		"cost": 8,
-		"category": "Map Modifier",
-	},
-	"repair_bay": {
-		"name": "REPAIR BAY",
-		"description": "Stations heal idle probes by 1 HP per tick. Both sides benefit.",
-		"cost": 10,
-		"category": "Station Variant",
-	},
-	"wormholes": {
-		"name": "WORMHOLES",
-		"description": "Galaxies gain 1-2 long-distance connections between distant nodes.",
-		"cost": 12,
-		"category": "Map Modifier",
-	},
-	"dense_nebula": {
-		"name": "DENSE NEBULA",
-		"description": "Unlocks a new galaxy preset with tight clusters and narrow chokepoints.",
-		"cost": 15,
-		"category": "Map Modifier",
-	},
-}
-
 var currency: int = 0
 var unlocks: Dictionary = {}
 var next_preset: String = ""
 
+var _research_tree: Dictionary = {}
+
 
 func _init() -> void:
-	for id: String in UNLOCK_REGISTRY:
+	_research_tree = ResearchLoader.load_tree()
+	for id: String in _research_tree["items"]:
 		unlocks[id] = false
 
 
@@ -50,9 +26,25 @@ func is_unlocked(id: String) -> bool:
 
 
 func can_afford(id: String) -> bool:
-	if id not in UNLOCK_REGISTRY:
+	var item := _get_item(id)
+	if item.is_empty():
 		return false
-	return currency >= UNLOCK_REGISTRY[id]["cost"]
+	return currency >= item["cost"]
+
+
+func has_prerequisites(id: String) -> bool:
+	var item := _get_item(id)
+	if item.is_empty():
+		return false
+	var requires: Array = item.get("requires", [])
+	for req_id: String in requires:
+		if not is_unlocked(req_id):
+			return false
+	return true
+
+
+func can_purchase(id: String) -> bool:
+	return not is_unlocked(id) and can_afford(id) and has_prerequisites(id)
 
 
 func purchase(id: String) -> bool:
@@ -60,7 +52,10 @@ func purchase(id: String) -> bool:
 		return false
 	if not can_afford(id):
 		return false
-	currency -= UNLOCK_REGISTRY[id]["cost"]
+	if not has_prerequisites(id):
+		return false
+	var item := _get_item(id)
+	currency -= item["cost"]
 	unlocks[id] = true
 	save_to_disk()
 	return true
@@ -134,16 +129,27 @@ func consume_next_preset() -> String:
 
 func get_available_unlocks() -> Array[String]:
 	var available: Array[String] = []
-	for id: String in UNLOCK_REGISTRY:
+	for id: String in _research_tree["items"]:
 		if not is_unlocked(id):
 			available.append(id)
 	return available
 
 
 func get_unlock_info(id: String) -> Dictionary:
-	if id not in UNLOCK_REGISTRY:
+	var item := _get_item(id)
+	if item.is_empty():
 		return {}
-	var info: Dictionary = UNLOCK_REGISTRY[id].duplicate()
+	var info: Dictionary = item.duplicate()
 	info["owned"] = is_unlocked(id)
 	info["affordable"] = can_afford(id)
+	info["prerequisites_met"] = has_prerequisites(id)
+	info["can_purchase"] = can_purchase(id)
 	return info
+
+
+func get_research_tree() -> Dictionary:
+	return _research_tree
+
+
+func _get_item(id: String) -> Dictionary:
+	return _research_tree["items"].get(id, {})

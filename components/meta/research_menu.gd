@@ -77,7 +77,7 @@ func _refresh() -> void:
 	for child in _items_container.get_children():
 		child.queue_free()
 
-	for id: String in MetaProgression.UNLOCK_REGISTRY:
+	for id: String in ResearchLoader.get_all_item_ids():
 		var info: Dictionary = meta_progression.get_unlock_info(id)
 		_items_container.add_child(_create_unlock_row(id, info))
 
