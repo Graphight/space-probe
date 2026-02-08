@@ -21,3 +21,5 @@ Items to address when convenient, not blocking progress.
 - [x] ~~We should darken the CRT darker stripe slightly as the game is looking a little washed out~~ - Fixed: set default_clear_color to 0.1 grey (was Godot default ~0.3), scanline intensity at 0.12
 - [ ] Wormholes always show their particle effects, even through fog of war, make them not do this
 - [ ] Enemy AI still doesn't really sit still, maybe we need a high point incentive to stay still that depreciates each turn on the same node, reseting on movement 
+- [ ] Nebulae feel a bit weird, they block off chokepoints so that you can't build stations all the way to the enemy
+- [ ] Relay Stations feel a bit weird, they only provide passive vision like a scout, but cost more, die instantly, and don't extend the build station range
