@@ -2,8 +2,19 @@ class_name TerminalTheme
 extends RefCounted
 
 
+const TERMINAL_FONT := preload("res://assets/fonts/JetBrainsMono-Regular.ttf")
+
+
 static func create_theme() -> Theme:
 	var theme := Theme.new()
+
+	# Font
+	theme.set_font("font", "Label", TERMINAL_FONT)
+	theme.set_font("font", "Button", TERMINAL_FONT)
+	theme.set_font("font", "LineEdit", TERMINAL_FONT)
+	theme.set_font("font", "RichTextLabel", TERMINAL_FONT)
+	theme.set_font("font", "OptionButton", TERMINAL_FONT)
+	theme.set_font("font", "PopupMenu", TERMINAL_FONT)
 
 	# Font colors
 	theme.set_color("font_color", "Label", TerminalColors.UI_TEXT)
