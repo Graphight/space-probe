@@ -30,6 +30,7 @@ var _highway_pulse: float = 0.0
 var _hop_distances: Dictionary = {}     # node_id -> {node_id -> int}
 var _wormhole_keys: Dictionary = {}    # pair_key -> true
 var _wormhole_materials: Dictionary = {}  # pair_key -> ShaderMaterial
+var _wormhole_particles: Dictionary = {}  # pair_key -> WormholeParticles
 var _wormhole_phase: float = 0.0
 var _wormhole_shader: Shader = preload("res://components/shaders/animated_dash.gdshader")
 
@@ -439,8 +440,9 @@ func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bo
 		line.material = mat
 		if pair_key != "":
 			_wormhole_materials[pair_key] = mat
-		var particles := WormholeParticles.new(from_pos, to_pos)
-		connections_container.add_child(particles)
+			var particles := WormholeParticles.new(from_pos, to_pos)
+			_wormhole_particles[pair_key] = particles
+			connections_container.add_child(particles)
 	else:
 		line.width = 2.0
 		line.default_color = Color(0.4, 0.4, 0.4, 0.6)
@@ -528,9 +530,13 @@ func update_connection_fog(vis_system: VisibilitySystem) -> void:
 		# Both unknown -- fully hidden
 		if vis_a == VisibilitySystem.Visibility.UNKNOWN and vis_b == VisibilitySystem.Visibility.UNKNOWN:
 			line.visible = false
+			if pair_key in _wormhole_particles:
+				_wormhole_particles[pair_key].visible = false
 			continue
 
 		line.visible = true
+		if pair_key in _wormhole_particles:
+			_wormhole_particles[pair_key].visible = true
 		var alpha: float
 		if vis_a == VisibilitySystem.Visibility.VISIBLE or vis_b == VisibilitySystem.Visibility.VISIBLE:
 			# One end visible -- show connection leading into fog
