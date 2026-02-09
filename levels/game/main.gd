@@ -107,10 +107,14 @@ func _ready() -> void:
 	enemy.is_player_controlled = false
 
 	var presets := ["DENSE_CLUSTER", "CORRIDOR", "OPEN_FIELD"]
-	if meta_progression.is_unlocked("DENSE_NEBULA"):
+	if meta_progression.is_unlocked("dense_nebula"):
 		presets.append("DENSE_NEBULA")
 	var chosen_preset: String = meta_progression.consume_next_preset()
-	var preset_name: String = chosen_preset if chosen_preset in presets else presets.pick_random()
+	var preset_name: String
+	if chosen_preset == "RANDOM" or chosen_preset not in presets:
+		preset_name = presets.pick_random()
+	else:
+		preset_name = chosen_preset
 	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
 
 	var result: Dictionary = GalaxyGenerator.generate(galaxy_config, meta_progression.unlocks)
@@ -668,32 +672,28 @@ func _on_game_ended(player_won: bool) -> void:
 
 
 func _build_preset_picker() -> void:
-	var presets := ["DENSE_CLUSTER", "CORRIDOR", "OPEN_FIELD"]
-	if meta_progression.is_unlocked("DENSE_NEBULA"):
+	var presets := ["RANDOM", "DENSE_CLUSTER", "CORRIDOR", "OPEN_FIELD"]
+	if meta_progression.is_unlocked("dense_nebula"):
 		presets.append("DENSE_NEBULA")
 
-	var container := VBoxContainer.new()
+	var container := HBoxContainer.new()
 	container.name = "PresetPicker"
-	container.add_theme_constant_override("separation", 4)
+	container.alignment = BoxContainer.ALIGNMENT_CENTER
+	container.add_theme_constant_override("separation", 8)
 
 	var label := Label.new()
 	label.text = "NEXT MAP:"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	container.add_child(label)
 
-	var button_row := HBoxContainer.new()
-	button_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	button_row.add_theme_constant_override("separation", 8)
-	container.add_child(button_row)
-
+	var dropdown := OptionButton.new()
+	dropdown.name = "PresetDropdown"
 	for preset_name: String in presets:
-		var btn := Button.new()
-		btn.text = preset_name.replace("_", " ").capitalize()
-		btn.pressed.connect(_on_preset_selected.bind(preset_name))
-		UISounds.connect_button(btn)
-		button_row.add_child(btn)
+		dropdown.add_item(preset_name.replace("_", " ").capitalize())
+	dropdown.item_selected.connect(_on_preset_selected.bind(presets))
+	UISounds.connect_button(dropdown)
+	container.add_child(dropdown)
 
 	# Insert before the restart button
 	var restart_index: int = restart_button.get_index()
@@ -701,7 +701,8 @@ func _build_preset_picker() -> void:
 	game_over_vbox.move_child(container, restart_index)
 
 
-func _on_preset_selected(preset_name: String) -> void:
+func _on_preset_selected(index: int, presets: Array) -> void:
+	var preset_name: String = presets[index]
 	meta_progression.next_preset = preset_name
 	meta_progression.save_to_disk()
 	restart_button.text = "Play: %s" % preset_name.replace("_", " ").capitalize()
