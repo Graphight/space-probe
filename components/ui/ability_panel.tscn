@@ -3,5 +3,4 @@
 [ext_resource type="Script" path="res://components/ui/ability_panel.gd" id="1"]
 
 [node name="AbilityPanel" type="VBoxContainer"]
-visible = false
 script = ExtResource("1")

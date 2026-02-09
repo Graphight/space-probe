@@ -172,6 +172,7 @@ func _ready() -> void:
 	ability_system.ability_activated.connect(_on_ability_activated)
 
 	ability_panel.ability_system = ability_system
+	ability_panel.setup_tooltips($UI)
 
 	ai_visibility_system = VisibilitySystem.new()
 	ai_visibility_system.name = "AIVisibilitySystem"
