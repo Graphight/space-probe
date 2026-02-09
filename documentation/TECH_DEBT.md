@@ -5,7 +5,7 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Node state determination awkward~~ - Resolved with `update_display()` API
 - [x] ~~main.gd too large~~ - Reduced from 459 to 312 lines via system extraction
 - [x] ~~Enemy AI hardcoded~~ - EnemyAI is now a separate component
-- [ ] Systems stop timers via main.gd reaching into them - could use game_ended signal instead
+- [x] ~~Systems stop timers via main.gd reaching into them~~ - Fixed: systems expose `stop()` method, main.gd connects via `game_ended` signal
 - [x] ~~Probes in transit still count for income~~ - Fixed in Phase 6, now only IDLE probes at owned nodes generate income
 - [x] ~~No preset selection UI~~ - Unlockable via meta-progression (Phase 13)
 - [x] ~~Research menu UI scaling (fixed pixel sizes, not responsive to screen resolution)~~ - Fixed: proper stretch mode (canvas_items) + UI scale setting in settings menu
@@ -19,8 +19,8 @@ Items to address when convenient, not blocking progress.
 - [x] ~~There is a fundamental issue with the win/lose condition, the win condition is higher in the if/else so will overwrite the lose condition if it is occurring, both should be possible simultaneously~~ - Fixed: timers now update independently, then win conditions checked together. If both hit 10s same frame, whoever held longer wins
 - [x] ~~We should fade the SFX in and out (can we quick) it is just a little jarring at the moment being so sudden~~ - Fixed: combat sounds (lasers, explosions) reduced to -8dB, volume balance was the issue not attack envelopes
 - [x] ~~We should darken the CRT darker stripe slightly as the game is looking a little washed out~~ - Fixed: set default_clear_color to 0.1 grey (was Godot default ~0.3), scanline intensity at 0.12
-- [ ] Wormholes always show their particle effects, even through fog of war, make them not do this
+- [x] ~~Wormholes always show their particle effects, even through fog of war~~ - Fixed: particles stored in `_wormhole_particles` dict, visibility toggled in `update_connection_fog()`
 - [ ] Enemy AI still doesn't really sit still, maybe we need a high point incentive to stay still that depreciates each turn on the same node, reseting on movement 
 - [ ] Nebulae feel a bit weird, they block off chokepoints so that you can't build stations all the way to the enemy
 - [ ] Relay Stations feel a bit weird, they only provide passive vision like a scout, but cost more, die instantly, and don't extend the build station range
-- [ ] The play next map options doesn't include dense nebula even when unlocked
+- [x] ~~The play next map options doesn't include dense nebula even when unlocked~~ - Fixed: case mismatch (`"DENSE_NEBULA"` vs `"dense_nebula"`), also refactored to dropdown with RANDOM option
