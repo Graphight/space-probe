@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		:root {
+			--bg-dark: #080d08;
+			--bg-mid: #0f170f;
+			--phosphor-bright: #33ff66;
+			--phosphor-normal: #29cc52;
+			--phosphor-dim: #1a803d;
+			--phosphor-faint: #0d4020;
+			--scanline-alpha: 0.03;
+		}
+
+		@font-face {
+			font-family: 'JetBrains Mono';
+			src: local('JetBrains Mono'), local('JetBrainsMono-Regular');
+			font-weight: normal;
+			font-style: normal;
+		}
+
+		body {
+			background-color: var(--bg-dark);
+			color: var(--phosphor-normal);
+			font-family: 'JetBrains Mono', 'Courier New', 'Lucida Console', monospace;
+			overflow: hidden;
+			touch-action: none;
+		}
+
+		#canvas {
+			display: block;
+			margin: 0;
+			color: white;
+		}
+
+		#canvas:focus {
+			outline: none;
+		}
+
+		/* Loading overlay */
+		#status {
+			position: absolute;
+			left: 0;
+			top: 0;
+			right: 0;
+			bottom: 0;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			background-color: var(--bg-dark);
+			z-index: 10;
+		}
+
+		/* Scanline overlay */
+		#status::before {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background: repeating-linear-gradient(
+				0deg,
+				transparent,
+				transparent 2px,
+				rgba(0, 0, 0, var(--scanline-alpha)) 2px,
+				rgba(0, 0, 0, var(--scanline-alpha)) 4px
+			);
+			pointer-events: none;
+		}
+
+		#status-splash {
+			max-width: 200px;
+			margin-bottom: 30px;
+			filter: drop-shadow(0 0 10px var(--phosphor-dim));
+		}
+
+		#status-progress {
+			width: 360px;
+			max-width: 80vw;
+			margin-bottom: 12px;
+		}
+
+		.terminal-box {
+			border: 1px solid var(--phosphor-dim);
+			padding: 2px;
+			background-color: var(--bg-mid);
+		}
+
+		#status-progress-inner {
+			height: 20px;
+			background-color: var(--phosphor-faint);
+			position: relative;
+			overflow: hidden;
+		}
+
+		#status-progress-bar {
+			height: 100%;
+			width: 0%;
+			background: linear-gradient(
+				90deg,
+				var(--phosphor-dim) 0%,
+				var(--phosphor-normal) 50%,
+				var(--phosphor-bright) 100%
+			);
+			transition: width 0.15s ease-out;
+			box-shadow: 0 0 8px var(--phosphor-dim);
+		}
+
+		#status-notice {
+			font-size: 14px;
+			color: var(--phosphor-normal);
+			text-transform: uppercase;
+			letter-spacing: 2px;
+			text-shadow: 0 0 6px var(--phosphor-dim);
+		}
+
+		#status-notice::before {
+			content: '> ';
+			color: var(--phosphor-bright);
+		}
+
+		/* Blinking cursor effect */
+		@keyframes blink {
+			0%, 50% { opacity: 1; }
+			51%, 100% { opacity: 0; }
+		}
+
+		#status-notice::after {
+			content: '_';
+			animation: blink 1s infinite;
+			color: var(--phosphor-bright);
+		}
+
+		/* Subtle flicker on text */
+		@keyframes flicker {
+			0%, 100% { opacity: 1; }
+			92% { opacity: 1; }
+			93% { opacity: 0.8; }
+			94% { opacity: 1; }
+		}
+
+		#status-notice {
+			animation: flicker 4s infinite;
+		}
+
+		/* Hidden state */
+		#status.hidden {
+			display: none;
+		}
+
+		/* Error styling */
+		#status.error #status-notice {
+			color: #ff4444;
+		}
+
+		#status.error #status-notice::before {
+			content: '! ';
+			color: #ff4444;
+		}
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">
+		Your browser does not support the canvas tag.
+	</canvas>
+
+	<div id="status">
+		<img id="status-splash" src="$GODOT_SPLASH" alt="">
+		<div id="status-progress" class="terminal-box">
+			<div id="status-progress-inner">
+				<div id="status-progress-bar"></div>
+			</div>
+		</div>
+		<div id="status-notice">INITIALIZING PROBE SYSTEMS</div>
+	</div>
+
+	<script src="$GODOT_URL"></script>
+	<script>
+		const GODOT_CONFIG = $GODOT_CONFIG;
+		const engine = new Engine(GODOT_CONFIG);
+
+		const statusOverlay = document.getElementById('status');
+		const statusProgress = document.getElementById('status-progress-bar');
+		const statusNotice = document.getElementById('status-notice');
+
+		const loadingMessages = [
+			'INITIALIZING PROBE SYSTEMS',
+			'CALIBRATING SENSORS',
+			'LOADING STAR CHARTS',
+			'ESTABLISHING UPLINK',
+			'SYNCHRONIZING TEMPORAL BUFFERS'
+		];
+		let messageIndex = 0;
+		let messageInterval = null;
+
+		function cycleMessage() {
+			messageIndex = (messageIndex + 1) % loadingMessages.length;
+			statusNotice.textContent = loadingMessages[messageIndex];
+		}
+
+		function setStatusMode(mode) {
+			statusOverlay.classList.remove('error');
+			if (mode === 'error') {
+				statusOverlay.classList.add('error');
+			}
+		}
+
+		function setProgress(progress) {
+			statusProgress.style.width = (progress * 100) + '%';
+		}
+
+		function setStatusNotice(text) {
+			statusNotice.textContent = text.toUpperCase();
+		}
+
+		function displayFailure(text) {
+			setStatusMode('error');
+			setStatusNotice(text);
+			if (messageInterval) {
+				clearInterval(messageInterval);
+				messageInterval = null;
+			}
+		}
+
+		// Start cycling messages
+		messageInterval = setInterval(cycleMessage, 2000);
+
+		engine.startGame({
+			'onProgress': function(current, total) {
+				if (total > 0) {
+					setProgress(current / total);
+					// Update message based on progress
+					if (current / total > 0.9) {
+						setStatusNotice('PREPARING LAUNCH SEQUENCE');
+					}
+				}
+			}
+		}).then(function() {
+			// Game started successfully
+			if (messageInterval) {
+				clearInterval(messageInterval);
+			}
+			statusOverlay.classList.add('hidden');
+		}, function(err) {
+			displayFailure(err.message || 'SYSTEM FAILURE');
+			console.error(err);
+		});
+	</script>
+</body>
+</html>

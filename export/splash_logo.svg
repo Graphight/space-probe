@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g fill="none" stroke="#33ff66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <!-- Probe body (diamond shape) -->
+    <path d="M100 40 L130 100 L100 160 L70 100 Z"/>
+
+    <!-- Sensor dish (top) -->
+    <ellipse cx="100" cy="45" rx="20" ry="8"/>
+    <line x1="100" y1="37" x2="100" y2="25"/>
+    <circle cx="100" cy="22" r="3"/>
+
+    <!-- Side panels/wings -->
+    <path d="M70 85 L40 70 L40 130 L70 115"/>
+    <path d="M130 85 L160 70 L160 130 L130 115"/>
+
+    <!-- Panel detail lines -->
+    <line x1="45" y1="80" x2="45" y2="120"/>
+    <line x1="155" y1="80" x2="155" y2="120"/>
+
+    <!-- Engine nozzle (bottom) -->
+    <path d="M85 155 L80 175 L120 175 L115 155"/>
+    <line x1="90" y1="175" x2="88" y2="185"/>
+    <line x1="100" y1="175" x2="100" y2="188"/>
+    <line x1="110" y1="175" x2="112" y2="185"/>
+
+    <!-- Center viewport -->
+    <circle cx="100" cy="100" r="12"/>
+    <circle cx="100" cy="100" r="6"/>
+
+    <!-- Status lights -->
+    <circle cx="85" cy="75" r="2"/>
+    <circle cx="115" cy="75" r="2"/>
+  </g>
+</svg>
