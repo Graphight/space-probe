@@ -53,7 +53,7 @@ func render() -> void:
 		var is_collapsed: bool = _collapsed_branches.get(branch_id, false)
 		var is_selected: bool = (nav_index == _selected_index)
 
-		var branch_prefix := "└─ " if is_last_branch else "├─ "
+		var branch_prefix := "`--" if is_last_branch else "+--"
 		var collapse_indicator := "[+]" if is_collapsed else "[-]"
 
 		var branch_color := _get_color_hex(TerminalColors.PHOSPHOR_BRIGHT)
@@ -65,7 +65,7 @@ func render() -> void:
 			continue
 
 		var item_ids: Array = _research_tree["branches"].get(branch_id, [])
-		var vert_line := "   " if is_last_branch else "│  "
+		var vert_line := "   " if is_last_branch else "|  "
 
 		for j: int in item_ids.size():
 			var item_id: String = item_ids[j]
@@ -81,7 +81,7 @@ func render() -> void:
 
 
 func _render_item_line(item: Dictionary, is_last: bool, vert_line: String, is_selected: bool) -> String:
-	var item_prefix := "└─ " if is_last else "├─ "
+	var item_prefix := "`--" if is_last else "+--"
 
 	var is_owned: bool = _meta_progression.is_unlocked(item["id"])
 	var can_purchase: bool = _meta_progression.can_purchase(item["id"])
