@@ -76,3 +76,7 @@ text = "HOW TO PLAY"
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 text = "QUIT"
+
+[node name="GlyphPreload" type="Label" parent="."]
+visible = false
+text = "├─└│"
