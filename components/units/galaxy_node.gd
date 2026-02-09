@@ -17,6 +17,7 @@ var is_homeworld: bool = false
 var has_station: bool = false
 var has_relay: bool = false
 var is_hazard: bool = false
+var station_selected: bool = false
 var relay_faction_color: Color = Color.WHITE
 var current_state: NodeState = NodeState.NEUTRAL
 var owning_faction: Faction = null
@@ -74,6 +75,16 @@ func _draw_homeworld() -> void:
 	_draw_circle_outline(Vector2.ZERO, radius * 0.6, draw_color * 0.7, 1.5)
 	draw_circle(Vector2.ZERO, 4.0, draw_color)
 
+	# Selection brackets at corners
+	if station_selected:
+		var size := radius + 4.0
+		var bracket_len := 8.0
+		var bracket_color := TerminalColors.ACCENT_WARNING
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var base: Vector2 = corner * size
+			draw_line(base, base + Vector2(-corner.x * bracket_len, 0), bracket_color, 2.5, true)
+			draw_line(base, base + Vector2(0, -corner.y * bracket_len), bracket_color, 2.5, true)
+
 
 func _draw_station() -> void:
 	var size := 12.0
@@ -82,11 +93,19 @@ func _draw_station() -> void:
 		Vector2(size, size), Vector2(-size, size), Vector2(-size, -size)
 	]
 	draw_polyline(points, draw_color, 2.0, true)
+
+	# Corner brackets - extend outward when selected
 	var corner_size := 4.0
+	var selection_offset := 6.0 if station_selected else 0.0
+	var selection_extend := 4.0 if station_selected else 0.0
+	var bracket_color: Color = TerminalColors.ACCENT_WARNING if station_selected else draw_color
+	var bracket_width := 2.5 if station_selected else 1.5
+
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var base: Vector2 = corner * size
-		draw_line(base, base + Vector2(-corner.x * corner_size, 0), draw_color, 1.5, true)
-		draw_line(base, base + Vector2(0, -corner.y * corner_size), draw_color, 1.5, true)
+		var base: Vector2 = corner * (size + selection_offset)
+		var bracket_len: float = corner_size + selection_extend
+		draw_line(base, base + Vector2(-corner.x * bracket_len, 0), bracket_color, bracket_width, true)
+		draw_line(base, base + Vector2(0, -corner.y * bracket_len), bracket_color, bracket_width, true)
 
 
 func _draw_active() -> void:
@@ -285,6 +304,11 @@ func set_station_display(station_present: bool, hp_ratio: float = 0.0, faction_c
 func set_relay_display(relay_present: bool, faction_color: Color = Color.WHITE) -> void:
 	has_relay = relay_present
 	relay_faction_color = faction_color
+	queue_redraw()
+
+
+func set_station_selected(selected: bool) -> void:
+	station_selected = selected
 	queue_redraw()
 
 

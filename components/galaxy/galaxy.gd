@@ -140,6 +140,11 @@ func remove_station(node_id: int) -> void:
 	node_stations[node_id] = null
 
 
+func set_station_selected(node_id: int, selected: bool) -> void:
+	if node_id >= 0 and node_id in node_instances:
+		node_instances[node_id].set_station_selected(selected)
+
+
 func get_relay_at_node(node_id: int) -> Relay:
 	return node_relays[node_id]
 

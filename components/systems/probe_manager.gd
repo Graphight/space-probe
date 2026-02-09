@@ -56,6 +56,10 @@ func select_probe(probe: Area2D, additive: bool = false, toggle: bool = false) -
 			selected_probes.append(probe)
 
 	galaxy.clear_connection_highlights(visibility_system)
+
+	# Clear station selection visual
+	if selected_station_node >= 0:
+		galaxy.set_station_selected(selected_station_node, false)
 	selected_station_node = -1
 
 	if not selected_probes.is_empty():
@@ -72,9 +76,15 @@ func select_station_node(node_id: int) -> void:
 			p.set_selected(false)
 	selected_probes.clear()
 	galaxy.clear_connection_highlights(visibility_system)
+
+	# Clear previous station selection visual
+	if selected_station_node >= 0:
+		galaxy.set_station_selected(selected_station_node, false)
+
 	selected_station_node = node_id
 	if node_id >= 0:
 		galaxy.highlight_connections(node_id, player.colour)
+		galaxy.set_station_selected(node_id, true)
 	selection_changed.emit()
 
 
