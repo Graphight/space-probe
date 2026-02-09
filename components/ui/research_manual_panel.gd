@@ -27,7 +27,7 @@ func display_item(item_id: String) -> void:
 	var warning := _get_color_hex(TerminalColors.ACCENT_WARNING)
 
 	var name_upper: String = info.get("name", item_id.to_upper())
-	lines.append("[color=%s]%s(1)%sResearch Manual[/color]" % [bright, name_upper, "        "])
+	lines.append("[color=%s]%s%sResearch Manual[/color]" % [bright, name_upper, "    |    "])
 	lines.append("")
 
 	lines.append("[color=%s]SYNOPSIS[/color]" % bright)

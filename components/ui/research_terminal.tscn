@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://dfkxb5fjreqsr"]
 
-[ext_resource type="Script" path="res://components/ui/research_terminal.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dv5jctpu0tclj" path="res://components/ui/research_terminal.gd" id="1_script"]
 
 [node name="ResearchTerminal" type="Control"]
 layout_mode = 3
