@@ -59,20 +59,24 @@
 │   │   ├── settings.gd          # Display, audio, UI settings with persistence (RefCounted)
 │   │   └── ui_sounds.gd         # Static utility for button click/hover/toggle sounds
 │   ├── systems/
+│   │   ├── ability_system.gd    # Active ability coordination, cooldowns, execution
+│   │   ├── ability_system.tscn
 │   │   ├── ai_evaluator.gd      # AI scoring/evaluation (RefCounted helper for EnemyAI)
 │   │   ├── combat_system.gd     # Combat resolution and damage
 │   │   ├── combat_system.tscn
-│   │   ├── economy_system.gd    # Income calculation, ticking, repair pass
+│   │   ├── economy_system.gd    # Income calculation, ticking, repair pass, hazard damage
 │   │   ├── economy_system.tscn
-│   │   ├── enemy_ai.gd          # AI decision making and movement
+│   │   ├── enemy_ai.gd          # AI decision making, movement, relay building
 │   │   ├── enemy_ai.tscn
-│   │   ├── probe_manager.gd    # Probe factory, selection, building
+│   │   ├── probe_manager.gd    # Probe factory, selection (probes + stations), building
 │   │   ├── probe_manager.tscn
 │   │   ├── game_session.gd      # Win/lose logic, hold timers
 │   │   ├── game_session.tscn
-│   │   ├── visibility_system.gd # Fog of war visibility tracking
+│   │   ├── visibility_system.gd # Fog of war visibility tracking, temporary reveals
 │   │   └── visibility_system.tscn
 │   ├── ui/
+│   │   ├── ability_panel.gd     # Active ability display (cooldowns, hotkeys, status)
+│   │   ├── ability_panel.tscn
 │   │   ├── main_menu.gd         # Title screen with play/settings/research/how-to-play/quit
 │   │   ├── main_menu.tscn
 │   │   ├── pause_menu.gd        # In-game pause overlay
@@ -92,6 +96,7 @@
 │       ├── galaxy_node.tscn
 │       ├── probe.gd             # Probe entity (movement, combat stats, death, ProbeType enum)
 │       ├── probe.tscn
+│       ├── relay.gd             # Relay beacon data (vision unit, fragile)
 │       └── station.gd           # Station data (faction, HP, combat stats)
 ├── documentation/
 │   ├── ARCHITECTURE.md          # This file
@@ -136,13 +141,16 @@ Main (Node2D) - main.gd
 │   ├── Connections (Node2D)     # Line2D children for node connections
 │   └── Nodes (Node2D)           # GalaxyNode children
 ├── UI (CanvasLayer)
-│   ├── VBoxContainer
-│   │   ├── MetalLabel
-│   │   ├── IncomeLabel
-│   │   ├── BuildScoutButton
-│   │   ├── BuildFighterButton
-│   │   ├── BuildStationButton
-│   │   └── HoldProgressLabel
+│   ├── TerminalPanel (PanelContainer)
+│   │   └── VBoxContainer
+│   │       ├── MetalLabel
+│   │       ├── IncomeLabel
+│   │       ├── BuildScoutButton
+│   │       ├── BuildFighterButton
+│   │       ├── BuildStationButton
+│   │       ├── BuildRelayButton
+│   │       ├── HoldProgressLabel
+│   │       └── AbilityPanel (VBoxContainer) - ability_panel.gd
 │   ├── SeedLabel                    # Bottom-left, shows seed + preset name
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
@@ -156,7 +164,8 @@ Main (Node2D) - main.gd
 ├── GameSession (Node)           # Owns hold timers, game_over state (uses Galaxy)
 ├── VisibilitySystem (Node)      # Player fog of war visibility tracking
 ├── AIVisibilitySystem (Node)    # AI fog of war visibility tracking (separate instance)
-└── ProbeManager (Node)          # Probe factory, selection state, build logic
+├── ProbeManager (Node)          # Probe factory, selection state (probes + stations), build logic
+└── AbilitySystem (Node)         # Active ability coordination, cooldowns, execution
 ```
 
 Probes are added as direct children of Main at runtime.
@@ -243,6 +252,82 @@ func is_alive() -> bool
 
 Stations are lightweight data objects tracked in Galaxy's `node_stations` dictionary. They are not scene nodes -- their visual representation is handled by GalaxyNode texture swapping (station_A.png for player-built, station_B.png for homeworlds). Stations participate in combat by pooling their strength/defence with friendly probes, but are targeted last (all probes die before station takes damage). Destroyed at 0 HP, node reverts to neutral.
 
+### Relay (RefCounted)
+
+```gdscript
+class_name Relay
+extends RefCounted
+
+const STATS := {cost: 12, hp: 4, vision_range: 1}
+
+var faction: Faction
+var node_id: int
+var hp: int
+var vision_range: int  # 1 = adjacent nodes, 2 = 2-hop with extended_relay_range
+
+static func get_cost() -> int
+func _init(f: Faction, nid: int, unlocks: Dictionary = {})
+func _apply_unlocks(unlocks: Dictionary)  # extended_relay_range -> vision_range = 2
+func is_alive() -> bool
+```
+
+Relays are fragile vision beacons tracked in Galaxy's `node_relays` dictionary. Unlike stations, relays do not participate in combat -- they are instantly destroyed when an enemy probe arrives at their node. Max 3 relays per faction. Visual representation is an antenna/dish shape drawn by GalaxyNode. Relays grant visibility of their node plus adjacent nodes (or 2-hop with extended_relay_range unlock).
+
+### AbilitySystem (Node)
+
+```gdscript
+class_name AbilitySystem
+extends Node
+
+signal ability_activated(unit: Variant, ability_id: String)
+signal ability_expired(unit: Variant, ability_id: String)
+
+const ABILITIES := {
+    "deep_scan":      {cooldown: 30.0, duration: 5.0,  unit_type: "scout",   hotkey: KEY_1, name: "DEEP SCAN"},
+    "fortification":  {cooldown: 45.0, duration: 10.0, unit_type: "station", hotkey: KEY_2, name: "FORTIFY"},
+    "resource_siphon":{cooldown: 60.0, duration: 0.0,  unit_type: "fighter", hotkey: KEY_3, name: "SIPHON"},
+}
+
+var unlocks: Dictionary = {}
+var galaxy: Galaxy
+var visibility_system: VisibilitySystem
+var combat_system: CombatSystem
+var player_faction: Faction
+var enemy_faction: Faction
+var station_cooldowns: Dictionary  # station -> {ability_id -> time_remaining}
+var station_actives: Dictionary    # station -> {ability_id -> time_remaining}
+
+func can_use_ability(unit: Variant, ability_id: String) -> bool
+func use_ability(unit: Variant, ability_id: String) -> bool
+func get_cooldown_remaining(unit: Variant, ability_id: String) -> float
+func is_ability_active(unit: Variant, ability_id: String) -> bool
+func get_unit_abilities(unit: Variant) -> Array[String]
+```
+
+Coordinates active abilities for probes and stations. Probes track their own cooldowns via `ability_cooldowns` dict (ticked in Probe._process). Stations are RefCounted so AbilitySystem tracks their cooldowns externally via Timer. Abilities require correct unit type, IDLE state (for probes), and specific conditions (resource_siphon requires active combat).
+
+**Ability Effects:**
+- `deep_scan`: BFS reveal of all nodes within 3 hops for 5 seconds (adds temporary reveals to VisibilitySystem)
+- `fortification`: +3 defence for 10 seconds (checked in CombatSystem._station_stat)
+- `resource_siphon`: Steal up to 10 metal from enemy faction (instant, requires combat at node)
+
+### AbilityPanel (VBoxContainer)
+
+```gdscript
+class_name AbilityPanel
+extends VBoxContainer
+
+var ability_system: AbilitySystem
+var current_unit: Variant = null
+var ability_rows: Dictionary  # ability_id -> {row, hotkey, name, cooldown}
+
+func setup_tooltips(ui_layer: CanvasLayer) -> void
+func set_unit(unit: Variant) -> void
+func clear_unit() -> void
+```
+
+Always-visible UI panel showing all three abilities with hotkey hints and status. Integrated into TerminalPanel's VBoxContainer. Updates continuously via _process to show cooldown timers. Abilities dim when wrong unit type is selected; show LOCKED when not researched; show READY/ACTIVE/cooldown when available. Tooltips explain each ability and required unit type.
+
 ### GalaxyNode (Area2D)
 
 ```gdscript
@@ -252,6 +337,9 @@ enum NodeShape { CIRCLE, SQUARE, HOMEWORLD }  # Vector shapes for _draw()
 var node_id: int
 var is_homeworld: bool = false
 var has_station: bool = false
+var has_relay: bool = false
+var is_hazard: bool = false
+var station_selected: bool = false
 var owning_faction: Faction = null
 var current_state: NodeState
 var current_shape: NodeShape  # Determines vector drawing style
@@ -259,17 +347,20 @@ var current_shape: NodeShape  # Determines vector drawing style
 signal left_clicked(node_id)
 signal right_clicked(node_id)
 
-func _draw()                   # Vector rendering (circles, squares, homeworld double-ring)
+func _draw()                   # Vector rendering (circles, squares, homeworld double-ring, hazard swirl, relay antenna)
 func set_homeworld()           # Sets homeworld flag and shape
 func set_node_stats(regen_rate: float)  # Sets regen icon/label visibility
 func set_station_display(station_present: bool, hp_ratio: float)  # Shows/hides station HP bar
+func set_relay_display(relay_present: bool, faction_color: Color)  # Shows/hides relay antenna visual
+func set_hazard_display(hazard_present: bool)  # Shows/hides purple hazard swirl
+func set_station_selected(selected: bool)  # Gold corner brackets when station selected
 func show_build_indicator(colour: Color)  # Ring highlight for valid station build locations
 func hide_build_indicator()
 func update_display(owner, is_contested, left_faction, left_count, left_hp, left_max_hp, right_faction, right_count, right_hp, right_max_hp, current_resources, max_resources)
 func apply_fog_display(remembered_owner: Faction)  # Fog visual state (hidden if null, dimmed if remembered)
 ```
 
-Galaxy nodes are rendered via `_draw()` using vector shapes (no sprites). Shape type indicates function: circles for standard nodes, squares for stations, double-ring for homeworlds. Color indicates ownership (TerminalColors.PHOSPHOR_* for player, ACCENT_DANGER for enemy, PHOSPHOR_DIM for neutral).
+Galaxy nodes are rendered via `_draw()` using vector shapes (no sprites). Shape type indicates function: circles for standard nodes, squares for stations, double-ring for homeworlds. Color indicates ownership (TerminalColors.PHOSPHOR_* for player, ACCENT_DANGER for enemy, PHOSPHOR_DIM for neutral). Station selection shows expanding gold corner brackets (ACCENT_WARNING). Hazard nodes show purple swirl background. Relays show antenna/dish shape with faction color.
 
 ### GalaxyData (Resource)
 
@@ -279,9 +370,10 @@ extends Resource
 
 @export var nodes: Dictionary = {}  # id -> {position: Vector2, connections: Array[int], max_resources?: float, regen_rate?: float}
 var wormhole_pairs: Array[Array] = []  # [[node_a, node_b], ...] -- long-distance connections added by wormhole unlock
+var hazard_nodes: Array[int] = []      # Node IDs marked as gas nebula hazards
 ```
 
-Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants. Used for both procedurally generated and handcrafted layouts. `wormhole_pairs` tracks which connections were added as wormholes (for visual distinction in Galaxy rendering).
+Level-specific galaxy layouts are defined as .tres files using this resource class. Nodes can optionally specify `max_resources` and `regen_rate`; omitted values fall back to Galaxy constants. Used for both procedurally generated and handcrafted layouts. `wormhole_pairs` tracks which connections were added as wormholes (for visual distinction in Galaxy rendering). `hazard_nodes` tracks gas nebula locations (generated when gas_nebulae unlocked).
 
 ### GalaxyGenerator (Static Utility)
 
@@ -293,9 +385,11 @@ static func get_preset(preset_name: String) -> Dictionary  # "dense_cluster", "c
 static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dictionary  # Returns {galaxy_data, player_home_id, enemy_home_id, seed}
 ```
 
-Generates galaxies via Poisson disc sampling + proximity graph. Config keys: `node_count`, `map_size`, `min_spacing`, `connection_radius`, `max_connections`, `seed`, `margin`. Validates output (connectivity, homeworld distance, minimum node count) with up to 10 retry attempts. Falls back to hardcoded `test_galaxy.tres` if all fail. Accepts `unlocks` dictionary to conditionally add wormholes after normal generation.
+Generates galaxies via Poisson disc sampling + proximity graph. Config keys: `node_count`, `map_size`, `min_spacing`, `connection_radius`, `max_connections`, `seed`, `margin`. Validates output (connectivity, homeworld distance, minimum node count) with up to 10 retry attempts. Falls back to hardcoded `test_galaxy.tres` if all fail. Accepts `unlocks` dictionary to conditionally add wormholes and gas nebulae after normal generation.
 
-**Generation pipeline:** Place nodes (Bridson's) -> Connect (proximity graph) -> Patch connectivity (BFS) -> Place homeworlds (max graph distance) -> Assign resources (distance gradient) -> Add wormholes (if unlocked, nodes 4+ hops apart) -> Validate
+**Generation pipeline:** Place nodes (Bridson's) -> Connect (proximity graph) -> Patch connectivity (BFS) -> Place homeworlds (max graph distance) -> Assign resources (distance gradient) -> Add wormholes (if unlocked, nodes 4+ hops apart) -> Add gas nebulae (if unlocked, 2-4 mid-map nodes) -> Validate
+
+**Gas nebula placement:** Selects 2-4 nodes that are at least 2 hops from both homeworlds, sorted by "mid-map-ness" (minimizing distance difference between player and enemy homeworlds).
 
 ### Galaxy (Node2D)
 
@@ -313,11 +407,15 @@ var node_resources: Dictionary     # id -> float (current resources)
 var node_max_resources: Dictionary  # id -> float (per-node max, from data or default)
 var node_regen_rates: Dictionary    # id -> float (per-node regen, from data or default)
 var node_stations: Dictionary      # id -> Station or null
+var node_relays: Dictionary        # id -> Relay or null
+var hazard_nodes: Dictionary       # id -> true (gas nebula hazard zones)
 var _hop_distances: Dictionary     # node_id -> {node_id -> int} (BFS pre-computed at init)
 var _wormhole_keys: Dictionary     # pair_key -> true (wormhole connections, rendered blue)
 var _highway_pairs: Dictionary     # pair_key -> Faction (station-to-station connections)
 var _highway_tween: Tween          # Looping pulse animation
 var _highway_pulse: float          # Current pulse value (0.0 to 1.0)
+
+const MAX_RELAYS_PER_FACTION := 3
 
 func initialize(data: GalaxyData, player_home: int, player: Faction, enemy_home: int, enemy: Faction)
 func get_node_position(node_id: int) -> Vector2
@@ -335,12 +433,21 @@ func has_faction_station(node_id: int, faction: Faction) -> bool
 func get_faction_station_nodes(faction: Faction) -> Array
 func add_station(node_id: int, faction: Faction) -> Station
 func remove_station(node_id: int)
+func set_station_selected(node_id: int, selected: bool)  # Gold bracket selection indicator
 func can_build_station(node_id: int, faction: Faction) -> bool  # Validates adjacency, ownership, friendly probe required, no enemies
 func get_valid_station_locations(faction: Faction) -> Array
+func get_relay_at_node(node_id: int) -> Relay
+func has_faction_relay(node_id: int, faction: Faction) -> bool
+func get_faction_relay_nodes(faction: Faction) -> Array
+func get_faction_relay_count(faction: Faction) -> int
+func add_relay(node_id: int, faction: Faction, unlocks: Dictionary = {}) -> Relay
+func remove_relay(node_id: int)
+func can_build_relay(node_id: int, faction: Faction) -> bool  # No station, no existing relay, under limit, friendly probe required
+func is_hazard_node(node_id: int) -> bool
 func get_hop_distance(from_id: int, to_id: int) -> int  # Pre-computed BFS distance (999 if unreachable)
 func show_station_build_indicators(faction: Faction)   # Highlights valid build locations
 func hide_station_build_indicators()
-func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier)
+func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier), 1.5x for hazard destination
 func get_instance(node_id: int) -> Area2D
 func get_probes_at_node(node_id: int, faction: Faction = null) -> Array
 func update_node_display(node_id: int, is_contested: bool, left_faction: Faction, right_faction: Faction)
@@ -354,6 +461,8 @@ func update_station_highways(faction: Faction)  # Recalculates and pulses statio
 
 **Probe fan layout:** `reposition_probes_at_node()` fans IDLE, alive probes on their faction's side (left=PI, right=0) at 25px offset. Arc clamps to 160 degrees; spacing compresses to fit.
 
+**Hazard nodes:** Travel to hazard nodes takes 1.5x duration. Idle probes at hazard nodes take 1 HP damage per economy tick (when gas_nebulae unlocked).
+
 ### VisibilitySystem (Node)
 
 ```gdscript
@@ -364,17 +473,20 @@ enum Visibility { UNKNOWN, REMEMBERED, VISIBLE }
 
 signal visibility_changed
 
-var visible_nodes: Dictionary    # node_id -> true (player has a probe here)
-var remembered_nodes: Dictionary # node_id -> {faction: Faction} (visited before, probe left)
+var visible_nodes: Dictionary      # node_id -> true (player has a probe here)
+var remembered_nodes: Dictionary   # node_id -> {faction: Faction} (visited before, probe left)
+var temporary_reveals: Dictionary  # node_id -> duration_remaining (ability-granted visibility)
 
 func initialize_remembered(node_ids: Array, factions: Array)
-func update_visibility(galaxy: Galaxy, faction: Faction)  # Recalculates from probe positions
+func update_visibility(galaxy: Galaxy, faction: Faction)  # Recalculates from probe positions + relays + temp reveals
 func get_node_visibility(node_id: int) -> Visibility
 func get_remembered_owner(node_id: int) -> Faction
 func is_visible(node_id: int) -> bool
+func add_temporary_reveal(node_id: int, duration: float)  # For deep_scan ability
+func tick_temporary_reveals(delta: float)  # Called from main._process
 ```
 
-Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe or station present, full info). Stations grant visibility of their own node. Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Faction-aware by design -- separate instances used for player visibility (display/fog) and AI visibility (decision-making).
+Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (visited then left, shows faction colour only), VISIBLE (probe or station or relay present, full info). Stations grant visibility of their own node. Scouts with `has_extended_vision` also mark adjacent connected nodes as VISIBLE. Relays grant visibility of their node plus 1-hop (or 2-hop with extended_relay_range). Temporary reveals (from deep_scan) expire over time. Faction-aware by design -- separate instances used for player visibility (display/fog) and AI visibility (decision-making).
 
 ### AIEvaluator (RefCounted)
 
@@ -679,20 +791,22 @@ get_tree().get_nodes_in_group(faction.get_group_name())  # "faction_player"
 
 | System | Location | Responsibility | Timer |
 |--------|----------|---------------|-------|
-| Galaxy Generator | components/galaxy | Procedural map generation, wormhole injection (static utility, no timer) | Once (startup) |
-| Galaxy | components/galaxy | Node data, ownership, instances, display updates, probe queries, wormhole rendering | Once (init) |
-| Probe Manager | components/systems | Probe factory, selection state, build validation | On demand |
-| Probe Coordination | main.gd | Movement, arrival, death handling, retreat | On demand |
-| Economy | components/systems | Calculate income, tick faction metal, repair pass (heal probes at stations when unlocked) | Timer (1s) |
-| Combat | components/systems | Resolve damage, determine winners (uses Galaxy) | Timer (1.5s) |
+| Galaxy Generator | components/galaxy | Procedural map generation, wormhole injection, gas nebulae placement (static utility) | Once (startup) |
+| Galaxy | components/galaxy | Node data, ownership, instances, stations, relays, hazards, display updates, probe queries | Once (init) |
+| Probe Manager | components/systems | Probe factory, selection state (probes + stations), build validation | On demand |
+| Probe Coordination | main.gd | Movement, arrival, death handling, retreat, relay destruction | On demand |
+| Economy | components/systems | Calculate income, tick faction metal, repair pass, hazard damage pass | Timer (1s) |
+| Combat | components/systems | Resolve damage, determine winners, fortification bonus (uses Galaxy) | Timer (1.5s) |
+| Ability System | components/systems | Active ability coordination, cooldowns, execution (deep scan, fortify, siphon) | Timer (0.1s) |
 | AI Evaluator | components/systems | Score moves, retreats, builds, station placement (fog-aware, repair-aware) | Per tick (via EnemyAI) |
-| Enemy AI | components/systems | Execute AI decisions, retreat, tempo variation | Timer (variable, 1.5-4s) |
+| Enemy AI | components/systems | Execute AI decisions, retreat, tempo variation, relay building | Timer (variable, 1.5-4s) |
 | Game Session | components/systems | Win/lose detection, hold timers (uses Galaxy) | _process |
-| Visibility | components/systems | Fog of war tracking, three-tier node visibility (separate instances for player and AI) | On demand |
+| Visibility | components/systems | Fog of war tracking, three-tier visibility, relay vision, temporary reveals | On demand |
 | Meta Progression | components/meta | Persistent currency, unlock tracking, save/load (RefCounted, loaded by main.gd) | None |
 | Research Loader | components/meta/research | Static JSON loader for research items and branches, caching | On demand |
 | Run Stats | components/meta | Per-run performance tracking for currency calculation (RefCounted) | None |
 | Research Terminal | components/ui | Tree-style unlock UI with man page display (Control scene) | On demand |
+| Ability Panel | components/ui | Active ability display (cooldowns, hotkeys, status) integrated into terminal panel | _process |
 | Settings | components/meta | Display, audio, UI preferences with persistence (RefCounted, loaded on scene ready) | On demand |
 | Audio Manager | components/meta | SFX pool playback, ambient loops, crossfade (Autoload singleton) | On demand |
 | UI | main.gd | Update labels, button state, seed display, game over overlay, preset picker | On demand |
@@ -716,28 +830,34 @@ Main (Node2D) - level coordinator
 │   └── Exposes: calculate_income(), repair_enabled flag
 │   └── Signals: tick_completed
 ├── ProbeManager (Node)
-│   └── Owns: selected_probe, selected_station_node, SCENE_PROBE
+│   └── Owns: selected_probes, selected_station_node, SCENE_PROBE
 │   └── Uses: Galaxy, VisibilitySystem, GameSession, player Faction
-│   └── Exposes: create_probe(), select_probe(), select_station_node(), deselect_probe(), build_probe()
+│   └── Exposes: create_probe(), select_probe(), select_station_node(), build_probe()
 │   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id), selection_changed
+│   └── Note: Click-cycling includes stations; station selection shows gold brackets
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited, AIEvaluator (RefCounted)
 │   └── Uses: Galaxy, VisibilitySystem (AI's own instance)
-│   └── Exposes: repair_enabled flag (propagated to AIEvaluator)
-│   └── Signals: build_requested(node_id, probe_type), station_build_requested(node_id), probe_moved
+│   └── Exposes: repair_enabled, relay_enabled flags
+│   └── Signals: build_requested, station_build_requested, relay_build_requested, probe_moved
+├── AbilitySystem (Node)
+│   └── Owns: Timer (0.1s), station_cooldowns, station_actives
+│   └── Uses: Galaxy, VisibilitySystem, CombatSystem, player/enemy Faction
+│   └── Exposes: can_use_ability(), use_ability(), get_cooldown_remaining(), is_ability_active()
+│   └── Signals: ability_activated(unit, ability_id), ability_expired(unit, ability_id)
 ├── GameSession (Node)
 │   └── Owns: hold timers, game_over state
 │   └── Uses: Galaxy for ownership and probe queries
 │   └── Exposes: is_game_over(), get_hold_progress(), update(delta)
 │   └── Signals: game_ended(player_won)
 ├── VisibilitySystem (Node) [Player]
-│   └── Owns: visible_nodes, remembered_nodes
-│   └── Uses: Galaxy for probe queries and ownership
-│   └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible()
+│   └── Owns: visible_nodes, remembered_nodes, temporary_reveals
+│   └── Uses: Galaxy for probe/relay queries and ownership
+│   └── Exposes: get_node_visibility(), get_remembered_owner(), is_visible(), add_temporary_reveal()
 │   └── Signals: visibility_changed
 └── AIVisibilitySystem (Node) [Enemy]
 	└── Same class as VisibilitySystem, separate instance for AI faction
-	└── Updated on AI probe arrival, death, build, and station build
+	└── Updated on AI probe arrival, death, build, station build, and relay build
 	└── Passed to AIEvaluator for fog-filtered decision queries
 
 Autoloads:

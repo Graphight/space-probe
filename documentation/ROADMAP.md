@@ -326,11 +326,10 @@
 
 ---
 
-## Phase 18: Research Expansion [IN PROGRESS]
+## Phase 18: Research Expansion [COMPLETE]
 
 **Goal:** Expand research tree from 4 items to 17 items across 3 branches, adding power upgrades and new mechanics.
 
-**Completed:**
 - [x] Unlock infrastructure: unlocks dict flows from MetaProgression through ProbeManager/Galaxy/CombatSystem to units
 - [x] 13 new research item JSON files created
 - [x] Restructured branches: GALAXY, STATIONS, PROBES
@@ -339,17 +338,26 @@
 - [x] Station power upgrade: station_armor (+2 HP)
 - [x] Formation tactics: asymmetric damage rotation (unlocking faction's probes spread damage, enemy focus-fires)
 - [x] Research terminal UI polish (wider left pane, removed redundant cost display, fixed synopsis wrapping)
+- [x] Relay Beacons: deployable vision unit (cost 12, HP 4, 1-hop vision, max 3 per faction, destroyed on enemy contact)
+- [x] Extended Relay Range: upgrade giving relays 2-hop vision
+- [x] Gas Nebulae: hazard zones (2-4 mid-map nodes, 1.5x travel time, 1 HP/tick damage to idle probes)
+- [x] AbilitySystem: cooldown tracking, hotkey integration, ability UI panel
+- [x] Deep Scan (Scout): reveals all nodes within 3 hops for 5 seconds, 30s cooldown
+- [x] Fortification (Station): +3 defence for 10 seconds, 45s cooldown
+- [x] Resource Siphon (Fighter): steal 10 metal from enemy during combat, 60s cooldown
+- [x] Station selection: click-cycling includes stations, gold bracket selection indicator
+- [x] Ability panel: always visible, shows all 3 abilities with unit type tooltips
 
 **Remaining (future phases):**
-- [ ] Relay Beacons: new deployable vision unit
-- [ ] Gas Nebulae: hazard zones that slow movement and damage idle probes
-- [ ] Active abilities: Deep Scan (scout), Fortification (station), Resource Siphon (fighter)
 - [ ] Wormhole Construction: player-built wormholes between distant stations
 
 **Design decisions:**
 - Power upgrades apply to newly built units only (no retroactive buffs)
 - Formation tactics is asymmetric: creates tactical advantage for unlocking faction
 - Enemy gets no research unlocks (empty dict) - player upgrades feel impactful
-- Unimplemented items are purchasable but have no effect yet (placeholder for future phases)
+- Relays are fragile vision posts: instantly destroyed when enemy arrives, no combat
+- Gas nebulae placed at mid-map nodes (equal distance from both homeworlds)
+- Abilities require correct unit type selected; panel shows all abilities dimmed when wrong type
+- Station selection uses expanding gold corner brackets (matches terminal aesthetic)
 
 ---
