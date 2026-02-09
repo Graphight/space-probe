@@ -23,3 +23,4 @@ Items to address when convenient, not blocking progress.
 - [ ] Enemy AI still doesn't really sit still, maybe we need a high point incentive to stay still that depreciates each turn on the same node, reseting on movement 
 - [ ] Nebulae feel a bit weird, they block off chokepoints so that you can't build stations all the way to the enemy
 - [ ] Relay Stations feel a bit weird, they only provide passive vision like a scout, but cost more, die instantly, and don't extend the build station range
+- [ ] The play next map options doesn't include dense nebula even when unlocked
