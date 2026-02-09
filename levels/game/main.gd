@@ -203,6 +203,9 @@ func _ready() -> void:
 	game_session.player = player
 	game_session.enemy = enemy
 	game_session.game_ended.connect(_on_game_ended)
+	game_session.game_ended.connect(func(_pw: bool) -> void: economy_system.stop())
+	game_session.game_ended.connect(func(_pw: bool) -> void: combat_system.stop())
+	game_session.game_ended.connect(func(_pw: bool) -> void: enemy_ai.stop())
 
 	build_scout_button.pressed.connect(_on_build_scout_pressed)
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
@@ -648,10 +651,6 @@ func _on_enemy_probe_moved(from_node_id: int) -> void:
 # === GAME SESSION ===
 
 func _on_game_ended(player_won: bool) -> void:
-	economy_system.timer.stop()
-	combat_system.timer.stop()
-	enemy_ai.timer.stop()
-
 	run_stats.record_game_end(player_won)
 	var data_earned: int = meta_progression.award_run(run_stats.to_dict())
 

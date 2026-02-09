@@ -21,6 +21,10 @@ func _ready() -> void:
 	timer.timeout.connect(_on_timer_timeout)
 
 
+func stop() -> void:
+	timer.stop()
+
+
 func start_combat(node_id: int) -> void:
 	if node_id in active_combats:
 		return

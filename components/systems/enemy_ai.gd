@@ -23,6 +23,10 @@ func _ready() -> void:
 	timer.timeout.connect(_on_timer_timeout)
 
 
+func stop() -> void:
+	timer.stop()
+
+
 var enemy_home_id: int = -1
 
 
