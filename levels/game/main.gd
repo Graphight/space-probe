@@ -31,7 +31,9 @@ const DISCOVERY_DELAY := 0.5
 
 const AMBIENT_GAMEPLAY: Array[AudioStream] = [
 	preload("res://assets/audio/ambient_spacecraft_hum.wav"),
-	preload("res://assets/audio/spaceship_cockpit_ambience.wav"),
+	preload("res://assets/audio/spaceship_cockpit_ambience_01.wav"),
+	preload("res://assets/audio/spaceship_cockpit_ambience_02.wav"),
+	preload("res://assets/audio/spaceship_cockpit_ambience_03.wav"),
 	preload("res://assets/audio/space_ambience.wav"),
 ]
 
