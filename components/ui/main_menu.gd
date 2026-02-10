@@ -1,6 +1,6 @@
 extends Control
 
-const AMBIENT_MENU := preload("res://assets/audio/retro_sci_fi_horror_loop_ambient.wav")
+const AMBIENT_MENU := preload("res://assets/audio/retro_sci_fi_horror_loop_ambient.ogg")
 
 var settings_menu: SettingsMenu
 var how_to_play_menu: HowToPlayMenu
