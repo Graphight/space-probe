@@ -361,3 +361,23 @@
 - Station selection uses expanding gold corner brackets (matches terminal aesthetic)
 
 ---
+
+## Phase 19: Movement Improvements [PLANNED]
+
+**Goal:** Quality-of-life improvements for unit movement without compromising tactical depth.
+
+- [ ] Route Planning (research unlock): Shift+right-click queues movement to next hop
+  - Only valid through friendly-owned nodes
+  - Regular right-click overwrites entire queue
+  - Visual: dotted line showing queued path
+  - Queue clears if any node in path becomes contested/enemy
+- [ ] Movement internally always uses a queue (check for empty list)
+- [ ] Cancel mechanism: right-click on current position/destination clears queue
+
+**Design decisions:**
+- One-hop-at-a-time constraint preserved: queuing is convenience, not pathfinding
+- Friendly-only restriction prevents auto-pathing into ambushes
+- Research unlock means early game retains manual movement (tactical tension)
+- Queue overwrites on regular right-click (simple mental model, no append confusion)
+
+---
