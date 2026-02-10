@@ -11,7 +11,7 @@ uniform float noise_intensity : hint_range(0.0, 0.1) = 0.015;
 
 // Menu-specific: rolling hum bar
 uniform float hum_bar_intensity : hint_range(0.0, 0.3) = 0.12;
-uniform float hum_bar_speed : hint_range(0.5, 3.0) = 1.5;
+uniform float hum_bar_speed : hint_range(0.5, 10.0) = 4.5;
 uniform float hum_bar_width : hint_range(0.02, 0.15) = 0.06;
 
 // Menu-specific: static burst (controlled externally)
