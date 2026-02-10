@@ -47,6 +47,7 @@ var enemy := Faction.new()
 
 var meta_progression := MetaProgression.new()
 var run_stats := RunStats.new()
+var game_start_time: float = 0.0
 
 
 # === NODE REFERENCES ===
@@ -66,6 +67,8 @@ var run_stats := RunStats.new()
 @onready var game_over_overlay := $UI/GameOverOverlay
 @onready var game_over_vbox := $UI/GameOverOverlay/VBoxContainer
 @onready var game_over_label := $UI/GameOverOverlay/VBoxContainer/GameOverLabel
+@onready var game_over_reason_label := $UI/GameOverOverlay/VBoxContainer/ReasonLabel
+@onready var game_over_stats_label := $UI/GameOverOverlay/VBoxContainer/StatsLabel
 @onready var data_earned_label := $UI/GameOverOverlay/VBoxContainer/DataEarnedLabel
 @onready var research_button := $UI/GameOverOverlay/VBoxContainer/ResearchButton
 @onready var restart_button := $UI/GameOverOverlay/VBoxContainer/RestartButton
@@ -229,6 +232,7 @@ func _ready() -> void:
 	game_over_overlay.add_child(research_terminal)
 
 	game_over_overlay.hide()
+	game_start_time = Time.get_ticks_msec() / 1000.0
 
 
 func _process(delta: float) -> void:
@@ -664,9 +668,20 @@ func _on_game_ended(player_won: bool) -> void:
 	if player_won:
 		game_over_label.text = "VICTORY"
 		game_over_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+		game_over_reason_label.text = "You captured the enemy homeworld"
 	else:
 		game_over_label.text = "DEFEAT"
 		game_over_label.add_theme_color_override("font_color", TerminalColors.ACCENT_DANGER)
+		game_over_reason_label.text = "Enemy captured your homeworld"
+	game_over_reason_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+
+	var elapsed_time: float = (Time.get_ticks_msec() / 1000.0) - game_start_time
+	var minutes: int = int(elapsed_time) / 60
+	var seconds: int = int(elapsed_time) % 60
+	game_over_stats_label.text = "Elapsed Time: %d:%02d | Nodes: %d | Stations: %d" % [
+		minutes, seconds, run_stats.nodes_explored, run_stats.stations_built
+	]
+	game_over_stats_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_DIM)
 
 	data_earned_label.text = "+%d Data (Total: %d)" % [data_earned, meta_progression.currency]
 	data_earned_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
