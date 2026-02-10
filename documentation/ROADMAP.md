@@ -381,3 +381,25 @@
 - Queue overwrites on regular right-click (simple mental model, no append confusion)
 
 ---
+
+## Phase 20: AI Personalities [PLANNED]
+
+**Goal:** Add replayability through varied opponent behavior without new mechanics.
+
+- [ ] Personality weight profiles in AIEvaluator (expand, defend, retreat threshold, station priority)
+  - Aggressive: high expand, low defend, low retreat threshold, low station priority
+  - Turtle: low expand, high defend, high retreat threshold, high station priority
+  - Expansionist: very high expand, medium defend, medium retreat, low station priority
+  - Opportunist: context-sensitive weights (reacts to player behavior)
+- [ ] Random personality selection per run (weighted or uniform)
+- [ ] Behavioral Analysis research unlock: reveals enemy personality after N turns or via scout ability
+- [ ] Visual indicator for revealed personality (terminal panel or node tooltip)
+- [ ] Meta-progression unlock: "Choose Opponent" after N total runs (practice/challenge mode)
+
+**Design decisions:**
+- Personalities are weight tuning, not new logic branches (keeps AI code maintainable)
+- Random by default preserves mystery; intel mechanic rewards scouting
+- Player choice is late unlock to prevent always picking "easy" opponent
+- Opportunist personality may require simple state tracking (player aggression level)
+
+---
