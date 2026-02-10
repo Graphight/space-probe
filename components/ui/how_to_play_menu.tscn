@@ -79,8 +79,11 @@ text = "> CONTROLS"
 
 [node name="ControlsText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
 layout_mode = 2
-text = "Left-click: Select probe (Shift/Ctrl for multi-select)
+text = "Left-click node: Select all probes at node
+Left-click probe: Select single probe
+Double-click node: Select station
 Right-click: Move selected probes to adjacent node
+Shift/Ctrl-click: Add to / toggle selection
 WASD/Arrow keys: Pan camera
 Scroll wheel: Zoom
 Escape: Pause menu"

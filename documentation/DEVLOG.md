@@ -1290,3 +1290,43 @@ With the research terminal UI complete, the next step was expanding the research
 - `components/ui/research_tree_panel.gd` - Removed cost display
 - `components/ui/research_manual_panel.gd` - Removed NAME section, fixed synopsis wrapping
 - `levels/game/main.gd` - Wired unlocks to probe_manager, combat_system
+
+---
+
+## 2026-02-10: Selection UX Overhaul
+
+### Context
+Playtester feedback revealed a critical discoverability problem: two independent testers failed to find the "select all probes" functionality (Shift+click). One tester reported having to "send units one by one" when 150 enemy fighters attacked. The existing cycling behavior (click to cycle through individual probes) optimized for the wrong case in a game designed around macro strategy over micro management.
+
+### Implemented
+
+**New selection model:**
+- Single click on node: Select ALL player probes at that node (was: cycle through probes)
+- Double-click on node: Select station (was: part of cycling)
+- Click on probe sprite: Select just that probe (unchanged)
+- Shift/Ctrl modifiers: Add to / toggle selection (unchanged)
+
+**Signal chain for double-click:**
+- `galaxy_node.gd`: Added `left_double_clicked` signal, checks `event.double_click`
+- `galaxy.gd`: Added `node_left_double_clicked` signal, connects and bubbles
+- `main.gd`: Connects double-click to new `probe_manager.on_node_double_clicked()`
+
+**ProbeManager changes:**
+- `on_node_left_clicked()`: Now selects all player probes at node (iterates with additive flag)
+- `on_node_double_clicked()`: New function, calls `select_station_node()` if station present
+- Removed cycling logic from node clicks entirely
+
+### Design Decisions
+- **Select-all as default:** In a "chill macro game" where node control matters more than unit positioning, the most frequent action (move fleet) should have the least friction. Single click = macro action.
+- **Double-click for station:** Station selection is less frequent than probe movement. Accessed by clicking an empty station or double-clicking one with probes. Acceptable friction for uncommon action.
+- **Preserved probe sprite clicks:** For early-game scouting where single-unit selection matters, players can still click individual probe sprites. Maintains fine-grained control without polluting the common case.
+- **No delay on single-click:** Godot fires both single and double-click events on double-click, causing brief visual flicker (probes selected, then station). Decided against adding click delay since it would make all single-clicks feel sluggish. Functional over polished.
+
+### Files Modified
+- `components/units/galaxy_node.gd` - Added `left_double_clicked` signal, updated `_on_input_event()`
+- `components/galaxy/galaxy.gd` - Added signal, connection in `_spawn_nodes()`, handler function
+- `components/systems/probe_manager.gd` - Rewrote `on_node_left_clicked()`, added `on_node_double_clicked()`
+- `levels/game/main.gd` - Connected double-click signal, added handler
+- `components/ui/how_to_play_menu.tscn` - Updated Controls section
+- `documentation/ARCHITECTURE.md` - Fixed outdated ProbeManager note
+

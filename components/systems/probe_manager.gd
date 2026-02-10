@@ -156,27 +156,16 @@ func on_node_left_clicked(node_id: int, shift_held: bool = false, ctrl_held: boo
 	elif ctrl_held:
 		select_probe(player_probes[0], false, true)
 	else:
-		# Cycle through: probes -> station (if present) -> back to probes
-		var current: Area2D = get_selected()
+		# Select all player probes at this node
+		select_probe(player_probes[0])
+		for i in range(1, player_probes.size()):
+			select_probe(player_probes[i], true)
 
-		# If station is currently selected, go to first probe
-		if selected_station_node == node_id:
-			select_probe(player_probes[0])
-			return
 
-		if current and current.current_node_id == node_id:
-			var idx := player_probes.find(current)
-			var next_idx := idx + 1
-			if next_idx >= player_probes.size():
-				# Past last probe - select station if present, else wrap to first probe
-				if has_station:
-					select_station_node(node_id)
-				else:
-					select_probe(player_probes[0])
-			else:
-				select_probe(player_probes[next_idx])
-		else:
-			select_probe(player_probes[0])
+func on_node_double_clicked(node_id: int) -> void:
+	var has_station: bool = galaxy.has_faction_station(node_id, player)
+	if has_station:
+		select_station_node(node_id)
 
 
 func _on_probe_clicked(probe: Area2D) -> void:

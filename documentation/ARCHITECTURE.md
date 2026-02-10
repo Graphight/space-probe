@@ -834,7 +834,7 @@ Main (Node2D) - level coordinator
 │   └── Uses: Galaxy, VisibilitySystem, GameSession, player Faction
 │   └── Exposes: create_probe(), select_probe(), select_station_node(), build_probe()
 │   └── Signals: probe_created(probe, node_id, faction), probe_built(node_id), selection_changed
-│   └── Note: Click-cycling includes stations; station selection shows gold brackets
+│   └── Note: Click node selects all probes; double-click selects station (gold brackets)
 ├── EnemyAI (Node)
 │   └── Owns: Timer, last_visited, AIEvaluator (RefCounted)
 │   └── Uses: Galaxy, VisibilitySystem (AI's own instance)

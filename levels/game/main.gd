@@ -128,6 +128,7 @@ func _ready() -> void:
 	seed_label.text = "Seed: %d | %s" % [result["seed"], preset_name]
 	_fit_camera_to_galaxy(galaxy_data)
 	galaxy.node_left_clicked.connect(_on_node_left_clicked)
+	galaxy.node_left_double_clicked.connect(_on_node_left_double_clicked)
 	galaxy.node_right_clicked.connect(_on_node_right_clicked)
 
 	economy_system.galaxy = galaxy
@@ -336,6 +337,10 @@ func _on_node_left_clicked(id: int) -> void:
 	var shift_held: bool = Input.is_key_pressed(KEY_SHIFT)
 	var ctrl_held: bool = Input.is_key_pressed(KEY_CTRL)
 	probe_manager.on_node_left_clicked(id, shift_held, ctrl_held)
+
+
+func _on_node_left_double_clicked(id: int) -> void:
+	probe_manager.on_node_double_clicked(id)
 
 
 func _on_node_right_clicked(id: int) -> void:

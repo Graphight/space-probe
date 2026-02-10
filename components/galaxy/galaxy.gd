@@ -2,6 +2,7 @@ class_name Galaxy
 extends Node2D
 
 signal node_left_clicked(node_id: int)
+signal node_left_double_clicked(node_id: int)
 signal node_right_clicked(node_id: int)
 
 const SCENE_GALAXY_NODE := preload("res://components/units/galaxy_node.tscn")
@@ -395,6 +396,7 @@ func _spawn_nodes() -> void:
 		instance.node_id = id
 		instance.position = data["position"]
 		instance.left_clicked.connect(_on_node_left_clicked)
+		instance.left_double_clicked.connect(_on_node_left_double_clicked)
 		instance.right_clicked.connect(_on_node_right_clicked)
 		nodes_container.add_child(instance)
 		instance.set_node_stats(node_regen_rates[id])
@@ -597,6 +599,10 @@ func _sort_by_hp(a: Area2D, b: Area2D) -> bool:
 
 func _on_node_left_clicked(id: int) -> void:
 	node_left_clicked.emit(id)
+
+
+func _on_node_left_double_clicked(id: int) -> void:
+	node_left_double_clicked.emit(id)
 
 
 func _on_node_right_clicked(id: int) -> void:
