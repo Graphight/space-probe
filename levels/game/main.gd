@@ -634,6 +634,9 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
 	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.7, -8.0)
 	galaxy.update_station_highways(player)
+	# Clean up wormhole construction state
+	galaxy.clear_wormhole_origin(node_id)
+	galaxy.remove_player_wormholes_at(node_id)
 	_update_node_display(node_id)
 	_update_ui()
 
@@ -644,6 +647,9 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	_spawn_death_effect(probe.position)
 
 	probe_manager.remove_from_selection(probe)
+
+	# Return wormhole endpoint to origin if carrying
+	galaxy.return_wormhole_to_origin(probe)
 
 	_update_visibility()
 	_reposition_probes(node_id)
