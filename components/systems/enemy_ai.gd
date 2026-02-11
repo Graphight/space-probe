@@ -191,13 +191,24 @@ func _move_probes() -> void:
 
 		var best_id: int = -1
 		var best_score: float = -INF
+		var all_scores: Dictionary = {}
 		for connected_id: int in connections:
 			var score: float = evaluator.score_move(probe, connected_id, last_node)
+			all_scores[connected_id] = score
 			if score > best_score:
 				best_score = score
 				best_id = connected_id
 
-		if best_id >= 0 and best_score > 0.0:
+		var stay_score: float = evaluator.score_stay(probe, current_id)
+
+		if OS.is_debug_build():
+			print("--- AI Probe at node %d ---" % current_id)
+			print("  Stay score: %.2f" % stay_score)
+			print("  Move scores: %s" % str(all_scores))
+			print("  Best move: node %d (%.2f)" % [best_id, best_score])
+			print("  Decision: %s" % ("MOVE" if best_id >= 0 and best_score > stay_score else "STAY"))
+
+		if best_id >= 0 and best_score > stay_score:
 			last_visited[probe] = current_id
 			var target_pos: Vector2 = galaxy.get_node_position(best_id)
 			probe.move_to_node(target_pos, best_id, galaxy.get_travel_duration(current_id, best_id, probe.speed_multiplier))

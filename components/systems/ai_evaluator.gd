@@ -88,6 +88,36 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 	return score
 
 
+func score_stay(probe: Area2D, node_id: int) -> float:
+	var score: float = 0.0
+
+	# Station presence - strong incentive to hold and defend
+	if galaxy.has_faction_station(node_id, faction):
+		score += 1.5
+
+	# Resource extraction value (scale 0-0.8 based on available resources)
+	var resources: float = galaxy.get_node_resources(node_id)
+	var max_res: float = galaxy.get_node_max_resources(node_id)
+	if max_res > 0:
+		score += (resources / max_res) * 0.8
+
+	# Frontline defense - hold if adjacent to enemy territory
+	for connected_id: int in galaxy.get_connections(node_id):
+		var owner: Faction = galaxy.get_node_owner(connected_id)
+		if owner != null and owner != faction:
+			score += 0.3
+			break
+
+	# Home defense - if already near home during threat, stay put
+	if _cached_home_threat > 0.0:
+		var home_id: int = faction.home_node_id
+		var hops_to_home: int = galaxy.get_hop_distance(node_id, home_id)
+		if hops_to_home <= 2:
+			score += _cached_home_threat * (3 - hops_to_home)
+
+	return score
+
+
 func should_retreat(probe: Area2D) -> bool:
 	if float(probe.hp) / float(probe.max_hp) >= 0.4:
 		return false
