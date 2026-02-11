@@ -348,8 +348,7 @@
 - [x] Station selection: click-cycling includes stations, gold bracket selection indicator
 - [x] Ability panel: always visible, shows all 3 abilities with unit type tooltips
 
-**Remaining (future phases):**
-- [ ] Wormhole Construction: player-built wormholes between distant stations
+- [x] Wormhole Construction: mark-pickup-deploy flow (50 metal, station endpoints, endpoint returns on probe death)
 
 **Design decisions:**
 - Power upgrades apply to newly built units only (no retroactive buffs)

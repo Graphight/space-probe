@@ -5,7 +5,7 @@
 	"name": "WORMHOLE CONSTRUCTION",
 	"cost": 25,
 	"requires": ["wormholes"],
-	"synopsis": "COMING SOON - Build your own wormhole connections between distant stations.",
-	"description": "Enables construction of player-built wormholes. Requires stations at both endpoints, minimum 4 hops apart. Cost: 75 metal. Limit: 1 per faction per game.\n\nTwo-click build mode: select first endpoint, then second.",
+	"synopsis": "Mark a station to begin wormhole construction. Probes automatically pick up the endpoint.",
+	"description": "Enables construction of player-built wormholes.\n\nCost: 50 metal\n\nFlow:\n1. Select a station and click MARK_WORMHOLE\n2. Send any probe to pick up the endpoint\n3. Travel to destination station\n4. Use DEPLOY ability (key 4) to complete wormhole\n\nIf the probe dies, endpoint returns to origin. If either station is destroyed, the wormhole collapses.",
 	"see_also": ["wormholes"]
 }
