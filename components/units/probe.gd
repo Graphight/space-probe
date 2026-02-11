@@ -192,10 +192,12 @@ func _on_arrival(node_id: int) -> void:
 	arrived.emit(self, node_id)
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int) -> int:
+	var overkill := maxi(amount - hp, 0)
 	hp -= amount
 	if hp <= 0:
 		die()
+	return overkill
 
 
 func die() -> void:

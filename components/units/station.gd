@@ -37,10 +37,11 @@ func _apply_unlocks(unlocks: Dictionary) -> void:
 		hp += 2
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int) -> int:
 	hp -= amount
 	if hp < 0:
 		hp = 0
+	return 0
 
 
 func is_alive() -> bool:

@@ -67,25 +67,30 @@ func _on_timer_timeout() -> void:
 		var damage_to_player := maxi(enemy_s - player_d, 1)
 		var damage_to_enemy := maxi(player_s - enemy_d, 1)
 
-		# Probes take damage first, station only when no probes remain
-		if not player_probes.is_empty():
-			player_probes[0].take_damage(damage_to_player)
-		elif player_station:
-			player_station.take_damage(damage_to_player)
-			if not player_station.is_alive():
-				_destroy_station(node_id, player_faction)
+		# Cascade damage through probes, overflow hits station
+		_apply_cascade_damage(damage_to_player, player_probes, player_station)
+		if player_station and not player_station.is_alive():
+			_destroy_station(node_id, player_faction)
 
-		if not enemy_probes.is_empty():
-			enemy_probes[0].take_damage(damage_to_enemy)
-		elif enemy_station:
-			enemy_station.take_damage(damage_to_enemy)
-			if not enemy_station.is_alive():
-				_destroy_station(node_id, enemy_faction)
+		_apply_cascade_damage(damage_to_enemy, enemy_probes, enemy_station)
+		if enemy_station and not enemy_station.is_alive():
+			_destroy_station(node_id, enemy_faction)
 
 		combat_tick_completed.emit(node_id)
 
 	for node_id: int in ended_combats:
 		_end_combat(node_id)
+
+
+func _apply_cascade_damage(damage: int, probes: Array, station: Station) -> void:
+	var remaining := damage
+	for probe in probes:
+		if remaining <= 0:
+			break
+		remaining = probe.take_damage(remaining)
+
+	if remaining > 0 and station:
+		station.take_damage(remaining)
 
 
 func _end_combat(node_id: int) -> void:
