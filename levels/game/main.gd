@@ -278,6 +278,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_try_use_ability("fortification")
 			KEY_3:
 				_try_use_ability("resource_siphon")
+			KEY_4:
+				_try_use_ability("deploy_wormhole")
 			KEY_O when OS.is_debug_build():
 				_end_game(true)
 			KEY_L when OS.is_debug_build():

@@ -26,6 +26,13 @@ const ABILITIES := {
 		"hotkey": KEY_3,
 		"name": "SIPHON",
 	},
+	"deploy_wormhole": {
+		"cooldown": 0.0,
+		"duration": 0.0,
+		"unit_type": "probe",
+		"hotkey": KEY_4,
+		"name": "DEPLOY",
+	},
 }
 
 var unlocks: Dictionary = {}
@@ -107,6 +114,20 @@ func can_use_ability(unit: Variant, ability_id: String) -> bool:
 		if unit is Probe and unit.state != unit.State.IDLE:
 			return false
 
+	if ability_id == "deploy_wormhole":
+		if not (unit is Probe):
+			return false
+		if unit.state != unit.State.IDLE:
+			return false
+		var origin_id: int = galaxy.get_probe_wormhole_origin(unit)
+		if origin_id < 0:
+			return false
+		var current_id: int = unit.current_node_id
+		if current_id == origin_id:
+			return false
+		if not galaxy.has_faction_station(current_id, unit.faction):
+			return false
+
 	return true
 
 
@@ -121,6 +142,8 @@ func use_ability(unit: Variant, ability_id: String) -> bool:
 			return _execute_fortification(unit)
 		"resource_siphon":
 			return _execute_resource_siphon(unit)
+		"deploy_wormhole":
+			return _execute_deploy_wormhole(unit)
 
 	return false
 
@@ -247,4 +270,17 @@ func _execute_resource_siphon(probe: Probe) -> bool:
 
 	_start_cooldown(probe, "resource_siphon")
 	ability_activated.emit(probe, "resource_siphon")
+	return true
+
+
+func _execute_deploy_wormhole(probe: Probe) -> bool:
+	var origin_id: int = galaxy.get_probe_wormhole_origin(probe)
+	var dest_id: int = probe.current_node_id
+
+	galaxy.add_player_wormhole(origin_id, dest_id)
+	galaxy.clear_probe_wormhole_cargo(probe)
+	probe.carrying_wormhole = false
+	probe.queue_redraw()
+
+	ability_activated.emit(probe, "deploy_wormhole")
 	return true

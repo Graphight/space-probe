@@ -1,11 +1,12 @@
 class_name AbilityPanel
 extends VBoxContainer
 
-const ABILITY_ORDER: Array[String] = ["deep_scan", "fortification", "resource_siphon"]
+const ABILITY_ORDER: Array[String] = ["deep_scan", "fortification", "resource_siphon", "deploy_wormhole"]
 const UNIT_TYPE_LABELS := {
 	"scout": "Scout",
 	"fighter": "Fighter",
 	"station": "Station",
+	"probe": "Probe",
 }
 
 var ability_system: AbilitySystem
