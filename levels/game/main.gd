@@ -491,6 +491,17 @@ func _is_queue_hop_valid(probe: Probe, target_id: int) -> bool:
 	return true
 
 
+func _invalidate_queues_through_node(node_id: int) -> void:
+	var node_owner: Faction = galaxy.get_node_owner(node_id)
+	if node_owner == player or node_owner == null:
+		return  # Still friendly or neutral - no invalidation needed
+
+	# Clear queues of any player probes that pass through this now-hostile node
+	for probe in get_tree().get_nodes_in_group(player.get_group_name()):
+		if probe is Probe and node_id in probe.movement_queue:
+			probe.clear_queue()
+
+
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	# Check for relay destruction - relays are instantly destroyed when enemy arrives
 	var relay: Relay = galaxy.get_relay_at_node(id)
@@ -535,6 +546,7 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 		combat_system.start_combat(id)
 	elif galaxy.get_node_owner(id) != probe.faction:
 		galaxy.set_node_owner(id, probe.faction)
+		_invalidate_queues_through_node(id)
 
 	# Try to continue queued movement (player probes only, after peaceful arrival)
 	if probe.faction == player and probe.has_queued_movement():
@@ -721,6 +733,7 @@ func _on_combat_tick_completed(node_id: int) -> void:
 func _on_combat_ended(node_id: int, winner: Faction) -> void:
 	if winner:
 		galaxy.set_node_owner(node_id, winner)
+		_invalidate_queues_through_node(node_id)
 	_update_node_display(node_id)
 
 
@@ -774,6 +787,7 @@ func _on_enemy_station_build_requested(node_id: int) -> void:
 	galaxy.add_station(node_id, enemy)
 	if galaxy.get_node_owner(node_id) != enemy:
 		galaxy.set_node_owner(node_id, enemy)
+		_invalidate_queues_through_node(node_id)
 	ai_visibility_system.update_visibility(galaxy, enemy)
 	_update_node_display(node_id)
 
@@ -782,6 +796,7 @@ func _on_enemy_relay_build_requested(node_id: int) -> void:
 	galaxy.add_relay(node_id, enemy, enemy_ai.relay_unlocks)
 	if galaxy.get_node_owner(node_id) != enemy:
 		galaxy.set_node_owner(node_id, enemy)
+		_invalidate_queues_through_node(node_id)
 	ai_visibility_system.update_visibility(galaxy, enemy)
 	_update_node_display(node_id)
 
