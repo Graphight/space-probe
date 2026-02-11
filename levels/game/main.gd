@@ -460,6 +460,37 @@ func _start_probe_movement(probe: Probe) -> void:
 	probe.move_to_node(target_pos, next_node, duration)
 
 
+func _try_continue_queued_movement(probe: Probe) -> void:
+	if not probe.has_queued_movement():
+		return
+
+	var next_node: int = probe.movement_queue[0]
+
+	# Validate next hop is still valid
+	if not _is_queue_hop_valid(probe, next_node):
+		probe.clear_queue()
+		return
+
+	_start_probe_movement(probe)
+
+
+func _is_queue_hop_valid(probe: Probe, target_id: int) -> bool:
+	# Check connection still exists
+	if not galaxy.are_nodes_connected(probe.current_node_id, target_id):
+		return false
+
+	# Check target is player-owned (queue only through friendly territory)
+	var owner: Faction = galaxy.get_node_owner(target_id)
+	if owner != player:
+		return false
+
+	# Check target is not contested
+	if combat_system.is_node_contested(target_id):
+		return false
+
+	return true
+
+
 func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	# Check for relay destruction - relays are instantly destroyed when enemy arrives
 	var relay: Relay = galaxy.get_relay_at_node(id)
@@ -492,6 +523,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 	var enemies_present: bool = galaxy.get_probes_at_node(id, enemy).size() > 0 or galaxy.has_faction_station(id, enemy)
 
 	if players_present and enemies_present:
+		# Combat - clear queue (cannot continue through combat)
+		probe.clear_queue()
 		if was_fogged and probe.faction == player:
 			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.8)
 			await get_tree().create_timer(DISCOVERY_DELAY).timeout
@@ -502,6 +535,10 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 		combat_system.start_combat(id)
 	elif galaxy.get_node_owner(id) != probe.faction:
 		galaxy.set_node_owner(id, probe.faction)
+
+	# Try to continue queued movement (player probes only, after peaceful arrival)
+	if probe.faction == player and probe.has_queued_movement():
+		_try_continue_queued_movement(probe)
 
 
 func _reposition_probes(node_id: int) -> void:
