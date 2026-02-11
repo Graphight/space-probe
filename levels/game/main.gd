@@ -253,17 +253,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed:
-		match event.keycode:
-			KEY_ESCAPE:
-				if pause_menu.visible:
-					pause_menu.hide_menu()
-				elif not game_session.is_game_over():
-					pause_menu.show_menu()
-			KEY_F1:
-				if OS.is_debug_build():
-					player.metal += 100
-					_update_ui()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if pause_menu.visible:
+			pause_menu.hide_menu()
+		elif not game_session.is_game_over():
+			pause_menu.show_menu()
 		return
 
 	if game_session.is_game_over() or get_tree().paused:
@@ -287,6 +281,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_try_use_ability("resource_siphon")
 			KEY_4:
 				_try_use_ability("deploy_wormhole")
+			KEY_F1 when OS.is_debug_build():
+				player.metal += 100
+				_update_ui()
 			KEY_O when OS.is_debug_build():
 				_end_game(true)
 			KEY_L when OS.is_debug_build():
