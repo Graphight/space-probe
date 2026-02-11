@@ -20,7 +20,7 @@ Items to address when convenient, not blocking progress.
 - [x] ~~We should fade the SFX in and out (can we quick) it is just a little jarring at the moment being so sudden~~ - Fixed: combat sounds (lasers, explosions) reduced to -8dB, volume balance was the issue not attack envelopes
 - [x] ~~We should darken the CRT darker stripe slightly as the game is looking a little washed out~~ - Fixed: set default_clear_color to 0.1 grey (was Godot default ~0.3), scanline intensity at 0.12
 - [x] ~~Wormholes always show their particle effects, even through fog of war~~ - Fixed: particles stored in `_wormhole_particles` dict, visibility toggled in `update_connection_fog()`
-- [ ] Enemy AI still doesn't really sit still, maybe we need a high point incentive to stay still that depreciates each turn on the same node, reseting on movement 
-- [ ] Nebulae feel a bit weird, they block off chokepoints so that you can't build stations all the way to the enemy
-- [ ] Relay Stations feel a bit weird, they only provide passive vision like a scout, but cost more, die instantly, and don't extend the build station range
+- [x] ~~Enemy AI still doesn't really sit still~~ - Fixed: added `score_stay()` function in AIEvaluator that scores station presence, resource value, frontline position, and home defense. Probes only move if move score beats stay score. May need further tuning.
+- [x] ~~Nebulae block off all chokepoints~~ - Fixed: `_add_gas_nebulae()` now validates a non-hazard path exists between homeworlds via BFS, removes nebulae until safe path exists
+- [x] ~~Relay Stations lack purpose~~ - Fixed: relays now extend station build range (added `has_faction_relay()` check in `can_build_station()`)
 - [x] ~~The play next map options doesn't include dense nebula even when unlocked~~ - Fixed: case mismatch (`"DENSE_NEBULA"` vs `"dense_nebula"`), also refactored to dropdown with RANDOM option
