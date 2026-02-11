@@ -310,6 +310,9 @@ func _on_probe_created(probe: Area2D, node_id: int, faction: Faction) -> void:
 	probe.arrived.connect(_on_probe_arrived)
 	if faction == player:
 		probe.died.connect(_on_player_probe_died)
+		# Create queue visualization line for player probes
+		var queue_line := MovementQueueLine.new(probe, galaxy)
+		probe.get_parent().add_child(queue_line)
 	else:
 		probe.died.connect(_on_enemy_probe_died)
 	_reposition_probes(node_id)
