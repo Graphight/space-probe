@@ -85,7 +85,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(18.892157, 15.581995, 7.2009463, 0.7058824)
 theme_override_font_sizes/font_size = 16
-text = "v 0.1.1"
+text = "v 0.1.2"
 horizontal_alignment = 1
 
 [node name="GlyphPreload" type="Label" parent="."]
