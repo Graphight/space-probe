@@ -461,6 +461,32 @@ static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) 
 
 # -- Step 8: Add Gas Nebula Hazard Nodes --
 
+static func _has_safe_path(
+	connections: Array[Array],
+	start: int,
+	end: int,
+	hazard_set: Dictionary
+) -> bool:
+	# BFS from start to end, avoiding nodes in hazard_set
+	var visited: Dictionary = {}
+	var queue: Array[int] = [start]
+	visited[start] = true
+
+	while queue.size() > 0:
+		var current: int = queue.pop_front()
+		if current == end:
+			return true
+		for neighbor: int in connections[current]:
+			if visited.has(neighbor):
+				continue
+			if hazard_set.has(neighbor):
+				continue
+			visited[neighbor] = true
+			queue.append(neighbor)
+
+	return false
+
+
 static func _add_gas_nebulae(
 	galaxy_data: GalaxyData,
 	rng: RandomNumberGenerator,
@@ -506,6 +532,19 @@ static func _add_gas_nebulae(
 		var hazard_id: int = candidates[i]["id"]
 		galaxy_data.hazard_nodes.append(hazard_id)
 		galaxy_data.nodes[hazard_id]["is_hazard"] = true
+
+	# Validate a non-hazard path exists between homeworlds; trim hazards if not
+	var hazard_set: Dictionary = {}
+	for haz_id: int in galaxy_data.hazard_nodes:
+		hazard_set[haz_id] = true
+
+	while galaxy_data.hazard_nodes.size() > 0:
+		if _has_safe_path(connections, player_home, enemy_home, hazard_set):
+			break
+		# Remove last-added hazard and retry
+		var removed_id: int = galaxy_data.hazard_nodes.pop_back()
+		galaxy_data.nodes[removed_id]["is_hazard"] = false
+		hazard_set.erase(removed_id)
 
 
 # -- Fallback: Load Hardcoded Galaxy --
