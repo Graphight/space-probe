@@ -10,13 +10,14 @@ var research_terminal: ResearchTerminal
 func _ready() -> void:
 	if not AudioManager.is_ambient_playing():
 		AudioManager.play_ambient(AMBIENT_MENU)
-	var loaded_settings := Settings.new()
-	TerminalColors.recalculate(loaded_settings.color_palette)
+	TerminalColors.recalculate(SettingsBus.color_palette)
 
 	theme = TerminalTheme.create_theme()
 	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	_setup_crt_effect()
+
+	SettingsBus.palette_changed.connect(_on_palette_changed)
 
 	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
@@ -88,6 +89,10 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 
+func _on_palette_changed(_palette: String) -> void:
+	_refresh_theme()
+
+
 func _setup_crt_effect() -> void:
 	var crt_layer := CanvasLayer.new()
 	crt_layer.layer = 100
@@ -95,10 +100,10 @@ func _setup_crt_effect() -> void:
 	crt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	crt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var menu_material: ShaderMaterial = preload("res://components/shaders/crt_material_menu.tres").duplicate()
-	crt_rect.material = menu_material
+	var crt_material: ShaderMaterial = preload("res://components/shaders/crt_material.tres").duplicate()
+	crt_rect.material = crt_material
 	crt_layer.add_child(crt_rect)
 	add_child(crt_layer)
 
-	var crt_controller := CRTMenuController.new(menu_material)
+	var crt_controller := CRTMenuController.new(crt_material)
 	add_child(crt_controller)
