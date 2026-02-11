@@ -359,42 +359,86 @@ func _on_node_right_clicked(id: int) -> void:
 	if all_selected.is_empty():
 		return
 
-	# Find probes that can actually move to target
-	var movable_probes: Array[Area2D] = []
-	for probe in all_selected:
-		if probe.state != probe.State.IDLE:
-			continue
-		if probe.current_node_id == id:
-			continue
-		if not galaxy.are_nodes_connected(probe.current_node_id, id):
-			continue
-		movable_probes.append(probe)
+	var shift_held: bool = Input.is_key_pressed(KEY_SHIFT)
 
-	if movable_probes.is_empty():
+	# Check for cancel: right-click on current position or queue tail clears queue
+	var any_cancelled: bool = false
+	for probe in all_selected:
+		var should_cancel: bool = false
+		if probe.state == probe.State.IDLE and probe.current_node_id == id:
+			should_cancel = true
+		elif probe.get_queue_tail() == id:
+			should_cancel = true
+
+		if should_cancel:
+			probe.clear_queue()
+			any_cancelled = true
+
+	if any_cancelled:
+		return
+
+	# Find probes that can queue/move to target
+	var actionable_probes: Array[Area2D] = []
+	for probe in all_selected:
+		if shift_held:
+			# Shift+click: queue append mode
+			var source_node: int = probe.get_queue_tail()
+			if source_node == id:
+				continue
+			if not galaxy.are_nodes_connected(source_node, id):
+				continue
+			# Queue only through player-owned nodes (prevents auto-pathing into ambushes)
+			var target_owner: Faction = galaxy.get_node_owner(id)
+			if target_owner != player:
+				continue
+			actionable_probes.append(probe)
+		else:
+			# Regular click: must be IDLE, will start immediate movement
+			if probe.state != probe.State.IDLE:
+				continue
+			if probe.current_node_id == id:
+				continue
+			if not galaxy.are_nodes_connected(probe.current_node_id, id):
+				continue
+			actionable_probes.append(probe)
+
+	if actionable_probes.is_empty():
 		AudioManager.play_sfx(SFX_ERROR)
 		return
 
 	var nodes_to_reposition: Array[int] = []
-	var target_pos: Vector2 = galaxy.get_node_position(id)
 
-	for probe in movable_probes:
-		var current_id: int = probe.current_node_id
+	for probe in actionable_probes:
+		if shift_held:
+			# Append to queue
+			probe.append_to_queue(id)
+			# If probe is IDLE, start moving
+			if probe.state == probe.State.IDLE:
+				var current_id: int = probe.current_node_id
+				_start_probe_movement(probe)
+				if current_id not in nodes_to_reposition:
+					nodes_to_reposition.append(current_id)
+		else:
+			# Regular click: clear queue, handle retreat, start movement
+			var current_id: int = probe.current_node_id
 
-		# Handle retreat - take parting damage if leaving combat
-		if combat_system.is_node_contested(current_id):
-			var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
-			var enemy_s: int = enemy_stats["strength"]
-			var player_d: int = probe.defence
-			var parting_damage := maxi(enemy_s - player_d, 1)
-			probe.take_damage(parting_damage)
+			# Handle retreat - take parting damage if leaving combat
+			if combat_system.is_node_contested(current_id):
+				var enemy_stats: Dictionary = combat_system.get_pooled_stats(current_id, enemy)
+				var enemy_s: int = enemy_stats["strength"]
+				var player_d: int = probe.defence
+				var parting_damage := maxi(enemy_s - player_d, 1)
+				probe.take_damage(parting_damage)
 
-			if not is_instance_valid(probe) or not probe.is_alive():
-				continue
+				if not is_instance_valid(probe) or not probe.is_alive():
+					continue
 
-		probe.move_to_node(target_pos, id, galaxy.get_travel_duration(current_id, id, probe.speed_multiplier))
+			probe.clear_queue()
+			probe.append_to_queue(id)
+			_start_probe_movement(probe)
 
-		if current_id not in nodes_to_reposition:
-			nodes_to_reposition.append(current_id)
+			if current_id not in nodes_to_reposition:
+				nodes_to_reposition.append(current_id)
 
 	_update_visibility()
 	galaxy.clear_connection_highlights(visibility_system)
@@ -402,6 +446,18 @@ func _on_node_right_clicked(id: int) -> void:
 	for node_id in nodes_to_reposition:
 		_reposition_probes(node_id)
 		_update_node_display(node_id)
+
+
+func _start_probe_movement(probe: Probe) -> void:
+	if probe.movement_queue.is_empty():
+		return
+	if probe.state != probe.State.IDLE:
+		return
+
+	var next_node: int = probe.pop_queue_front()
+	var target_pos: Vector2 = galaxy.get_node_position(next_node)
+	var duration: float = galaxy.get_travel_duration(probe.current_node_id, next_node, probe.speed_multiplier)
+	probe.move_to_node(target_pos, next_node, duration)
 
 
 func _on_probe_arrived(probe: Area2D, id: int) -> void:

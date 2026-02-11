@@ -38,6 +38,7 @@ var ability_cooldowns: Dictionary = {}  # ability_id -> time_remaining
 var active_abilities: Dictionary = {}   # ability_id -> time_remaining
 var carrying_wormhole: bool = false
 var movement_queue: Array[int] = []  # queued node_ids for multi-hop movement
+var pending_destination: int = -1  # node_id we're currently moving toward (-1 if IDLE)
 
 
 static func get_cost(type: ProbeType) -> int:
@@ -172,6 +173,7 @@ func move_to_node(target_pos: Vector2, node_id: int, duration: float) -> void:
 		return
 
 	current_node_id = -1
+	pending_destination = node_id
 	state = State.MOVING
 	_spawn_engine_trail()
 
@@ -190,6 +192,7 @@ func _spawn_engine_trail() -> void:
 
 func _on_arrival(node_id: int) -> void:
 	current_node_id = node_id
+	pending_destination = -1
 	state = State.IDLE
 	arrived.emit(self, node_id)
 
@@ -239,9 +242,11 @@ func has_queued_movement() -> bool:
 
 
 func get_queue_tail() -> int:
-	if movement_queue.is_empty():
-		return current_node_id
-	return movement_queue[-1]
+	if not movement_queue.is_empty():
+		return movement_queue[-1]
+	if state == State.MOVING:
+		return pending_destination
+	return current_node_id
 
 
 func pop_queue_front() -> int:
