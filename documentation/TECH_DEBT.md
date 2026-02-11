@@ -24,3 +24,4 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Nebulae block off all chokepoints~~ - Fixed: `_add_gas_nebulae()` now validates a non-hazard path exists between homeworlds via BFS, removes nebulae until safe path exists
 - [x] ~~Relay Stations lack purpose~~ - Fixed: relays now extend station build range (added `has_faction_relay()` check in `can_build_station()`)
 - [x] ~~The play next map options doesn't include dense nebula even when unlocked~~ - Fixed: case mismatch (`"DENSE_NEBULA"` vs `"dense_nebula"`), also refactored to dropdown with RANDOM option
+- [ ] In massive fights (100v100) only one unit dies at a time on the weaker side, they should be carnage, we might need to implement splash damage hitting more than just the front of stack unit
