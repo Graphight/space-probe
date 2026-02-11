@@ -91,25 +91,20 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 func score_stay(probe: Area2D, node_id: int) -> float:
 	var score: float = 0.0
 
-	# Station presence - strong incentive to hold and defend
+	# Station presence - only defend when there's actual threat nearby
 	if galaxy.has_faction_station(node_id, faction):
-		score += 1.5
+		var threat_here: float = get_enemy_power(node_id)
+		var threat_adjacent: float = _get_adjacent_enemy_power(node_id)
+		if threat_here > 0 or threat_adjacent > 0:
+			score += 1.5
 
-	# Resource extraction value (scale 0-0.8 based on available resources)
+	# Resource extraction value (scale 0-0.5 based on available resources)
 	var resources: float = galaxy.get_node_resources(node_id)
 	var max_res: float = galaxy.get_node_max_resources(node_id)
 	if max_res > 0:
-		score += (resources / max_res) * 0.8
-
-	# Frontline defense - hold if adjacent to enemy territory
-	for connected_id: int in galaxy.get_connections(node_id):
-		var owner: Faction = galaxy.get_node_owner(connected_id)
-		if owner != null and owner != faction:
-			score += 0.3
-			break
+		score += (resources / max_res) * 0.5
 
 	# Home defense - incentive to stay near (but not AT) home during threat
-	# Probes at home don't need extra incentive - they're already there
 	if _cached_home_threat > 0.0:
 		var home_id: int = faction.home_node_id
 		var hops_to_home: int = galaxy.get_hop_distance(node_id, home_id)
