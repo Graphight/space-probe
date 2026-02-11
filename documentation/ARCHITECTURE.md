@@ -223,7 +223,7 @@ static func get_cost(type: ProbeType) -> int
 func initialise(f: Faction, start_node_id: int, type: ProbeType = ProbeType.SCOUT, unlocks: Dictionary = {})
 func _apply_unlocks(unlocks: Dictionary)  # Applies stat modifiers from research
 func move_to_node(target_pos, node_id, duration)  # duration is required (no default)
-func take_damage(amount: int)
+func take_damage(amount: int) -> int  # Returns overkill damage for cascade
 ```
 
 Probes are rendered via `_draw()` using vector shapes (no sprites). Scouts are diamond-shaped with sensor lines; fighters are triangles with wing extensions. Color indicates faction (TerminalColors.PHOSPHOR_BRIGHT for player, ACCENT_DANGER for enemy).
@@ -246,11 +246,11 @@ var defence: int
 static func get_cost() -> int
 func _init(f: Faction, nid: int, unlocks: Dictionary = {})
 func _apply_unlocks(unlocks: Dictionary)  # Applies stat modifiers from research
-func take_damage(amount: int)
+func take_damage(amount: int) -> int  # Returns 0 (station is terminal in cascade)
 func is_alive() -> bool
 ```
 
-Stations are lightweight data objects tracked in Galaxy's `node_stations` dictionary. They are not scene nodes -- their visual representation is handled by GalaxyNode texture swapping (station_A.png for player-built, station_B.png for homeworlds). Stations participate in combat by pooling their strength/defence with friendly probes, but are targeted last (all probes die before station takes damage). Destroyed at 0 HP, node reverts to neutral.
+Stations are lightweight data objects tracked in Galaxy's `node_stations` dictionary. They are not scene nodes -- their visual representation is handled by GalaxyNode texture swapping (station_A.png for player-built, station_B.png for homeworlds). Stations participate in combat by pooling their strength/defence with friendly probes. Damage cascades through the probe stack first; excess damage (overkill) flows into the station in the same tick. Destroyed at 0 HP, node reverts to neutral.
 
 ### Relay (RefCounted)
 
@@ -604,8 +604,11 @@ Galaxy.add_station(..., unlocks)
 - `station_armor`: +2 max_hp, +2 hp for stations
 - `formation_tactics`: Enables damage rotation in combat (asymmetric - only applies to faction with unlock)
 
+**Combat System - Overkill Cascade:**
+Damage cascades through probes in stack order -- excess damage from killing one probe flows to the next, and eventually to the station. This makes large battles resolve quickly.
+
 **Combat System - Formation Tactics:**
-Without formation_tactics, probes are focus-fired (same probe takes all damage until dead). With the unlock, probes are sorted by HP each tick so the healthiest absorbs damage, spreading damage across the stack. This is checked per-faction via `player_unlocks` and `enemy_unlocks` dictionaries in CombatSystem.
+Without formation_tactics, probes take damage in arbitrary order. With the unlock, probes are sorted by HP each tick so healthiest absorbs damage first. This causes overkill to "chunk up" in tankier units, potentially leaving weaker units alive longer. This is checked per-faction via `player_unlocks` and `enemy_unlocks` dictionaries in CombatSystem.
 
 ### RunStats (RefCounted)
 

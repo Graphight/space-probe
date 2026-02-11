@@ -117,8 +117,8 @@ text = "> COMBAT"
 layout_mode = 2
 text = "Combat triggers when opposing forces share a node.
 Damage dealt = attacker STR - defender DEF (min 1).
-Weakest probe takes all damage until destroyed.
-Stations only take hits when no friendly probes remain.
+Excess damage cascades through your probe stack.
+Stations absorb overflow after all probes die.
 
 Retreat: Moving out of combat costs parting damage.
 You take one hit based on enemy STR before escaping."

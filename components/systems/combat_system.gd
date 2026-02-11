@@ -84,7 +84,7 @@ func _on_timer_timeout() -> void:
 
 func _apply_cascade_damage(damage: int, probes: Array, station: Station) -> void:
 	var remaining := damage
-	for probe in probes:
+	for probe: Probe in probes:
 		if remaining <= 0:
 			break
 		remaining = probe.take_damage(remaining)
