@@ -419,6 +419,10 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 	if probe.faction == player:
 		_update_visibility()
+		# Auto-pickup wormhole endpoint if marked
+		if galaxy.has_wormhole_origin(id) and galaxy.get_probe_wormhole_origin(probe) < 0:
+			galaxy.pickup_wormhole_endpoint(probe, id)
+			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.6)
 	else:
 		ai_visibility_system.update_visibility(galaxy, enemy)
 		probe.visible = visibility_system.is_visible(id)
