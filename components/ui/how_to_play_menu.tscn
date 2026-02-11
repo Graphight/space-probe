@@ -82,7 +82,9 @@ layout_mode = 2
 text = "Left-click node: Select all probes at node
 Left-click probe: Select single probe
 Double-click node: Select station
-Right-click: Move selected probes to adjacent node
+Right-click: Move to adjacent node
+Shift+Right-click: Queue movement (friendly nodes only)
+Right-click current/queued: Cancel queue
 Shift/Ctrl-click: Add to / toggle selection
 WASD/Arrow keys: Pan camera
 Scroll wheel: Zoom

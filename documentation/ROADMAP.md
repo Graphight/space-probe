@@ -361,23 +361,25 @@
 
 ---
 
-## Phase 19: Movement Improvements [PLANNED]
+## Phase 19: Movement Improvements [COMPLETE]
 
 **Goal:** Quality-of-life improvements for unit movement without compromising tactical depth.
 
-- [ ] Route Planning (research unlock): Shift+right-click queues movement to next hop
-  - Only valid through friendly-owned nodes
+- [x] Route Planning: Shift+right-click queues movement to next hop
+  - Only valid through player-owned nodes (prevents auto-pathing into ambushes)
   - Regular right-click overwrites entire queue
-  - Visual: dotted line showing queued path
+  - Visual: offset line showing queued path (avoids overlapping connections)
   - Queue clears if any node in path becomes contested/enemy
-- [ ] Movement internally always uses a queue (check for empty list)
-- [ ] Cancel mechanism: right-click on current position/destination clears queue
+- [x] Movement internally always uses a queue
+- [x] Cancel mechanism: right-click on current position or queue tail clears queue
+- [x] Queue feedback: soft click sound and expanding ring effect on target node
 
 **Design decisions:**
 - One-hop-at-a-time constraint preserved: queuing is convenience, not pathfinding
-- Friendly-only restriction prevents auto-pathing into ambushes
-- Research unlock means early game retains manual movement (tactical tension)
+- Friendly-only restriction prevents auto-pathing into enemy territory
+- Always available (not research-gated) for immediate QoL benefit
 - Queue overwrites on regular right-click (simple mental model, no append confusion)
+- Visual line offset from connections to avoid overlap and improve readability
 
 ---
 
