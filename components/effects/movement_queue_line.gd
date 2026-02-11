@@ -18,18 +18,7 @@ func _init(probe: Probe, galaxy: Node) -> void:
 
 func _ready() -> void:
 	_probe.queue_changed.connect(_on_queue_changed)
-	# Dash shader disabled for debugging - using solid line
-	# _setup_dash_material()
 	_rebuild_line()
-
-
-func _setup_dash_material() -> void:
-	var shader := preload("res://components/shaders/animated_dash.gdshader")
-	var mat := ShaderMaterial.new()
-	mat.shader = shader
-	mat.set_shader_parameter("dash_scale", 6.0)
-	mat.set_shader_parameter("phase", 0.0)
-	material = mat
 
 
 func _process(_delta: float) -> void:
