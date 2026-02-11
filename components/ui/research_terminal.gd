@@ -30,6 +30,8 @@ func _ready() -> void:
 
 	_manual_panel = ResearchManualPanel.new()
 
+	SettingsBus.palette_changed.connect(_on_palette_changed)
+
 
 func populate(progression: MetaProgression) -> void:
 	meta_progression = progression
@@ -44,6 +46,10 @@ func _refresh_theme() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/MarginContainer/VBoxContainer/Header/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	currency_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
+
+
+func _on_palette_changed(_palette: String) -> void:
+	_refresh_theme()
 
 
 func _update_currency() -> void:

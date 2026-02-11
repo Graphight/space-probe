@@ -17,6 +17,8 @@ func _ready() -> void:
 
 	UISounds.connect_button($Panel/VBoxContainer/BackButton)
 
+	SettingsBus.palette_changed.connect(_on_palette_changed)
+
 
 func _on_visibility_changed() -> void:
 	if visible:
@@ -61,6 +63,11 @@ func _style_labels() -> void:
 			var label := child as Label
 			if label.text.begins_with(">"):
 				label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+
+
+func _on_palette_changed(_palette: String) -> void:
+	theme = TerminalTheme.create_theme()
+	_style_labels()
 
 
 func _on_back_pressed() -> void:

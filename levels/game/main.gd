@@ -89,7 +89,6 @@ var pause_menu: PauseMenu
 # === LIFECYCLE ===
 
 func _ready() -> void:
-	var _settings := Settings.new()
 	meta_progression.load_from_disk()
 
 	_setup_crt_effect()

@@ -19,6 +19,8 @@ func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 
+	SettingsBus.palette_changed.connect(_on_palette_changed)
+
 	resume_button.pressed.connect(_on_resume_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
 	how_to_play_button.pressed.connect(_on_how_to_play_pressed)
@@ -82,6 +84,10 @@ func _on_how_to_play_closed() -> void:
 func _refresh_theme() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+
+
+func _on_palette_changed(_palette: String) -> void:
+	_refresh_theme()
 
 
 func _on_quit_pressed() -> void:
