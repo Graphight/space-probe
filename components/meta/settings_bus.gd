@@ -63,6 +63,7 @@ func _apply_bus_volume(bus_idx: int, linear: float) -> void:
 func set_color_palette(palette: String) -> void:
 	if palette in PALETTE_OPTIONS:
 		color_palette = palette
+		TerminalColors.recalculate(palette)
 		palette_changed.emit(palette)
 		save_to_disk()
 

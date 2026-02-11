@@ -108,6 +108,12 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 4
 
+[node name="PaletteNote" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "(REQUIRES NEW GAME)"
+horizontal_alignment = 1
+
 [node name="Spacer2" type="Control" parent="Panel/VBoxContainer"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2

@@ -27,6 +27,7 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	$Panel/VBoxContainer/PaletteNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
 	master_volume_slider.value = SettingsBus.master_volume
 	sfx_volume_slider.value = SettingsBus.sfx_volume
@@ -117,9 +118,9 @@ func _on_test_pressed() -> void:
 
 
 func _apply_palette() -> void:
-	TerminalColors.recalculate(SettingsBus.color_palette)
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	$Panel/VBoxContainer/PaletteNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
 
 func _setup_window_mode_options() -> void:
