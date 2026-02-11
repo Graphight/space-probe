@@ -253,11 +253,17 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if pause_menu.visible:
-			pause_menu.hide_menu()
-		elif not game_session.is_game_over():
-			pause_menu.show_menu()
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_ESCAPE:
+				if pause_menu.visible:
+					pause_menu.hide_menu()
+				elif not game_session.is_game_over():
+					pause_menu.show_menu()
+			KEY_F1:
+				if OS.is_debug_build():
+					player.metal += 100
+					_update_ui()
 		return
 
 	if game_session.is_game_over() or get_tree().paused:
