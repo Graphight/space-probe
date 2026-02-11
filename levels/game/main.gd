@@ -27,6 +27,7 @@ const SFX_DISCOVERY := [
 	preload("res://assets/audio/confirmation_003.ogg"),
 	preload("res://assets/audio/confirmation_004.ogg"),
 ]
+const SFX_QUEUE := preload("res://assets/audio/click_002.ogg")
 const DISCOVERY_DELAY := 0.5
 
 const AMBIENT_GAMEPLAY: Array[AudioStream] = [
@@ -411,10 +412,12 @@ func _on_node_right_clicked(id: int) -> void:
 
 	var nodes_to_reposition: Array[int] = []
 
+	var queued_any: bool = false
 	for probe in actionable_probes:
 		if shift_held:
 			# Append to queue
 			probe.append_to_queue(id)
+			queued_any = true
 			# If probe is IDLE, start moving
 			if probe.state == probe.State.IDLE:
 				var current_id: int = probe.current_node_id
@@ -442,6 +445,12 @@ func _on_node_right_clicked(id: int) -> void:
 
 			if current_id not in nodes_to_reposition:
 				nodes_to_reposition.append(current_id)
+
+	# Queue feedback: soft click sound and expanding ring at target
+	if queued_any:
+		AudioManager.play_sfx(SFX_QUEUE, 0.5, -12.0)
+		var ring := QueueRingEffect.new(galaxy.get_node_position(id))
+		galaxy.add_child(ring)
 
 	_update_visibility()
 	galaxy.clear_connection_highlights(visibility_system)
