@@ -89,8 +89,11 @@ func can_use_ability(unit: Variant, ability_id: String) -> bool:
 
 	var ability: Dictionary = ABILITIES[ability_id]
 
-	# Check unlock
-	if not unlocks.get(ability_id, false):
+	# Check unlock (deploy_wormhole uses wormhole_construction research)
+	var unlock_key: String = ability_id
+	if ability_id == "deploy_wormhole":
+		unlock_key = "wormhole_construction"
+	if not unlocks.get(unlock_key, false):
 		return false
 
 	# Check unit type matches
@@ -193,6 +196,8 @@ func _unit_matches_type(unit: Variant, type_name: String) -> bool:
 			return unit is Probe and unit.probe_type == Probe.ProbeType.FIGHTER
 		"station":
 			return unit is Station
+		"probe":
+			return unit is Probe
 	return false
 
 

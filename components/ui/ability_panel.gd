@@ -122,8 +122,11 @@ func _update_ability_display(ability_id: String) -> void:
 		cooldown_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 		return
 
-	# Check if ability is unlocked
-	if not ability_system.unlocks.get(ability_id, false):
+	# Check if ability is unlocked (deploy_wormhole uses wormhole_construction)
+	var unlock_key: String = ability_id
+	if ability_id == "deploy_wormhole":
+		unlock_key = "wormhole_construction"
+	if not ability_system.unlocks.get(unlock_key, false):
 		hotkey_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 		name_label.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 		cooldown_label.text = "LOCKED"
