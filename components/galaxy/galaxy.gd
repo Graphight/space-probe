@@ -34,6 +34,9 @@ var _wormhole_materials: Dictionary = {}  # pair_key -> ShaderMaterial
 var _wormhole_particles: Dictionary = {}  # pair_key -> WormholeParticles
 var _wormhole_phase: float = 0.0
 var _wormhole_shader: Shader = preload("res://components/shaders/animated_dash.gdshader")
+var wormhole_origins: Dictionary = {}      # node_id -> true (pending pickup)
+var probe_wormhole_cargo: Dictionary = {}  # probe -> origin_node_id
+var player_wormholes: Array = []           # [[node_a, node_b], ...]
 
 @onready var connections_container := $Connections
 @onready var nodes_container := $Nodes
@@ -431,6 +434,111 @@ func _make_pair_key(a: int, b: int) -> String:
 	if a < b:
 		return "%d-%d" % [a, b]
 	return "%d-%d" % [b, a]
+
+
+# -- Wormhole Construction --
+
+func mark_wormhole_origin(node_id: int) -> void:
+	wormhole_origins[node_id] = true
+	if node_id in node_instances:
+		node_instances[node_id].has_wormhole_origin = true
+		node_instances[node_id].queue_redraw()
+
+
+func has_wormhole_origin(node_id: int) -> bool:
+	return wormhole_origins.has(node_id)
+
+
+func clear_wormhole_origin(node_id: int) -> void:
+	wormhole_origins.erase(node_id)
+	if node_id in node_instances:
+		node_instances[node_id].has_wormhole_origin = false
+		node_instances[node_id].queue_redraw()
+
+
+func pickup_wormhole_endpoint(probe: Area2D, node_id: int) -> void:
+	if not wormhole_origins.has(node_id):
+		return
+	wormhole_origins.erase(node_id)
+	probe_wormhole_cargo[probe] = node_id
+	probe.carrying_wormhole = true
+	probe.queue_redraw()
+	if node_id in node_instances:
+		node_instances[node_id].has_wormhole_origin = false
+		node_instances[node_id].queue_redraw()
+
+
+func get_probe_wormhole_origin(probe: Area2D) -> int:
+	return probe_wormhole_cargo.get(probe, -1)
+
+
+func clear_probe_wormhole_cargo(probe: Area2D) -> void:
+	probe_wormhole_cargo.erase(probe)
+
+
+func return_wormhole_to_origin(probe: Area2D) -> void:
+	var origin_id: int = probe_wormhole_cargo.get(probe, -1)
+	if origin_id < 0:
+		return
+	probe_wormhole_cargo.erase(probe)
+	# Only return if origin station still exists
+	if node_stations.get(origin_id) != null:
+		wormhole_origins[origin_id] = true
+		if origin_id in node_instances:
+			node_instances[origin_id].has_wormhole_origin = true
+			node_instances[origin_id].queue_redraw()
+
+
+func add_player_wormhole(origin_id: int, dest_id: int) -> void:
+	# Add to graph connections
+	node_data[origin_id]["connections"].append(dest_id)
+	node_data[dest_id]["connections"].append(origin_id)
+
+	# Track as player wormhole
+	player_wormholes.append([origin_id, dest_id])
+
+	# Register as wormhole for visuals
+	var key := _make_pair_key(origin_id, dest_id)
+	_wormhole_keys[key] = true
+
+	# Create visual connection
+	var from_pos: Vector2 = node_data[origin_id]["position"]
+	var to_pos: Vector2 = node_data[dest_id]["position"]
+	var line := _create_connection_line(from_pos, to_pos, true, key)
+	connection_lines[key] = line
+	connection_nodes[key] = [origin_id, dest_id]
+
+	# Recompute hop distances
+	_compute_hop_distances()
+
+
+func remove_player_wormholes_at(node_id: int) -> void:
+	var to_remove: Array = []
+	for pair: Array in player_wormholes:
+		if pair[0] == node_id or pair[1] == node_id:
+			to_remove.append(pair)
+
+	for pair: Array in to_remove:
+		player_wormholes.erase(pair)
+		var key := _make_pair_key(pair[0], pair[1])
+
+		# Remove from graph connections
+		node_data[pair[0]]["connections"].erase(pair[1])
+		node_data[pair[1]]["connections"].erase(pair[0])
+
+		# Remove visual
+		if key in connection_lines:
+			connection_lines[key].queue_free()
+			connection_lines.erase(key)
+		if key in _wormhole_particles:
+			_wormhole_particles[key].queue_free()
+			_wormhole_particles.erase(key)
+		_wormhole_keys.erase(key)
+		_wormhole_materials.erase(key)
+		connection_nodes.erase(key)
+
+	if to_remove.size() > 0:
+		_compute_hop_distances()
 
 
 func _create_connection_line(from_pos: Vector2, to_pos: Vector2, is_wormhole: bool = false, pair_key: String = "") -> Line2D:

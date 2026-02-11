@@ -17,6 +17,7 @@ var node_id: int = -1
 var is_homeworld: bool = false
 var has_station: bool = false
 var has_relay: bool = false
+var has_wormhole_origin: bool = false
 var is_hazard: bool = false
 var station_selected: bool = false
 var relay_faction_color: Color = Color.WHITE
@@ -68,6 +69,21 @@ func _draw() -> void:
 
 	if has_relay:
 		_draw_relay()
+
+	if has_wormhole_origin:
+		_draw_wormhole_origin()
+
+
+func _draw_wormhole_origin() -> void:
+	# Pulsing cyan ring indicating wormhole endpoint ready for pickup
+	var radius := 20.0
+	_draw_circle_outline(Vector2.ZERO, radius, TerminalColors.ACCENT_WORMHOLE, 2.0)
+	# Inner dashed effect
+	for i in 8:
+		var angle := i * TAU / 8
+		var start := Vector2(cos(angle), sin(angle)) * (radius - 4)
+		var end := Vector2(cos(angle), sin(angle)) * (radius + 4)
+		draw_line(start, end, TerminalColors.ACCENT_WORMHOLE * 0.6, 1.5, true)
 
 
 func _draw_homeworld() -> void:

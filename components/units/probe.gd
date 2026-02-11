@@ -35,6 +35,7 @@ var max_hp: int = 3
 
 var ability_cooldowns: Dictionary = {}  # ability_id -> time_remaining
 var active_abilities: Dictionary = {}   # ability_id -> time_remaining
+var carrying_wormhole: bool = false
 
 
 static func get_cost(type: ProbeType) -> int:
@@ -65,6 +66,10 @@ func _draw() -> void:
 			_draw_scout(color)
 		ProbeType.FIGHTER:
 			_draw_fighter(color)
+
+	# Wormhole cargo indicator
+	if carrying_wormhole:
+		draw_arc(Vector2.ZERO, 14, 0, TAU, 16, TerminalColors.ACCENT_WORMHOLE, 2.0)
 
 
 func _draw_scout(color: Color) -> void:

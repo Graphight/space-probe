@@ -60,6 +60,7 @@ var game_start_time: float = 0.0
 @onready var build_fighter_button := $UI/TerminalPanel/VBoxContainer/BuildFighterButton
 @onready var build_station_button := $UI/TerminalPanel/VBoxContainer/BuildStationButton
 @onready var build_relay_button := $UI/TerminalPanel/VBoxContainer/BuildRelayButton
+@onready var mark_wormhole_button := $UI/TerminalPanel/VBoxContainer/MarkWormholeButton
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var enemy_ai := $EnemyAI
@@ -217,6 +218,7 @@ func _ready() -> void:
 	build_fighter_button.pressed.connect(_on_build_fighter_pressed)
 	build_station_button.pressed.connect(_on_build_station_pressed)
 	build_relay_button.pressed.connect(_on_build_relay_pressed)
+	mark_wormhole_button.pressed.connect(_on_mark_wormhole_pressed)
 	_setup_build_tooltips()
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_quit_to_menu)
@@ -580,6 +582,31 @@ func _on_build_relay_pressed() -> void:
 	_update_ui()
 
 
+const WORMHOLE_COST := 50
+
+func _on_mark_wormhole_pressed() -> void:
+	if game_session.is_game_over():
+		return
+	if not meta_progression.is_unlocked("wormhole_construction"):
+		return
+	if not player.can_afford(WORMHOLE_COST):
+		return
+
+	var station_id: int = probe_manager.selected_station_node
+	if station_id < 0:
+		AudioManager.play_sfx(SFX_ERROR)
+		return
+	if galaxy.has_wormhole_origin(station_id):
+		AudioManager.play_sfx(SFX_ERROR)
+		return
+
+	UISounds.play_click()
+	player.spend(WORMHOLE_COST)
+	galaxy.mark_wormhole_origin(station_id)
+	_update_node_display(station_id)
+	_update_ui()
+
+
 # === COMBAT ===
 
 func _on_combat_started(node_id: int) -> void:
@@ -786,6 +813,17 @@ func _update_ui() -> void:
 			can_build_relay = galaxy.can_build_relay(selected.current_node_id, player)
 		build_relay_button.text = "> BUILD_RELAY (%d) [%d/%d]" % [relay_cost, relay_count, galaxy.MAX_RELAYS_PER_FACTION]
 		build_relay_button.disabled = not can_build_relay or not player.can_afford(relay_cost)
+
+	# Wormhole button - only visible when unlocked
+	var wormhole_unlocked: bool = meta_progression.is_unlocked("wormhole_construction")
+	mark_wormhole_button.visible = wormhole_unlocked
+	if wormhole_unlocked:
+		var can_mark := false
+		var selected_station_id: int = probe_manager.selected_station_node
+		if selected_station_id >= 0:
+			can_mark = not galaxy.has_wormhole_origin(selected_station_id)
+		mark_wormhole_button.text = "> MARK_WORMHOLE (%d)" % WORMHOLE_COST
+		mark_wormhole_button.disabled = not can_mark or not player.can_afford(WORMHOLE_COST)
 
 
 func _update_hold_progress_ui() -> void:

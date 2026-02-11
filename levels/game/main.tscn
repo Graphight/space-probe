@@ -61,6 +61,10 @@ text = "> STATION (35)"
 layout_mode = 2
 text = "> RELAY (12)"
 
+[node name="MarkWormholeButton" type="Button" parent="UI/TerminalPanel/VBoxContainer"]
+layout_mode = 2
+text = "> MARK_WORMHOLE (50)"
+
 [node name="HoldProgressLabel" type="Label" parent="UI/TerminalPanel/VBoxContainer"]
 visible = false
 layout_mode = 2
