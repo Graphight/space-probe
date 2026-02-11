@@ -108,11 +108,12 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 			score += 0.3
 			break
 
-	# Home defense - if already near home during threat, stay put
+	# Home defense - incentive to stay near (but not AT) home during threat
+	# Probes at home don't need extra incentive - they're already there
 	if _cached_home_threat > 0.0:
 		var home_id: int = faction.home_node_id
 		var hops_to_home: int = galaxy.get_hop_distance(node_id, home_id)
-		if hops_to_home <= 2:
+		if hops_to_home > 0 and hops_to_home <= 2:
 			score += _cached_home_threat * (3 - hops_to_home)
 
 	return score
