@@ -5,57 +5,103 @@ signal closed
 
 const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 
-@onready var master_volume_slider: HSlider = $Panel/VBoxContainer/MasterVolumeSlider
-@onready var master_volume_label: Label = $Panel/VBoxContainer/MasterVolumeLabel
-@onready var sfx_volume_slider: HSlider = $Panel/VBoxContainer/SFXVolumeSlider
-@onready var sfx_volume_label: Label = $Panel/VBoxContainer/SFXVolumeLabel
-@onready var ambient_volume_slider: HSlider = $Panel/VBoxContainer/AmbientVolumeSlider
-@onready var ambient_volume_label: Label = $Panel/VBoxContainer/AmbientVolumeLabel
-@onready var test_button: Button = $Panel/VBoxContainer/TestButton
-@onready var palette_option: OptionButton = $Panel/VBoxContainer/PaletteOption
-@onready var window_mode_option: OptionButton = $Panel/VBoxContainer/WindowModeOption
-@onready var resolution_option: OptionButton = $Panel/VBoxContainer/ResolutionOption
-@onready var resolution_label: Label = $Panel/VBoxContainer/ResolutionLabel
-@onready var ui_scale_option: OptionButton = $Panel/VBoxContainer/UIScaleOption
-@onready var crt_intensity_slider: HSlider = $Panel/VBoxContainer/CRTIntensitySlider
-@onready var crt_intensity_label: Label = $Panel/VBoxContainer/CRTIntensityLabel
-@onready var hum_bar_speed_slider: HSlider = $Panel/VBoxContainer/HumBarSpeedSlider
-@onready var hum_bar_speed_label: Label = $Panel/VBoxContainer/HumBarSpeedLabel
+# Tab buttons
+@onready var audio_tab_button: Button = $Panel/VBoxContainer/TabButtons/AudioTabButton
+@onready var visual_tab_button: Button = $Panel/VBoxContainer/TabButtons/VisualTabButton
+
+# Tab content containers
+@onready var audio_content: VBoxContainer = $Panel/VBoxContainer/AudioContent
+@onready var visual_content: VBoxContainer = $Panel/VBoxContainer/VisualContent
+
+# Audio controls
+@onready var master_volume_slider: HSlider = $Panel/VBoxContainer/AudioContent/MasterVolumeSlider
+@onready var master_volume_label: Label = $Panel/VBoxContainer/AudioContent/MasterVolumeLabel
+@onready var sfx_volume_slider: HSlider = $Panel/VBoxContainer/AudioContent/SFXVolumeSlider
+@onready var sfx_volume_label: Label = $Panel/VBoxContainer/AudioContent/SFXVolumeLabel
+@onready var ambient_volume_slider: HSlider = $Panel/VBoxContainer/AudioContent/AmbientVolumeSlider
+@onready var ambient_volume_label: Label = $Panel/VBoxContainer/AudioContent/AmbientVolumeLabel
+@onready var test_button: Button = $Panel/VBoxContainer/AudioContent/TestButton
+
+# Visual controls
+@onready var palette_option: OptionButton = $Panel/VBoxContainer/VisualContent/PaletteOption
+@onready var palette_note: Label = $Panel/VBoxContainer/VisualContent/PaletteNote
+@onready var crt_intensity_slider: HSlider = $Panel/VBoxContainer/VisualContent/CRTIntensitySlider
+@onready var crt_intensity_label: Label = $Panel/VBoxContainer/VisualContent/CRTIntensityLabel
+@onready var hum_bar_speed_slider: HSlider = $Panel/VBoxContainer/VisualContent/HumBarSpeedSlider
+@onready var hum_bar_speed_label: Label = $Panel/VBoxContainer/VisualContent/HumBarSpeedLabel
+@onready var window_mode_option: OptionButton = $Panel/VBoxContainer/VisualContent/WindowModeOption
+@onready var resolution_option: OptionButton = $Panel/VBoxContainer/VisualContent/ResolutionOption
+@onready var resolution_label: Label = $Panel/VBoxContainer/VisualContent/ResolutionLabel
+@onready var ui_scale_option: OptionButton = $Panel/VBoxContainer/VisualContent/UIScaleOption
+
 @onready var back_button: Button = $Panel/VBoxContainer/BackButton
 
 
 func _ready() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
-	$Panel/VBoxContainer/PaletteNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+	palette_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
+	# Tab button setup
+	audio_tab_button.pressed.connect(_on_audio_tab_pressed)
+	visual_tab_button.pressed.connect(_on_visual_tab_pressed)
+	UISounds.connect_button(audio_tab_button)
+	UISounds.connect_button(visual_tab_button)
+	_switch_tab("audio")
+
+	# Audio controls setup
 	master_volume_slider.value = SettingsBus.master_volume
 	sfx_volume_slider.value = SettingsBus.sfx_volume
 	ambient_volume_slider.value = SettingsBus.ambient_volume
+	_update_volume_labels()
+
+	master_volume_slider.value_changed.connect(_on_master_volume_changed)
+	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
+	ambient_volume_slider.value_changed.connect(_on_ambient_volume_changed)
+	test_button.pressed.connect(_on_test_pressed)
+
+	# Visual controls setup
 	crt_intensity_slider.value = SettingsBus.crt_intensity
 	hum_bar_speed_slider.value = SettingsBus.hum_bar_speed
-	_update_volume_labels()
 	_update_crt_labels()
 	_setup_palette_options()
 	_setup_window_mode_options()
 	_setup_resolution_options()
 	_setup_ui_scale_options()
 
-	master_volume_slider.value_changed.connect(_on_master_volume_changed)
-	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
-	ambient_volume_slider.value_changed.connect(_on_ambient_volume_changed)
 	crt_intensity_slider.value_changed.connect(_on_crt_intensity_changed)
 	hum_bar_speed_slider.value_changed.connect(_on_hum_bar_speed_changed)
-	test_button.pressed.connect(_on_test_pressed)
 	palette_option.item_selected.connect(_on_palette_selected)
 	window_mode_option.item_selected.connect(_on_window_mode_selected)
 	resolution_option.item_selected.connect(_on_resolution_selected)
 	ui_scale_option.item_selected.connect(_on_ui_scale_selected)
-	back_button.pressed.connect(_on_back_pressed)
 
+	back_button.pressed.connect(_on_back_pressed)
 	UISounds.connect_button(back_button)
 
 	SettingsBus.palette_changed.connect(_on_palette_changed_external)
+
+
+func _switch_tab(tab_name: String) -> void:
+	var is_audio := tab_name == "audio"
+	audio_content.visible = is_audio
+	visual_content.visible = not is_audio
+
+	# Style active tab bright, inactive dim
+	if is_audio:
+		audio_tab_button.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+		visual_tab_button.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+	else:
+		audio_tab_button.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+		visual_tab_button.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+
+
+func _on_audio_tab_pressed() -> void:
+	_switch_tab("audio")
+
+
+func _on_visual_tab_pressed() -> void:
+	_switch_tab("visual")
 
 
 func _setup_palette_options() -> void:
@@ -120,7 +166,12 @@ func _on_test_pressed() -> void:
 func _apply_palette() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
-	$Panel/VBoxContainer/PaletteNote.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+	palette_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+	# Re-apply tab styling
+	if audio_content.visible:
+		_switch_tab("audio")
+	else:
+		_switch_tab("visual")
 
 
 func _setup_window_mode_options() -> void:
