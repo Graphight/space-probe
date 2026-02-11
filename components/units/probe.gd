@@ -7,6 +7,7 @@ enum ProbeType { SCOUT, FIGHTER }
 signal arrived(probe: Area2D, node_id: int)
 signal clicked(probe: Area2D)
 signal died(probe: Area2D)
+signal queue_changed(probe: Area2D)
 
 const PROBE_STATS := {
 	ProbeType.SCOUT: {
@@ -36,6 +37,7 @@ var max_hp: int = 3
 var ability_cooldowns: Dictionary = {}  # ability_id -> time_remaining
 var active_abilities: Dictionary = {}   # ability_id -> time_remaining
 var carrying_wormhole: bool = false
+var movement_queue: Array[int] = []  # queued node_ids for multi-hop movement
 
 
 static func get_cost(type: ProbeType) -> int:
@@ -213,3 +215,38 @@ func die() -> void:
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+func queue_movement(node_ids: Array[int]) -> void:
+	movement_queue = node_ids.duplicate()
+	queue_changed.emit(self)
+
+
+func append_to_queue(node_id: int) -> void:
+	movement_queue.append(node_id)
+	queue_changed.emit(self)
+
+
+func clear_queue() -> void:
+	if movement_queue.is_empty():
+		return
+	movement_queue.clear()
+	queue_changed.emit(self)
+
+
+func has_queued_movement() -> bool:
+	return not movement_queue.is_empty()
+
+
+func get_queue_tail() -> int:
+	if movement_queue.is_empty():
+		return current_node_id
+	return movement_queue[-1]
+
+
+func pop_queue_front() -> int:
+	if movement_queue.is_empty():
+		return -1
+	var next_node: int = movement_queue.pop_front()
+	queue_changed.emit(self)
+	return next_node
