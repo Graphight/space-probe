@@ -29,6 +29,7 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 @onready var crt_intensity_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/CRTIntensityLabel
 @onready var hum_bar_speed_slider: HSlider = $Panel/MarginContainer/VBoxContainer/VisualContent/HumBarSpeedSlider
 @onready var hum_bar_speed_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/HumBarSpeedLabel
+@onready var static_burst_checkbox: CheckBox = $Panel/MarginContainer/VBoxContainer/VisualContent/StaticBurstCheckbox
 @onready var window_mode_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/WindowModeOption
 @onready var resolution_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/ResolutionOption
 @onready var resolution_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/ResolutionLabel
@@ -63,6 +64,7 @@ func _ready() -> void:
 	# Visual controls setup
 	crt_intensity_slider.value = SettingsBus.crt_intensity
 	hum_bar_speed_slider.value = SettingsBus.hum_bar_speed
+	static_burst_checkbox.button_pressed = SettingsBus.static_burst_enabled
 	_update_crt_labels()
 	_setup_palette_options()
 	_setup_window_mode_options()
@@ -71,6 +73,7 @@ func _ready() -> void:
 
 	crt_intensity_slider.value_changed.connect(_on_crt_intensity_changed)
 	hum_bar_speed_slider.value_changed.connect(_on_hum_bar_speed_changed)
+	static_burst_checkbox.toggled.connect(_on_static_burst_toggled)
 	palette_option.item_selected.connect(_on_palette_selected)
 	window_mode_option.item_selected.connect(_on_window_mode_selected)
 	resolution_option.item_selected.connect(_on_resolution_selected)
@@ -146,6 +149,10 @@ func _on_crt_intensity_changed(value: float) -> void:
 func _on_hum_bar_speed_changed(value: float) -> void:
 	SettingsBus.set_hum_bar_speed(value)
 	_update_crt_labels()
+
+
+func _on_static_burst_toggled(enabled: bool) -> void:
+	SettingsBus.set_static_burst_enabled(enabled)
 
 
 func _update_volume_labels() -> void:

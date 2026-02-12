@@ -28,6 +28,7 @@ var resolution: Vector2i = Vector2i(1920, 1080)
 # CRT effect
 var crt_intensity: float = 1.0
 var hum_bar_speed: float = 3.0
+var static_burst_enabled: bool = true
 
 
 func _ready() -> void:
@@ -125,7 +126,13 @@ func set_crt_intensity(value: float) -> void:
 
 
 func set_hum_bar_speed(value: float) -> void:
-	hum_bar_speed = clampf(value, 0.5, 10.0)
+	hum_bar_speed = clampf(value, 0.0, 10.0)
+	crt_settings_changed.emit()
+	save_to_disk()
+
+
+func set_static_burst_enabled(enabled: bool) -> void:
+	static_burst_enabled = enabled
 	crt_settings_changed.emit()
 	save_to_disk()
 
@@ -150,6 +157,7 @@ func save_to_disk() -> void:
 		"resolution_y": resolution.y,
 		"crt_intensity": crt_intensity,
 		"hum_bar_speed": hum_bar_speed,
+		"static_burst_enabled": static_burst_enabled,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -180,7 +188,8 @@ func load_from_disk() -> void:
 	ambient_volume = clampf(float(data.get("ambient_volume", 1.0)), 0.0, 1.0)
 	ui_scale = clampf(float(data.get("ui_scale", 1.0)), 0.5, 2.0)
 	crt_intensity = clampf(float(data.get("crt_intensity", 1.0)), 0.0, 1.0)
-	hum_bar_speed = clampf(float(data.get("hum_bar_speed", 3.0)), 0.5, 10.0)
+	hum_bar_speed = clampf(float(data.get("hum_bar_speed", 3.0)), 0.0, 10.0)
+	static_burst_enabled = bool(data.get("static_burst_enabled", true))
 
 	var loaded_palette: String = data.get("color_palette", "green")
 	if loaded_palette in PALETTE_OPTIONS:

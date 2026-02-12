@@ -31,6 +31,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not SettingsBus.static_burst_enabled:
+		return
 	_burst_timer += delta
 	if _burst_timer >= _next_burst_delay:
 		_trigger_burst()
