@@ -31,6 +31,7 @@ func _ready() -> void:
 	_manual_panel = ResearchManualPanel.new()
 
 	SettingsBus.palette_changed.connect(_on_palette_changed)
+	visibility_changed.connect(_on_visibility_changed)
 
 
 func populate(progression: MetaProgression) -> void:
@@ -50,6 +51,11 @@ func _refresh_theme() -> void:
 
 func _on_palette_changed(_palette: String) -> void:
 	_refresh_theme()
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		back_button.grab_focus()
 
 
 func _update_currency() -> void:
