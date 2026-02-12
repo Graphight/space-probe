@@ -104,6 +104,7 @@ func remove_from_selection(probe: Area2D) -> void:
 	if probe in selected_probes:
 		probe.set_selected(false)
 		selected_probes.erase(probe)
+		selection_changed.emit()
 
 
 func build_probe(type: Probe.ProbeType) -> bool:
