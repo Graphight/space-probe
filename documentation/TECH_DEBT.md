@@ -25,3 +25,4 @@ Items to address when convenient, not blocking progress.
 - [x] ~~Relay Stations lack purpose~~ - Fixed: relays now extend station build range (added `has_faction_relay()` check in `can_build_station()`)
 - [x] ~~The play next map options doesn't include dense nebula even when unlocked~~ - Fixed: case mismatch (`"DENSE_NEBULA"` vs `"dense_nebula"`), also refactored to dropdown with RANDOM option
 - [x] ~~In massive fights (100v100) only one unit dies at a time on the weaker side, they should be carnage, we might need to implement splash damage hitting more than just the front of stack unit~~ - Fixed: overkill damage now cascades through probe stack and into station
+- [ ] AI expansion pressure too low - players report trivial wins (under 3 minutes) via swarm tactics. Enemy "doesn't expand much." Phase 20 (AI Personalities) may address with aggressive variant, but baseline AI could use tuning.

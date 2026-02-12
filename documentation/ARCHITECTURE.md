@@ -445,6 +445,7 @@ func remove_relay(node_id: int)
 func can_build_relay(node_id: int, faction: Faction) -> bool  # No station, no existing relay, under limit, friendly probe required
 func is_hazard_node(node_id: int) -> bool
 func get_hop_distance(from_id: int, to_id: int) -> int  # Pre-computed BFS distance (999 if unreachable)
+func find_path_through_faction(from_id: int, to_id: int, faction: Faction) -> Array[int]  # BFS path through faction-owned nodes only (excludes start, includes destination)
 func show_station_build_indicators(faction: Faction)   # Highlights valid build locations
 func hide_station_build_indicators()
 func get_travel_duration(from_id: int, to_id: int, speed_multiplier: float = 1.0) -> float  # Distance / (TRAVEL_SPEED * multiplier), 1.5x for hazard destination

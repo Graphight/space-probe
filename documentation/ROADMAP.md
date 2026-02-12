@@ -365,7 +365,7 @@
 
 **Goal:** Quality-of-life improvements for unit movement without compromising tactical depth.
 
-- [x] Route Planning: Shift+right-click queues movement to next hop
+- [x] Route Planning: Shift+right-click queues movement through owned territory
   - Only valid through player-owned nodes (prevents auto-pathing into ambushes)
   - Regular right-click overwrites entire queue
   - Visual: offset line showing queued path (avoids overlapping connections)
@@ -373,9 +373,15 @@
 - [x] Movement internally always uses a queue
 - [x] Cancel mechanism: right-click on current position or queue tail clears queue
 - [x] Queue feedback: soft click sound and expanding ring effect on target node
+- [x] Auto-pathing through friendly territory
+  - Right-click on non-adjacent owned node: BFS finds shortest path, queues all hops
+  - Shift+click on non-adjacent owned node: BFS from queue tail, appends full path
+  - Adjacent moves: unchanged (direct move for regular click, single hop for Shift)
+  - Non-adjacent neutral/enemy: error sound (no path available)
 
 **Design decisions:**
-- One-hop-at-a-time constraint preserved: queuing is convenience, not pathfinding
+- Auto-pathing through owned territory only: convenience feature, not strategic advantage
+- Adjacent moves unrestricted for regular click (can attack/capture without ownership check)
 - Friendly-only restriction prevents auto-pathing into enemy territory
 - Always available (not research-gated) for immediate QoL benefit
 - Queue overwrites on regular right-click (simple mental model, no append confusion)

@@ -1330,3 +1330,77 @@ Playtester feedback revealed a critical discoverability problem: two independent
 - `components/ui/how_to_play_menu.tscn` - Updated Controls section
 - `documentation/ARCHITECTURE.md` - Fixed outdated ProbeManager note
 
+---
+
+## 2026-02-12: Bug Fixes from User Feedback
+
+### Context
+External playtester reported multiple issues: research terminal keyboard input not working, can't disable hum bar effect, and intermittent loss of unit control during gameplay.
+
+### Implemented
+
+**Research terminal input fix:**
+- Changed from Godot input actions (`is_action_pressed("ui_up")`) to raw keycode matching
+- Matches working pattern from `how_to_play_menu.gd`
+- Added visibility_changed handler to grab focus on back button when terminal opens
+
+**ProbeManager selection death bug:**
+- `remove_from_selection()` was not emitting `selection_changed` signal
+- Caused UI to remain stale when selected probe died in combat
+- User symptom: couldn't move units, fixed by double-clicking station
+- Fix: emit signal after removing probe from selection
+
+**Hum bar disable option:**
+- Slider min_value changed from 0.5 to 0.0
+- Shader skips hum bar calculation when speed is 0
+- Label shows "OFF" instead of "0.0x"
+
+### Patterns Learned
+- Raw keycode matching is more reliable than input action checks in modal UI contexts
+- Selection systems must emit change signals on ALL state changes, including removals
+- Settings sliders should support "disabled" state when 0 is a valid choice
+
+### Files Modified
+- `components/systems/probe_manager.gd` - Emit selection_changed on remove
+- `components/ui/research_terminal.gd` - Raw keycodes, visibility handler
+- `components/ui/settings_menu.tscn` - Hum bar slider min = 0
+- `components/ui/settings_menu.gd` - "OFF" label for hum bar speed 0
+- `components/shaders/crt_effect.gdshader` - Skip hum bar when speed = 0
+
+---
+
+## 2026-02-12: Auto-Pathing Through Friendly Territory
+
+### Context
+Manual Shift+click queue building was tedious for moving probes across owned territory. Players had to click each hop individually even when the entire path was safely under their control.
+
+### Implemented
+
+**Auto-path for right-click:**
+- Right-click on non-adjacent player-owned node: BFS finds shortest path through owned territory, queues all hops
+- Right-click on adjacent node: direct move (unchanged behavior)
+- Right-click on non-adjacent neutral/enemy: error sound (no path through hostile territory)
+
+**Auto-path for Shift+click:**
+- Shift+click on non-adjacent player-owned node: BFS from queue tail, appends full path
+- Shift+click on adjacent player-owned node: single hop append (unchanged)
+
+**New Galaxy function:**
+- `find_path_through_faction(from_id, to_id, faction)`: BFS through faction-owned nodes only
+- Returns path excluding start, including destination (ready for direct queue append)
+- Returns empty array if no valid path exists
+
+**Helper in main.gd:**
+- `_compute_path_to_target(from_id, to_id, require_owned_adjacent)`: handles adjacent vs non-adjacent logic
+- Adjacent targets: ownership check only if Shift held
+- Non-adjacent targets: always requires faction ownership for BFS
+
+### Design Decisions
+- **Owned territory only**: Auto-pathing is a convenience feature, not a strategic advantage. Pathing through neutral/enemy would reduce the value of territorial control.
+- **Adjacent moves unrestricted for regular click**: You should be able to attack/capture adjacent nodes without ownership check. Only queued paths require safety.
+- **Moving probes excluded**: Current behavior skips probes with state != IDLE for regular click. Kept unchanged since edge case is rare (probes move fast, hard to select mid-journey).
+
+### Files Modified
+- `components/galaxy/galaxy.gd` - Added `find_path_through_faction()` BFS function
+- `levels/game/main.gd` - Rewrote `_on_node_right_clicked()` to compute paths, added `_compute_path_to_target()` helper
+
