@@ -383,42 +383,42 @@ func _on_node_right_clicked(id: int) -> void:
 	if any_cancelled:
 		return
 
-	# Find probes that can queue/move to target
-	var actionable_probes: Array[Area2D] = []
+	# Find probes that can queue/move to target, computing paths for each
+	var probe_paths: Dictionary = {}
 	for probe in all_selected:
 		if shift_held:
-			# Shift+click: queue append mode
+			# Shift+click: queue append mode from queue tail
 			var source_node: int = probe.get_queue_tail()
 			if source_node == id:
 				continue
-			if not galaxy.are_nodes_connected(source_node, id):
-				continue
-			# Queue only through player-owned nodes (prevents auto-pathing into ambushes)
-			var target_owner: Faction = galaxy.get_node_owner(id)
-			if target_owner != player:
-				continue
-			actionable_probes.append(probe)
+
+			var path: Array[int] = _compute_path_to_target(source_node, id, true)
+			if not path.is_empty():
+				probe_paths[probe] = path
 		else:
-			# Regular click: must be IDLE, will start immediate movement
+			# Regular click: must be IDLE, path from current position
 			if probe.state != probe.State.IDLE:
 				continue
 			if probe.current_node_id == id:
 				continue
-			if not galaxy.are_nodes_connected(probe.current_node_id, id):
-				continue
-			actionable_probes.append(probe)
 
-	if actionable_probes.is_empty():
+			var path: Array[int] = _compute_path_to_target(probe.current_node_id, id, false)
+			if not path.is_empty():
+				probe_paths[probe] = path
+
+	if probe_paths.is_empty():
 		AudioManager.play_sfx(SFX_ERROR)
 		return
 
 	var nodes_to_reposition: Array[int] = []
 
 	var queued_any: bool = false
-	for probe in actionable_probes:
+	for probe: Area2D in probe_paths:
+		var path: Array[int] = probe_paths[probe]
 		if shift_held:
-			# Append to queue
-			probe.append_to_queue(id)
+			# Append path to queue
+			for node_id: int in path:
+				probe.append_to_queue(node_id)
 			queued_any = true
 			# If probe is IDLE, start moving
 			if probe.state == probe.State.IDLE:
@@ -442,7 +442,8 @@ func _on_node_right_clicked(id: int) -> void:
 					continue
 
 			probe.clear_queue()
-			probe.append_to_queue(id)
+			for node_id: int in path:
+				probe.append_to_queue(node_id)
 			_start_probe_movement(probe)
 
 			if current_id not in nodes_to_reposition:
@@ -503,6 +504,17 @@ func _is_queue_hop_valid(probe: Probe, target_id: int) -> bool:
 		return false
 
 	return true
+
+
+func _compute_path_to_target(from_id: int, to_id: int, require_owned_adjacent: bool) -> Array[int]:
+	# Adjacent: return single-hop path
+	if galaxy.are_nodes_connected(from_id, to_id):
+		if require_owned_adjacent and galaxy.get_node_owner(to_id) != player:
+			return []
+		return [to_id]
+
+	# Non-adjacent: BFS through owned territory only
+	return galaxy.find_path_through_faction(from_id, to_id, player)
 
 
 func _invalidate_queues_through_node(node_id: int) -> void:
