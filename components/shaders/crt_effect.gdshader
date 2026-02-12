@@ -10,9 +10,9 @@ uniform float chromatic_aberration : hint_range(0.0, 2.0) = 0.3;
 uniform float noise_intensity : hint_range(0.0, 0.1) = 0.015;
 uniform float flicker_boost : hint_range(0.0, 0.5) = 0.0;
 
-// Rolling hum bar
+// Rolling hum bar (speed 0 = disabled)
 uniform float hum_bar_intensity : hint_range(0.0, 0.3) = 0.0;
-uniform float hum_bar_speed : hint_range(0.5, 10.0) = 4.5;
+uniform float hum_bar_speed : hint_range(0.0, 10.0) = 4.5;
 uniform float hum_bar_width : hint_range(0.02, 0.15) = 0.06;
 
 // Static burst (controlled externally)
@@ -23,11 +23,14 @@ uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 void fragment() {
     vec2 uv = SCREEN_UV;
 
-    // Rolling hum bar - horizontal wobble in bar region
-    float hum_y = fract(TIME * hum_bar_speed * 0.1);
-    float hum_dist = abs(uv.y - hum_y);
-    float hum_mask = smoothstep(hum_bar_width, 0.0, hum_dist);
-    uv.x += hum_mask * 0.002 * sin(TIME * 25.0);
+    // Rolling hum bar - horizontal wobble in bar region (skip if disabled)
+    float hum_mask = 0.0;
+    if (hum_bar_speed > 0.0) {
+        float hum_y = fract(TIME * hum_bar_speed * 0.1);
+        float hum_dist = abs(uv.y - hum_y);
+        hum_mask = smoothstep(hum_bar_width, 0.0, hum_dist);
+        uv.x += hum_mask * 0.002 * sin(TIME * 25.0);
+    }
 
     // Chromatic aberration - subtle RGB split
     vec2 offset = vec2(chromatic_aberration / 1000.0, 0.0);

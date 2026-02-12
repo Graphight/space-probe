@@ -156,7 +156,10 @@ func _update_volume_labels() -> void:
 
 func _update_crt_labels() -> void:
 	crt_intensity_label.text = "CRT INTENSITY: %d%%" % int(SettingsBus.crt_intensity * 100)
-	hum_bar_speed_label.text = "HUM BAR SPEED: %.1f" % SettingsBus.hum_bar_speed
+	if SettingsBus.hum_bar_speed == 0.0:
+		hum_bar_speed_label.text = "HUM BAR SPEED: OFF"
+	else:
+		hum_bar_speed_label.text = "HUM BAR SPEED: %.1fx" % SettingsBus.hum_bar_speed
 
 
 func _on_test_pressed() -> void:
