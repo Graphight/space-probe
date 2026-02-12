@@ -81,15 +81,17 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 
-	if event.is_action_pressed("ui_cancel"):
-		closed.emit()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_up"):
-		_tree_panel.navigate_up()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_down"):
-		_tree_panel.navigate_down()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		_tree_panel.activate_selected()
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_ESCAPE:
+				closed.emit()
+				get_viewport().set_input_as_handled()
+			KEY_UP, KEY_K:
+				_tree_panel.navigate_up()
+				get_viewport().set_input_as_handled()
+			KEY_DOWN, KEY_J:
+				_tree_panel.navigate_down()
+				get_viewport().set_input_as_handled()
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_tree_panel.activate_selected()
+				get_viewport().set_input_as_handled()
