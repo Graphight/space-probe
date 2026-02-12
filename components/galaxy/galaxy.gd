@@ -285,6 +285,42 @@ func get_hop_distance(from_id: int, to_id: int) -> int:
 	return 999
 
 
+func find_path_through_faction(from_id: int, to_id: int, faction: Faction) -> Array[int]:
+	if from_id == to_id:
+		return []
+	if node_ownership[from_id] != faction or node_ownership[to_id] != faction:
+		return []
+
+	var visited := {from_id: -1}
+	var queue := [from_id]
+	var head := 0
+
+	while head < queue.size():
+		var current: int = queue[head]
+		head += 1
+
+		for neighbor: int in node_data[current]["connections"]:
+			if neighbor in visited:
+				continue
+			if node_ownership[neighbor] != faction:
+				continue
+
+			visited[neighbor] = current
+			if neighbor == to_id:
+				# Reconstruct path (excluding start, including destination)
+				var path: Array[int] = []
+				var node: int = to_id
+				while node != from_id:
+					path.append(node)
+					node = visited[node]
+				path.reverse()
+				return path
+
+			queue.append(neighbor)
+
+	return []
+
+
 func get_instance(node_id: int) -> Area2D:
 	return node_instances[node_id]
 
