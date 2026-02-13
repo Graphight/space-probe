@@ -75,16 +75,22 @@ text = "> VISUAL"
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
-[node name="AudioContent" type="VBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
+[node name="AudioScroll" type="ScrollContainer" parent="Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="AudioContent" type="VBoxContainer" parent="Panel/MarginContainer/VBoxContainer/AudioScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="MasterVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="MasterVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 layout_mode = 2
 text = "MASTER: 100%"
 horizontal_alignment = 1
 
-[node name="MasterVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="MasterVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -92,12 +98,12 @@ max_value = 1.0
 step = 0.05
 value = 0.5
 
-[node name="SFXVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="SFXVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 layout_mode = 2
 text = "SFX: 100%"
 horizontal_alignment = 1
 
-[node name="SFXVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="SFXVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -105,12 +111,12 @@ max_value = 1.0
 step = 0.05
 value = 0.5
 
-[node name="AmbientVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="AmbientVolumeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 layout_mode = 2
 text = "AMBIENT: 100%"
 horizontal_alignment = 1
 
-[node name="AmbientVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="AmbientVolumeSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -118,42 +124,48 @@ max_value = 1.0
 step = 0.05
 value = 0.5
 
-[node name="TestButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/AudioContent"]
+[node name="TestButton" type="Button" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
 custom_minimum_size = Vector2(80, 28)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "TEST SFX"
 
-[node name="VisualContent" type="VBoxContainer" parent="Panel/MarginContainer/VBoxContainer"]
+[node name="VisualScroll" type="ScrollContainer" parent="Panel/MarginContainer/VBoxContainer"]
 visible = false
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="VisualContent" type="VBoxContainer" parent="Panel/MarginContainer/VBoxContainer/VisualScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="PaletteLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="PaletteLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "COLOUR PALETTE"
 horizontal_alignment = 1
 
-[node name="PaletteOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="PaletteOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="PaletteNote" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="PaletteNote" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "(REQUIRES NEW GAME)"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="Spacer" type="Control" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="CRTIntensityLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="CRTIntensityLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "CRT INTENSITY: 100%"
 horizontal_alignment = 1
 
-[node name="CRTIntensitySlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="CRTIntensitySlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -161,12 +173,12 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="HumBarSpeedLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="HumBarSpeedLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "HUM BAR SPEED: 3.0"
 horizontal_alignment = 1
 
-[node name="HumBarSpeedSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="HumBarSpeedSlider" type="HSlider" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -175,39 +187,39 @@ max_value = 10.0
 step = 0.5
 value = 3.0
 
-[node name="StaticBurstCheckbox" type="CheckBox" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="StaticBurstCheckbox" type="CheckBox" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 size_flags_horizontal = 4
 text = "STATIC FLICKER"
 
-[node name="Spacer2" type="Control" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="Spacer2" type="Control" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="WindowModeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="WindowModeLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "WINDOW MODE"
 horizontal_alignment = 1
 
-[node name="WindowModeOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="WindowModeOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="ResolutionLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="ResolutionLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "RESOLUTION"
 horizontal_alignment = 1
 
-[node name="ResolutionOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="ResolutionOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="UIScaleLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="UIScaleLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 text = "UI SCALE"
 horizontal_alignment = 1
 
-[node name="UIScaleOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualContent"]
+[node name="UIScaleOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent"]
 layout_mode = 2
 size_flags_horizontal = 4
 

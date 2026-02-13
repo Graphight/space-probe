@@ -10,30 +10,30 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 @onready var visual_tab_button: Button = $Panel/MarginContainer/VBoxContainer/TabButtons/VisualTabButton
 
 # Tab content containers
-@onready var audio_content: VBoxContainer = $Panel/MarginContainer/VBoxContainer/AudioContent
-@onready var visual_content: VBoxContainer = $Panel/MarginContainer/VBoxContainer/VisualContent
+@onready var audio_scroll: ScrollContainer = $Panel/MarginContainer/VBoxContainer/AudioScroll
+@onready var visual_scroll: ScrollContainer = $Panel/MarginContainer/VBoxContainer/VisualScroll
 
 # Audio controls
-@onready var master_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioContent/MasterVolumeSlider
-@onready var master_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioContent/MasterVolumeLabel
-@onready var sfx_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioContent/SFXVolumeSlider
-@onready var sfx_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioContent/SFXVolumeLabel
-@onready var ambient_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioContent/AmbientVolumeSlider
-@onready var ambient_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioContent/AmbientVolumeLabel
-@onready var test_button: Button = $Panel/MarginContainer/VBoxContainer/AudioContent/TestButton
+@onready var master_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/MasterVolumeSlider
+@onready var master_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/MasterVolumeLabel
+@onready var sfx_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/SFXVolumeSlider
+@onready var sfx_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/SFXVolumeLabel
+@onready var ambient_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeSlider
+@onready var ambient_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeLabel
+@onready var test_button: Button = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/TestButton
 
 # Visual controls
-@onready var palette_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/PaletteOption
-@onready var palette_note: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/PaletteNote
-@onready var crt_intensity_slider: HSlider = $Panel/MarginContainer/VBoxContainer/VisualContent/CRTIntensitySlider
-@onready var crt_intensity_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/CRTIntensityLabel
-@onready var hum_bar_speed_slider: HSlider = $Panel/MarginContainer/VBoxContainer/VisualContent/HumBarSpeedSlider
-@onready var hum_bar_speed_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/HumBarSpeedLabel
-@onready var static_burst_checkbox: CheckBox = $Panel/MarginContainer/VBoxContainer/VisualContent/StaticBurstCheckbox
-@onready var window_mode_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/WindowModeOption
-@onready var resolution_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/ResolutionOption
-@onready var resolution_label: Label = $Panel/MarginContainer/VBoxContainer/VisualContent/ResolutionLabel
-@onready var ui_scale_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualContent/UIScaleOption
+@onready var palette_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/PaletteOption
+@onready var palette_note: Label = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/PaletteNote
+@onready var crt_intensity_slider: HSlider = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/CRTIntensitySlider
+@onready var crt_intensity_label: Label = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/CRTIntensityLabel
+@onready var hum_bar_speed_slider: HSlider = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/HumBarSpeedSlider
+@onready var hum_bar_speed_label: Label = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/HumBarSpeedLabel
+@onready var static_burst_checkbox: CheckBox = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/StaticBurstCheckbox
+@onready var window_mode_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/WindowModeOption
+@onready var resolution_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/ResolutionOption
+@onready var resolution_label: Label = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/ResolutionLabel
+@onready var ui_scale_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/UIScaleOption
 
 @onready var back_button: Button = $Panel/MarginContainer/VBoxContainer/BackButton
 
@@ -87,8 +87,8 @@ func _ready() -> void:
 
 func _switch_tab(tab_name: String) -> void:
 	var is_audio := tab_name == "audio"
-	audio_content.visible = is_audio
-	visual_content.visible = not is_audio
+	audio_scroll.visible = is_audio
+	visual_scroll.visible = not is_audio
 
 	# Style active tab bright, inactive dim
 	if is_audio:
@@ -178,7 +178,7 @@ func _apply_palette() -> void:
 	$Panel/MarginContainer/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	palette_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	# Re-apply tab styling
-	if audio_content.visible:
+	if audio_scroll.visible:
 		_switch_tab("audio")
 	else:
 		_switch_tab("visual")
