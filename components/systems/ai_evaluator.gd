@@ -122,7 +122,7 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 
 	# Base garrison bonus for owned stations (even without visible threat)
 	if galaxy.has_faction_station(node_id, faction):
-		score += 0.8 * garrison_weight
+		score += 0.4 * garrison_weight
 
 		# Additional bonus if there's actual threat nearby
 		var threat_here: float = get_enemy_power(node_id)
@@ -133,12 +133,12 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 	# Garrison bonus for owned territory (non-station)
 	var owner: Faction = galaxy.get_node_owner(node_id)
 	if owner == faction:
-		score += 0.3 * garrison_weight
+		score += 0.15 * garrison_weight
 
 		# Frontier bonus (adjacent to non-owned territory)
 		for adj_id: int in galaxy.get_connections(node_id):
 			if galaxy.get_node_owner(adj_id) != faction:
-				score += 0.2 * garrison_weight
+				score += 0.1 * garrison_weight
 				break
 
 	# Resource extraction value (scale 0-0.5 based on available resources)
