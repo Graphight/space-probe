@@ -149,28 +149,17 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 	if galaxy.has_faction_station(node_id, faction):
 		score += 0.4 * garrison_weight
 
-		# Additional bonus if there's actual threat nearby (flat, not personality-scaled)
+		# Threat bonus proportional to enemy power nearby (capped)
 		var threat_here: float = get_enemy_power(node_id)
 		var threat_adjacent: float = _get_adjacent_enemy_power(node_id)
-		if threat_here > 0 or threat_adjacent > 0:
-			score += 1.2
+		var threat_bonus: float = minf((threat_here + threat_adjacent) * 0.1, 1.2)
+		score += threat_bonus
 
-	# Garrison bonus for owned territory (non-station)
-	var owner: Faction = galaxy.get_node_owner(node_id)
-	if owner == faction:
-		score += 0.15 * garrison_weight
-
-		# Frontier bonus (adjacent to non-owned territory)
-		for adj_id: int in galaxy.get_connections(node_id):
-			if galaxy.get_node_owner(adj_id) != faction:
-				score += 0.1 * garrison_weight
-				break
-
-	# Resource extraction value (scale 0-0.5 based on available resources)
-	var resources: float = galaxy.get_node_resources(node_id)
-	var max_res: float = galaxy.get_node_max_resources(node_id)
-	if max_res > 0:
-		score += (resources / max_res) * 0.5 * garrison_weight
+		# Resource extraction at stations
+		var resources: float = galaxy.get_node_resources(node_id)
+		var max_res: float = galaxy.get_node_max_resources(node_id)
+		if max_res > 0:
+			score += (resources / max_res) * 0.5 * garrison_weight
 
 	# Home defense with personality weight
 	if _cached_home_threat > 0.0:
