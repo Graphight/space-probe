@@ -1404,3 +1404,29 @@ Manual Shift+click queue building was tedious for moving probes across owned ter
 - `components/galaxy/galaxy.gd` - Added `find_path_through_faction()` BFS function
 - `levels/game/main.gd` - Rewrote `_on_node_right_clicked()` to compute paths, added `_compute_path_to_target()` helper
 
+---
+
+## 2026-02-16: Settings Menu Improvements
+
+### Context
+User feedback requested ability to disable the random static flicker effect. Settings menu was also getting tall enough to benefit from scrolling.
+
+### Implemented
+
+**Static flicker toggle:**
+- Added `static_burst_enabled` setting to `SettingsBus` with save/load persistence
+- Added "STATIC FLICKER" checkbox to Visual tab in settings menu
+- `CRTMenuController` skips burst processing when disabled
+- Default: enabled (preserves existing behavior)
+
+**Settings menu scrollbars:**
+- Wrapped `AudioContent` and `VisualContent` in ScrollContainers
+- Each tab scrolls independently
+- Matches pattern from `how_to_play_menu.tscn`
+
+### Files Modified
+- `components/meta/settings_bus.gd` - Added `static_burst_enabled` setting
+- `components/effects/crt_menu_controller.gd` - Skip bursts when disabled
+- `components/ui/settings_menu.tscn` - Added checkbox, wrapped content in ScrollContainers
+- `components/ui/settings_menu.gd` - Wired checkbox, updated node paths for scroll containers
+
