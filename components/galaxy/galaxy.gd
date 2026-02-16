@@ -288,7 +288,7 @@ func get_hop_distance(from_id: int, to_id: int) -> int:
 func find_path_through_faction(from_id: int, to_id: int, faction: Faction) -> Array[int]:
 	if from_id == to_id:
 		return []
-	if node_ownership[from_id] != faction or node_ownership[to_id] != faction:
+	if not has_faction_station(from_id, faction) or not has_faction_station(to_id, faction):
 		return []
 
 	var visited := {from_id: -1}
@@ -302,7 +302,7 @@ func find_path_through_faction(from_id: int, to_id: int, faction: Faction) -> Ar
 		for neighbor: int in node_data[current]["connections"]:
 			if neighbor in visited:
 				continue
-			if node_ownership[neighbor] != faction:
+			if not has_faction_station(neighbor, faction):
 				continue
 
 			visited[neighbor] = current
