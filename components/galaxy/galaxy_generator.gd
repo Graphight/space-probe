@@ -89,7 +89,7 @@ static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dicti
 		if unlocks.get("wormholes", false):
 			var wormhole_rng := RandomNumberGenerator.new()
 			wormhole_rng.seed = base_seed + attempt + 1000
-			_add_wormholes(galaxy_data, wormhole_rng)
+			_add_wormholes(galaxy_data, wormhole_rng, player_home, enemy_home)
 
 		if unlocks.get("gas_nebulae", false):
 			var nebula_rng := RandomNumberGenerator.new()
@@ -400,7 +400,7 @@ static func _build_galaxy_data(
 
 # -- Step 7: Add Wormhole Connections --
 
-static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) -> void:
+static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator, player_home: int, enemy_home: int) -> void:
 	var node_ids: Array = galaxy_data.nodes.keys()
 	var n: int = node_ids.size()
 	if n < 6:
@@ -449,6 +449,9 @@ static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator) 
 		var id_b: int = candidate[1]
 		# Don't reuse nodes across wormholes
 		if id_a in used_nodes or id_b in used_nodes:
+			continue
+		# Don't connect homeworlds directly
+		if id_a == player_home or id_a == enemy_home or id_b == player_home or id_b == enemy_home:
 			continue
 
 		galaxy_data.nodes[id_a]["connections"].append(id_b)
