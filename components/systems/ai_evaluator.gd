@@ -278,21 +278,30 @@ func score_station_location(node_id: int) -> float:
 
 
 func score_spawn_location(station_node_id: int, probe_type: Probe.ProbeType) -> float:
+	var spread_weight: float = get_weight("spawn_spread")
+
+	# Diminishing returns: penalty based on units already at station
+	var probes_here: Array = galaxy.get_probes_at_node(station_node_id, faction)
+	var concentration_penalty: float = float(probes_here.size()) * 0.5 * spread_weight
+
 	if probe_type == Probe.ProbeType.FIGHTER:
 		var min_enemy_dist := 999
 		for node_id: int in galaxy.node_data:
 			if visibility.is_visible(node_id) and get_enemy_power(node_id) > 0:
 				var dist: int = galaxy.get_hop_distance(station_node_id, node_id)
 				min_enemy_dist = mini(min_enemy_dist, dist)
+
 		if min_enemy_dist < 999:
-			return 10.0 / float(min_enemy_dist + 1)
-		return 0.0
+			var base_score: float = 5.0 / sqrt(float(min_enemy_dist + 1))
+			return maxf(base_score - concentration_penalty, 0.1)
+
+		return maxf(1.0 - concentration_penalty, 0.1)
 	else:
 		var fog_adjacent := 0
 		for adj_id: int in galaxy.get_connections(station_node_id):
 			if visibility.get_node_visibility(adj_id) == VisibilitySystem.Visibility.UNKNOWN:
 				fog_adjacent += 1
-		return float(fog_adjacent) * 2.0
+		return maxf(float(fog_adjacent) * 2.0 - concentration_penalty, 0.1)
 
 
 func _get_strategic_score(probe: Area2D, target_node_id: int) -> float:
