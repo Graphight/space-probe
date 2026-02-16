@@ -89,7 +89,7 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 		owner = visibility.get_remembered_owner(target_node_id)
 
 	if owner != faction:
-		score = 1.0
+		score = 1.0 * get_weight("aggression")
 
 		if target_node_id == last_node_id:
 			score -= 0.5
