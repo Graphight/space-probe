@@ -15,6 +15,10 @@ var player_unlocks: Dictionary = {}
 var selected_probes: Array[Area2D] = []
 var selected_station_node: int = -1
 
+enum SelectionMode { ALL, FIGHTERS, SCOUTS }
+var _selection_mode: SelectionMode = SelectionMode.ALL
+var _last_clicked_node: int = -1
+
 
 # Backwards compatibility - returns first selected probe
 var selected_probe: Area2D:
@@ -90,6 +94,8 @@ func select_station_node(node_id: int) -> void:
 
 func deselect_all() -> void:
 	select_probe(null)
+	_last_clicked_node = -1
+	_selection_mode = SelectionMode.ALL
 
 
 func get_selected() -> Area2D:
@@ -98,6 +104,28 @@ func get_selected() -> Area2D:
 
 func get_all_selected() -> Array[Area2D]:
 	return selected_probes.duplicate()
+
+
+func get_selection_mode() -> SelectionMode:
+	return _selection_mode
+
+
+func _filter_probes_by_mode(probes: Array[Area2D]) -> Array[Area2D]:
+	match _selection_mode:
+		SelectionMode.FIGHTERS:
+			var result: Array[Area2D] = []
+			for p: Probe in probes:
+				if p.probe_type == Probe.ProbeType.FIGHTER:
+					result.append(p)
+			return result
+		SelectionMode.SCOUTS:
+			var result: Array[Area2D] = []
+			for p: Probe in probes:
+				if p.probe_type == Probe.ProbeType.SCOUT:
+					result.append(p)
+			return result
+		_:
+			return probes
 
 
 func remove_from_selection(probe: Area2D) -> void:
@@ -148,19 +176,37 @@ func on_node_left_clicked(node_id: int, shift_held: bool = false, ctrl_held: boo
 	if player_probes.is_empty():
 		if has_station:
 			select_station_node(node_id)
+		_last_clicked_node = -1
+		_selection_mode = SelectionMode.ALL
 		return
 
 	if shift_held:
 		for p: Probe in player_probes:
 			if p not in selected_probes:
 				select_probe(p, true)
+		_last_clicked_node = -1
+		_selection_mode = SelectionMode.ALL
 	elif ctrl_held:
 		select_probe(player_probes[0], false, true)
+		_last_clicked_node = -1
+		_selection_mode = SelectionMode.ALL
 	else:
-		# Select all player probes at this node
-		select_probe(player_probes[0])
-		for i in range(1, player_probes.size()):
-			select_probe(player_probes[i], true)
+		# Cycle selection mode on repeated clicks to same node
+		if node_id == _last_clicked_node and player_probes.size() > 1:
+			_selection_mode = ((_selection_mode + 1) % 3) as SelectionMode
+		else:
+			_selection_mode = SelectionMode.ALL
+			_last_clicked_node = node_id
+
+		var filtered := _filter_probes_by_mode(player_probes)
+		# Skip empty modes
+		while filtered.is_empty() and _selection_mode != SelectionMode.ALL:
+			_selection_mode = ((_selection_mode + 1) % 3) as SelectionMode
+			filtered = _filter_probes_by_mode(player_probes)
+
+		select_probe(filtered[0])
+		for i in range(1, filtered.size()):
+			select_probe(filtered[i], true)
 
 
 func on_node_double_clicked(node_id: int) -> void:
