@@ -33,6 +33,9 @@ var enemy_home_id: int = -1
 func initialize() -> void:
 	evaluator = AIEvaluator.new(galaxy, faction, visibility, enemy_home_id)
 	evaluator.repair_enabled = repair_enabled
+	evaluator.personality = AIEvaluator.Personality.values().pick_random()
+	if OS.is_debug_build():
+		print("AI Personality: %s" % AIEvaluator.Personality.keys()[evaluator.personality])
 	visibility.update_visibility(galaxy, faction)
 
 

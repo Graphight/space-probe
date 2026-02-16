@@ -10,6 +10,34 @@ var repair_enabled: bool = false
 var _cached_home_threat: float = 0.0
 var _cached_enemy_contact: bool = false
 
+enum Personality { DEFENSIVE, BALANCED, OFFENSIVE }
+var personality: Personality = Personality.BALANCED
+
+const PERSONALITY_WEIGHTS := {
+	Personality.DEFENSIVE: {
+		"garrison": 1.5,
+		"home_defense": 1.3,
+		"aggression": 0.7,
+		"spawn_spread": 1.2,
+	},
+	Personality.BALANCED: {
+		"garrison": 1.0,
+		"home_defense": 1.0,
+		"aggression": 1.0,
+		"spawn_spread": 1.0,
+	},
+	Personality.OFFENSIVE: {
+		"garrison": 0.6,
+		"home_defense": 0.8,
+		"aggression": 1.4,
+		"spawn_spread": 0.8,
+	},
+}
+
+
+func get_weight(key: String) -> float:
+	return PERSONALITY_WEIGHTS[personality][key]
+
 
 func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void:
 	galaxy = g
