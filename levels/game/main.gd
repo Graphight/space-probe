@@ -85,6 +85,7 @@ var game_start_time: float = 0.0
 var ai_visibility_system: VisibilitySystem
 var research_terminal: ResearchTerminal
 var pause_menu: PauseMenu
+var selection_panel: SelectionPanel
 
 # === LIFECYCLE ===
 
@@ -103,6 +104,11 @@ func _ready() -> void:
 	pause_menu.visible = false
 	pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 	$UI.add_child(pause_menu)
+
+	selection_panel = SelectionPanel.new()
+	var vbox := $UI/TerminalPanel/VBoxContainer
+	vbox.add_child(selection_panel)
+	vbox.move_child(selection_panel, ability_panel.get_index())
 
 	player.id = "player"
 	player.colour = TerminalColors.FACTION_PLAYER
@@ -330,6 +336,7 @@ func _on_probe_built(node_id: int) -> void:
 func _on_selection_changed() -> void:
 	_update_ui()
 	_update_ability_panel()
+	selection_panel.update_selection(probe_manager.get_all_selected(), probe_manager.get_selection_mode())
 
 
 func _update_ability_panel() -> void:
