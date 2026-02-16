@@ -118,13 +118,28 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 
 func score_stay(probe: Area2D, node_id: int) -> float:
 	var score: float = 0.0
+	var garrison_weight: float = get_weight("garrison")
 
-	# Station presence - only defend when there's actual threat nearby
+	# Base garrison bonus for owned stations (even without visible threat)
 	if galaxy.has_faction_station(node_id, faction):
+		score += 0.8 * garrison_weight
+
+		# Additional bonus if there's actual threat nearby
 		var threat_here: float = get_enemy_power(node_id)
 		var threat_adjacent: float = _get_adjacent_enemy_power(node_id)
 		if threat_here > 0 or threat_adjacent > 0:
-			score += 1.5
+			score += 1.5 * garrison_weight
+
+	# Garrison bonus for owned territory (non-station)
+	var owner: Faction = galaxy.get_node_owner(node_id)
+	if owner == faction:
+		score += 0.3 * garrison_weight
+
+		# Frontier bonus (adjacent to non-owned territory)
+		for adj_id: int in galaxy.get_connections(node_id):
+			if galaxy.get_node_owner(adj_id) != faction:
+				score += 0.2 * garrison_weight
+				break
 
 	# Resource extraction value (scale 0-0.5 based on available resources)
 	var resources: float = galaxy.get_node_resources(node_id)
@@ -132,12 +147,13 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 	if max_res > 0:
 		score += (resources / max_res) * 0.5
 
-	# Home defense - incentive to stay near (but not AT) home during threat
+	# Home defense with personality weight
 	if _cached_home_threat > 0.0:
+		var home_defense_weight: float = get_weight("home_defense")
 		var home_id: int = faction.home_node_id
 		var hops_to_home: int = galaxy.get_hop_distance(node_id, home_id)
 		if hops_to_home > 0 and hops_to_home <= 2:
-			score += _cached_home_threat * (3 - hops_to_home)
+			score += _cached_home_threat * (3 - hops_to_home) * home_defense_weight
 
 	return score
 
