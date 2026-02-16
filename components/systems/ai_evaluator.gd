@@ -116,25 +116,24 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 
 		score += _get_node_value(target_node_id)
 	else:
-		# Moving through owned territory - value if it's a stepping stone to frontier
-		var is_stepping_stone := false
+		# Base transit score for moving through owned territory
+		score += 0.25
+
+		# Bonus if it's a stepping stone to frontier
 		for adj_id: int in galaxy.get_connections(target_node_id):
 			var adj_vis: int = visibility.get_node_visibility(adj_id)
 			if adj_vis == VisibilitySystem.Visibility.UNKNOWN:
-				score += 0.4 * get_weight("aggression")
-				is_stepping_stone = true
+				score += 0.3 * get_weight("aggression")
 				break
 			if adj_vis == VisibilitySystem.Visibility.VISIBLE:
 				if galaxy.get_node_owner(adj_id) != faction:
-					score += 0.6 * get_weight("aggression")
-					is_stepping_stone = true
+					score += 0.5 * get_weight("aggression")
 					break
 
 		# Massing bonus applies when pushing through own territory too
-		if is_stepping_stone:
-			var allies_here: Array = galaxy.get_probes_at_node(probe.current_node_id, faction)
-			if allies_here.size() >= 3:
-				score += 0.2 * float(allies_here.size() - 2) * get_weight("aggression")
+		var allies_here: Array = galaxy.get_probes_at_node(probe.current_node_id, faction)
+		if allies_here.size() >= 3:
+			score += 0.2 * float(allies_here.size() - 2) * get_weight("aggression")
 
 	score += _get_strategic_score(probe, target_node_id)
 
@@ -147,7 +146,7 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 
 	# Base garrison bonus for owned stations (even without visible threat)
 	if galaxy.has_faction_station(node_id, faction):
-		score += 0.4 * garrison_weight
+		score += 0.2 * garrison_weight
 
 		# Threat bonus proportional to enemy power nearby (capped)
 		var threat_here: float = get_enemy_power(node_id)
