@@ -1430,3 +1430,48 @@ User feedback requested ability to disable the random static flicker effect. Set
 - `components/ui/settings_menu.tscn` - Added checkbox, wrapped content in ScrollContainers
 - `components/ui/settings_menu.gd` - Wired checkbox, updated node paths for scroll containers
 
+---
+
+## 2026-02-16: Playtester Feedback - Selection and Pathing
+
+### Context
+External playtester reported: wormholes spawning between homeworlds (trivializing the game), confusion about Shift+right-click queued movement, and difficulty selecting specific unit types when mixed stacks exist.
+
+### Implemented
+
+**Wormhole homeworld constraint:**
+- `_add_wormholes()` now receives homeworld IDs as parameters
+- Candidate pairs containing either homeworld are filtered out
+- Prevents wormholes from creating direct homeworld-to-homeworld connections
+
+**Stations-as-roads (auto-pathing restriction):**
+- `find_path_through_faction()` now requires stations at source, destination, and all intermediate nodes
+- Previously only required faction ownership
+- Single-hop adjacent movement remains unrestricted
+- Creates strategic value for station placement as supply line infrastructure
+
+**Selection cycling:**
+- Repeated clicks on same node cycle through: ALL -> FIGHTERS -> SCOUTS -> ALL
+- `SelectionMode` enum and state tracking in ProbeManager
+- Empty modes (no units of that type) are skipped automatically
+- State resets on shift/ctrl clicks or clicking different nodes
+
+**Selection breakdown panel:**
+- New `SelectionPanel` UI component showing SCT/FTR counts
+- Displays current selection mode (all/fighters/scouts)
+- Only visible when 2+ probes selected
+- Positioned above AbilityPanel in terminal UI
+
+### Design Decisions
+- **Stations everywhere for pathing:** User chose strict model - source, intermediate, AND destination all require stations. Makes stations true infrastructure, not just income.
+- **State breakdown deferred:** Original feedback mentioned showing "fighting/repairing/mining" states. Deferred to V2 - requires defining what states matter and whether they're trackable. Type breakdown may solve the core problem alone.
+- **Cycling over hotkeys:** Click-cycling is more discoverable than hidden keyboard shortcuts. Players naturally try clicking again.
+
+### Files Modified
+- `components/galaxy/galaxy_generator.gd` - Wormhole homeworld constraint
+- `components/galaxy/galaxy.gd` - Station-based pathing in `find_path_through_faction()`
+- `components/systems/probe_manager.gd` - Selection cycling logic, filter helper
+- `components/ui/selection_panel.gd` - New file, unit type breakdown display
+- `levels/game/main.gd` - Selection panel instantiation and wiring
+- `components/ui/how_to_play_menu.tscn` - Updated controls and tips sections
+
