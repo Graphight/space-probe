@@ -94,6 +94,11 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 		if target_node_id == last_node_id:
 			score -= 0.5
 
+		# Massing bonus: more willing to push with allies stacked at current position
+		var allies_here: Array = galaxy.get_probes_at_node(probe.current_node_id, faction)
+		if allies_here.size() >= 3:
+			score += 0.3 * float(allies_here.size() - 2) * get_weight("aggression")
+
 		if vis_state == VisibilitySystem.Visibility.VISIBLE:
 			var my_power: float = get_faction_power(target_node_id) + probe.strength
 			var enemy_power: float = get_enemy_power(target_node_id)
@@ -110,6 +115,26 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 			score *= 0.8
 
 		score += _get_node_value(target_node_id)
+	else:
+		# Moving through owned territory - value if it's a stepping stone to frontier
+		var is_stepping_stone := false
+		for adj_id: int in galaxy.get_connections(target_node_id):
+			var adj_vis: int = visibility.get_node_visibility(adj_id)
+			if adj_vis == VisibilitySystem.Visibility.UNKNOWN:
+				score += 0.4 * get_weight("aggression")
+				is_stepping_stone = true
+				break
+			if adj_vis == VisibilitySystem.Visibility.VISIBLE:
+				if galaxy.get_node_owner(adj_id) != faction:
+					score += 0.6 * get_weight("aggression")
+					is_stepping_stone = true
+					break
+
+		# Massing bonus applies when pushing through own territory too
+		if is_stepping_stone:
+			var allies_here: Array = galaxy.get_probes_at_node(probe.current_node_id, faction)
+			if allies_here.size() >= 3:
+				score += 0.2 * float(allies_here.size() - 2) * get_weight("aggression")
 
 	score += _get_strategic_score(probe, target_node_id)
 
@@ -124,11 +149,11 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 	if galaxy.has_faction_station(node_id, faction):
 		score += 0.4 * garrison_weight
 
-		# Additional bonus if there's actual threat nearby
+		# Additional bonus if there's actual threat nearby (flat, not personality-scaled)
 		var threat_here: float = get_enemy_power(node_id)
 		var threat_adjacent: float = _get_adjacent_enemy_power(node_id)
 		if threat_here > 0 or threat_adjacent > 0:
-			score += 1.5 * garrison_weight
+			score += 1.2
 
 	# Garrison bonus for owned territory (non-station)
 	var owner: Faction = galaxy.get_node_owner(node_id)
@@ -145,7 +170,7 @@ func score_stay(probe: Area2D, node_id: int) -> float:
 	var resources: float = galaxy.get_node_resources(node_id)
 	var max_res: float = galaxy.get_node_max_resources(node_id)
 	if max_res > 0:
-		score += (resources / max_res) * 0.5
+		score += (resources / max_res) * 0.5 * garrison_weight
 
 	# Home defense with personality weight
 	if _cached_home_threat > 0.0:
