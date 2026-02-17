@@ -16,9 +16,9 @@ const RESOLUTION_OPTIONS := [
 const DIFFICULTY_OPTIONS := ["easy", "normal", "hard"]
 
 # Audio
-var master_volume: float = 1.0
-var sfx_volume: float = 1.0
-var ambient_volume: float = 1.0
+var master_volume: float = 0.5
+var sfx_volume: float = 0.5
+var ambient_volume: float = 0.5
 
 # Display
 var color_palette: String = "green"
@@ -194,9 +194,9 @@ func load_from_disk() -> void:
 	if data is not Dictionary:
 		return
 
-	master_volume = clampf(float(data.get("master_volume", 1.0)), 0.0, 1.0)
-	sfx_volume = clampf(float(data.get("sfx_volume", 1.0)), 0.0, 1.0)
-	ambient_volume = clampf(float(data.get("ambient_volume", 1.0)), 0.0, 1.0)
+	master_volume = clampf(float(data.get("master_volume", 0.5)), 0.0, 1.0)
+	sfx_volume = clampf(float(data.get("sfx_volume", 0.5)), 0.0, 1.0)
+	ambient_volume = clampf(float(data.get("ambient_volume", 0.5)), 0.0, 1.0)
 	ui_scale = clampf(float(data.get("ui_scale", 1.0)), 0.5, 2.0)
 	crt_intensity = clampf(float(data.get("crt_intensity", 1.0)), 0.0, 1.0)
 	hum_bar_speed = clampf(float(data.get("hum_bar_speed", 3.0)), 0.0, 10.0)
