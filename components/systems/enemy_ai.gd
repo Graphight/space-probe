@@ -40,24 +40,13 @@ func initialize() -> void:
 
 
 func _select_personality() -> AIEvaluator.Personality:
-	var roll: float = randf()
 	match SettingsBus.difficulty:
 		"easy":
-			if roll < 0.6:
-				return AIEvaluator.Personality.DEFENSIVE
-			elif roll < 0.9:
-				return AIEvaluator.Personality.BALANCED
-			else:
-				return AIEvaluator.Personality.OFFENSIVE
+			return AIEvaluator.Personality.DEFENSIVE
 		"hard":
-			if roll < 0.1:
-				return AIEvaluator.Personality.DEFENSIVE
-			elif roll < 0.4:
-				return AIEvaluator.Personality.BALANCED
-			else:
-				return AIEvaluator.Personality.OFFENSIVE
+			return AIEvaluator.Personality.OFFENSIVE
 		_:
-			return AIEvaluator.Personality.values().pick_random()
+			return AIEvaluator.Personality.BALANCED
 
 
 func _on_timer_timeout() -> void:
