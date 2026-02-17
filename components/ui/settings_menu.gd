@@ -6,10 +6,12 @@ signal closed
 const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 
 # Tab buttons
+@onready var gameplay_tab_button: Button = $Panel/MarginContainer/VBoxContainer/TabButtons/GameplayTabButton
 @onready var audio_tab_button: Button = $Panel/MarginContainer/VBoxContainer/TabButtons/AudioTabButton
 @onready var visual_tab_button: Button = $Panel/MarginContainer/VBoxContainer/TabButtons/VisualTabButton
 
 # Tab content containers
+@onready var gameplay_scroll: ScrollContainer = $Panel/MarginContainer/VBoxContainer/GameplayScroll
 @onready var audio_scroll: ScrollContainer = $Panel/MarginContainer/VBoxContainer/AudioScroll
 @onready var visual_scroll: ScrollContainer = $Panel/MarginContainer/VBoxContainer/VisualScroll
 
@@ -21,7 +23,10 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 @onready var ambient_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeSlider
 @onready var ambient_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeLabel
 @onready var test_button: Button = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/TestButton
-@onready var difficulty_option: OptionButton = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/DifficultyOption
+
+# Gameplay controls
+@onready var difficulty_option: OptionButton = $Panel/MarginContainer/VBoxContainer/GameplayScroll/GameplayContent/DifficultyOption
+@onready var difficulty_note: Label = $Panel/MarginContainer/VBoxContainer/GameplayScroll/GameplayContent/DifficultyNote
 
 # Visual controls
 @onready var palette_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/PaletteOption
@@ -45,11 +50,13 @@ func _ready() -> void:
 	palette_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
 	# Tab button setup
+	gameplay_tab_button.pressed.connect(_on_gameplay_tab_pressed)
 	audio_tab_button.pressed.connect(_on_audio_tab_pressed)
 	visual_tab_button.pressed.connect(_on_visual_tab_pressed)
+	UISounds.connect_button(gameplay_tab_button)
 	UISounds.connect_button(audio_tab_button)
 	UISounds.connect_button(visual_tab_button)
-	_switch_tab("audio")
+	_switch_tab("gameplay")
 
 	# Audio controls setup
 	master_volume_slider.value = SettingsBus.master_volume
@@ -64,6 +71,7 @@ func _ready() -> void:
 
 	_setup_difficulty_options()
 	difficulty_option.item_selected.connect(_on_difficulty_selected)
+	difficulty_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 
 	# Visual controls setup
 	crt_intensity_slider.value = SettingsBus.crt_intensity
@@ -90,17 +98,21 @@ func _ready() -> void:
 
 
 func _switch_tab(tab_name: String) -> void:
-	var is_audio := tab_name == "audio"
-	audio_scroll.visible = is_audio
-	visual_scroll.visible = not is_audio
+	gameplay_scroll.visible = tab_name == "gameplay"
+	audio_scroll.visible = tab_name == "audio"
+	visual_scroll.visible = tab_name == "visual"
 
 	# Style active tab bright, inactive dim
-	if is_audio:
-		audio_tab_button.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
-		visual_tab_button.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
-	else:
-		audio_tab_button.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
-		visual_tab_button.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	gameplay_tab_button.add_theme_color_override("font_color",
+		TerminalColors.PHOSPHOR_BRIGHT if tab_name == "gameplay" else TerminalColors.UI_TEXT_DIM)
+	audio_tab_button.add_theme_color_override("font_color",
+		TerminalColors.PHOSPHOR_BRIGHT if tab_name == "audio" else TerminalColors.UI_TEXT_DIM)
+	visual_tab_button.add_theme_color_override("font_color",
+		TerminalColors.PHOSPHOR_BRIGHT if tab_name == "visual" else TerminalColors.UI_TEXT_DIM)
+
+
+func _on_gameplay_tab_pressed() -> void:
+	_switch_tab("gameplay")
 
 
 func _on_audio_tab_pressed() -> void:
@@ -196,8 +208,11 @@ func _apply_palette() -> void:
 	theme = TerminalTheme.create_theme()
 	$Panel/MarginContainer/VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	palette_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
+	difficulty_note.add_theme_color_override("font_color", TerminalColors.UI_TEXT_DIM)
 	# Re-apply tab styling
-	if audio_scroll.visible:
+	if gameplay_scroll.visible:
+		_switch_tab("gameplay")
+	elif audio_scroll.visible:
 		_switch_tab("audio")
 	else:
 		_switch_tab("visual")
