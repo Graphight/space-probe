@@ -151,7 +151,7 @@ Main (Node2D) - main.gd
 │   │       ├── BuildRelayButton
 │   │       ├── HoldProgressLabel
 │   │       └── AbilityPanel (VBoxContainer) - ability_panel.gd
-│   ├── SeedLabel                    # Bottom-left, shows seed + preset name
+│   ├── SeedLabel                    # Bottom-left, shows seed + preset + enemy personality
 │   └── GameOverOverlay (ColorRect)
 │       └── VBoxContainer
 │           ├── GameOverLabel
@@ -495,15 +495,25 @@ Three-tier visibility model: UNKNOWN (never visited, fully hidden), REMEMBERED (
 class_name AIEvaluator
 extends RefCounted
 
+enum Personality { DEFENSIVE, BALANCED, OFFENSIVE }
+
+const PERSONALITY_WEIGHTS := {
+    Personality.DEFENSIVE: {garrison: 1.5, home_defense: 1.3, aggression: 0.7, spawn_spread: 1.2},
+    Personality.BALANCED:  {garrison: 1.0, home_defense: 1.0, aggression: 1.0, spawn_spread: 1.0},
+    Personality.OFFENSIVE: {garrison: 0.6, home_defense: 0.8, aggression: 1.4, spawn_spread: 0.8},
+}
+
 var galaxy: Galaxy
 var faction: Faction
 var visibility: VisibilitySystem  # AI's own visibility instance
 var enemy_home_id: int
+var personality: Personality = Personality.BALANCED
 var _cached_home_threat: float
 var _cached_enemy_contact: bool
 var repair_enabled: bool = false     # When true, adds retreat-to-station bonus
 
 func _init(g: Galaxy, f: Faction, vis: VisibilitySystem, e_home: int) -> void
+func get_weight(key: String) -> float  # Returns personality weight for given key
 
 func prepare_tick() -> void           # Cache home threat + enemy contact (call once per tick)
 func is_home_threatened() -> bool
@@ -511,6 +521,7 @@ func is_under_pressure() -> bool
 func is_peaceful() -> bool
 
 func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float
+func score_stay(probe: Area2D, node_id: int) -> float
 func should_retreat(probe: Area2D) -> bool
 func score_retreat(probe: Area2D, target_node_id: int, parting_damage: int) -> float
 func get_parting_damage(probe: Area2D) -> int
@@ -523,6 +534,40 @@ func get_enemy_power(node_id: int) -> float     # Sum of non-faction probe stren
 ```
 
 Lightweight helper owned by EnemyAI. All queries are fog-filtered through the AI's own VisibilitySystem. Scoring functions return numeric values that the EnemyAI uses to rank candidate actions. `prepare_tick()` caches expensive computations (home threat level, enemy contact state) that are reused across all probe-target scoring pairs. `repair_enabled` flag adds retreat-to-station bonus when repair bay unlock is active.
+
+**Personality System:**
+Personality is randomly selected at game start and affects AI behavior via weight multipliers:
+
+| Personality | Garrison | Home Defense | Aggression | Spawn Spread |
+|-------------|----------|--------------|------------|--------------|
+| DEFENSIVE   | 1.5x     | 1.3x         | 0.7x       | 1.2x         |
+| BALANCED    | 1.0x     | 1.0x         | 1.0x       | 1.0x         |
+| OFFENSIVE   | 0.6x     | 0.8x         | 1.4x       | 0.8x         |
+
+- **garrison**: Station defense priority, resource extraction value
+- **home_defense**: Responsiveness to home system threats
+- **aggression**: Base score for moving into enemy territory
+- **spawn_spread**: Concentration penalty for spawning at same station
+
+**Scoring Functions:**
+
+`score_move()` evaluates movement targets:
+- Enemy/neutral territory: base 1.0 x aggression weight
+- Massing bonus: +0.3 per ally above 2 when 3+ probes stacked (encourages group pushes)
+- Power comparison: score reduced if outmatched at destination
+- Own territory: base 0.25 transit score, +0.3-0.5 if adjacent to frontier (stepping stone)
+
+`score_stay()` evaluates remaining in place:
+- Station base: 0.2 x garrison weight
+- Threat bonus: 0.1 per enemy strength nearby, capped at 1.2 (proportional response)
+- Resource extraction: up to 0.5 x garrison weight at resource-rich stations
+- Home defense: bonus when home threatened and within 2 hops
+
+`score_spawn_location()` evaluates where to build new probes:
+- Concentration penalty: -0.5 per existing probe x spawn_spread weight
+- Fighter distance scoring: 5.0/sqrt(dist+1) to nearest visible enemy (softer than linear)
+- Scout fog scoring: +2.0 per adjacent fog node
+- Minimum floor of 0.1 (no station completely excluded)
 
 ### MetaProgression (RefCounted)
 
@@ -844,6 +889,7 @@ Main (Node2D) - level coordinator
 │   └── Uses: Galaxy, VisibilitySystem (AI's own instance)
 │   └── Exposes: repair_enabled, relay_enabled flags
 │   └── Signals: build_requested, station_build_requested, relay_build_requested, probe_moved
+│   └── Note: Personality randomly selected at initialize() (DEFENSIVE/BALANCED/OFFENSIVE)
 ├── AbilitySystem (Node)
 │   └── Owns: Timer (0.1s), station_cooldowns, station_actives
 │   └── Uses: Galaxy, VisibilitySystem, CombatSystem, player/enemy Faction
