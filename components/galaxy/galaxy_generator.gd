@@ -45,6 +45,30 @@ static func get_preset(preset_name: String) -> Dictionary:
 				"connection_radius": 120.0,
 				"max_connections": 3,
 			}
+		"islands":
+			return {
+				"node_count": 30,
+				"map_size": Vector2(1400, 800),
+				"min_spacing": 90.0,
+				"connection_radius": 130.0,
+				"max_connections": 3,
+			}
+		"sprawl":
+			return {
+				"node_count": 45,
+				"map_size": Vector2(1600, 1000),
+				"min_spacing": 70.0,
+				"connection_radius": 180.0,
+				"max_connections": 5,
+			}
+		"linear":
+			return {
+				"node_count": 22,
+				"map_size": Vector2(1200, 600),
+				"min_spacing": 85.0,
+				"connection_radius": 140.0,
+				"max_connections": 2,
+			}
 		_:
 			return {}
 

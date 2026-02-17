@@ -118,9 +118,9 @@ func _ready() -> void:
 	enemy.colour = TerminalColors.FACTION_ENEMY
 	enemy.is_player_controlled = false
 
-	var presets := ["DENSE_CLUSTER", "CORRIDOR", "OPEN_FIELD"]
+	var presets := ["dense_cluster", "corridor", "open_field", "islands", "sprawl", "linear"]
 	if meta_progression.is_unlocked("dense_nebula"):
-		presets.append("DENSE_NEBULA")
+		presets.append("dense_nebula")
 	var chosen_preset: String = meta_progression.consume_next_preset()
 	var preset_name: String
 	if chosen_preset == "RANDOM" or chosen_preset not in presets:
@@ -876,9 +876,9 @@ func _on_game_ended(player_won: bool) -> void:
 
 
 func _build_preset_picker() -> void:
-	var presets := ["RANDOM", "DENSE_CLUSTER", "CORRIDOR", "OPEN_FIELD"]
+	var presets := ["RANDOM", "dense_cluster", "corridor", "open_field", "islands", "sprawl", "linear"]
 	if meta_progression.is_unlocked("dense_nebula"):
-		presets.append("DENSE_NEBULA")
+		presets.append("dense_nebula")
 
 	var container := HBoxContainer.new()
 	container.name = "PresetPicker"
