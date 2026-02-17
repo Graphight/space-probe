@@ -5,9 +5,14 @@ const AMBIENT_MENU := preload("res://assets/audio/retro_sci_fi_horror_loop_ambie
 var settings_menu: SettingsMenu
 var how_to_play_menu: HowToPlayMenu
 var research_terminal: ResearchTerminal
+var meta_progression: MetaProgression
+var preset_dropdown: OptionButton
+var available_presets: Array[String] = []
 
 
 func _ready() -> void:
+	meta_progression = MetaProgression.new()
+	meta_progression.load_from_disk()
 	if not AudioManager.is_ambient_playing():
 		AudioManager.play_ambient(AMBIENT_MENU)
 	TerminalColors.recalculate(SettingsBus.color_palette)
@@ -19,13 +24,15 @@ func _ready() -> void:
 
 	SettingsBus.palette_changed.connect(_on_palette_changed)
 
-	$VBoxContainer/PlayButton.pressed.connect(_on_play_pressed)
+	var play_button := $VBoxContainer/PlayContainer/PlayButton
+	play_button.pressed.connect(_on_play_pressed)
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
 	$VBoxContainer/ResearchButton.pressed.connect(_on_research_pressed)
 	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
-	UISounds.connect_button($VBoxContainer/PlayButton)
+	UISounds.connect_button(play_button)
+	_setup_preset_picker()
 	UISounds.connect_button($VBoxContainer/SettingsButton)
 	UISounds.connect_button($VBoxContainer/ResearchButton)
 	UISounds.connect_button($VBoxContainer/HowToPlayButton)
@@ -48,7 +55,32 @@ func _ready() -> void:
 
 
 func _on_play_pressed() -> void:
+	if preset_dropdown and preset_dropdown.selected >= 0:
+		var selected_preset: String = available_presets[preset_dropdown.selected]
+		meta_progression.next_preset = selected_preset
+		meta_progression.save_to_disk()
 	get_tree().change_scene_to_file("res://levels/game/main.tscn")
+
+
+func _setup_preset_picker() -> void:
+	if not meta_progression.is_unlocked("map_selection"):
+		return
+
+	available_presets = ["RANDOM", "dense_cluster", "corridor", "open_field"]
+	if meta_progression.is_unlocked("advanced_cartography"):
+		available_presets.append_array(["islands", "sprawl", "linear"])
+	if meta_progression.is_unlocked("dense_nebula"):
+		available_presets.append("dense_nebula")
+
+	preset_dropdown = OptionButton.new()
+	preset_dropdown.custom_minimum_size = Vector2(140, 40)
+	for preset_name: String in available_presets:
+		var display_name: String = preset_name.replace("_", " ").capitalize()
+		preset_dropdown.add_item(display_name)
+
+	var play_container := $VBoxContainer/PlayContainer
+	play_container.add_child(preset_dropdown)
+	UISounds.connect_button(preset_dropdown)
 
 
 func _on_settings_pressed() -> void:
@@ -77,6 +109,15 @@ func _on_research_pressed() -> void:
 
 func _on_research_closed() -> void:
 	research_terminal.visible = false
+	meta_progression.load_from_disk()
+	_refresh_preset_picker()
+
+
+func _refresh_preset_picker() -> void:
+	if preset_dropdown:
+		preset_dropdown.queue_free()
+		preset_dropdown = null
+	_setup_preset_picker()
 
 
 func _refresh_theme() -> void:
