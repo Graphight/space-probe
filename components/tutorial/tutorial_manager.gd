@@ -35,7 +35,7 @@ const STEP_DATA: Dictionary = {
 	Step.EXPLORE: {
 		"id": "explore",
 		"title": "EXPLORE THE GALAXY",
-		"instruction": "Continue moving to explore. Discover the enemy homeworld (marked with double ring).\n\nCapturing nodes generates metal income.",
+		"instruction": "Continue moving to explore. Discover the enemy homeworld (marked with double RED ring).\n\nCapturing nodes generates metal income.",
 	},
 	Step.BUILD_SCOUT: {
 		"id": "build_scout",

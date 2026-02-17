@@ -50,6 +50,10 @@ text = "> BUILD_SCOUT (7)"
 layout_mode = 2
 text = "> BUILD_STATION (35)"
 
+[node name="HoldProgressLabel" type="Label" parent="UI/TerminalPanel/VBoxContainer"]
+visible = false
+layout_mode = 2
+
 [node name="EconomySystem" parent="." instance=ExtResource("3")]
 
 [node name="CombatSystem" parent="." instance=ExtResource("4")]

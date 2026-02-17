@@ -33,6 +33,7 @@ var enemy_spawned: bool = false
 @onready var income_label := $UI/TerminalPanel/VBoxContainer/IncomeLabel
 @onready var build_scout_button := $UI/TerminalPanel/VBoxContainer/BuildScoutButton
 @onready var build_station_button := $UI/TerminalPanel/VBoxContainer/BuildStationButton
+@onready var hold_progress_label := $UI/TerminalPanel/VBoxContainer/HoldProgressLabel
 @onready var economy_system := $EconomySystem
 @onready var combat_system := $CombatSystem
 @onready var game_session := $GameSession
@@ -83,7 +84,9 @@ func _ready() -> void:
 	probe_manager.probe_built.connect(_on_probe_built)
 	probe_manager.selection_changed.connect(_on_selection_changed)
 
+	_setup_tutorial()
 	_spawn_initial_probe()
+	_spawn_enemy_station()
 	_update_visibility()
 	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
 	_update_ui()
@@ -105,8 +108,6 @@ func _ready() -> void:
 	UISounds.connect_button(build_scout_button)
 	UISounds.connect_button(build_station_button)
 
-	_setup_tutorial()
-
 
 func _setup_tutorial() -> void:
 	tutorial_manager = TutorialManager.new()
@@ -126,6 +127,7 @@ func _process(delta: float) -> void:
 	if game_session.is_game_over():
 		return
 	game_session.update(delta)
+	_update_hold_progress_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -153,8 +155,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _spawn_initial_probe() -> void:
-	var probe: Probe = probe_manager.create_probe(PLAYER_HOME_ID, player, Probe.ProbeType.SCOUT, {})
-	probe_manager.select_probe(probe)
+	probe_manager.create_probe(PLAYER_HOME_ID, player, Probe.ProbeType.SCOUT, {})
+
+
+func _spawn_enemy_station() -> void:
+	galaxy.add_station(ENEMY_HOME_ID, enemy, {})
+	galaxy.set_node_owner(ENEMY_HOME_ID, enemy)
 
 
 func _on_probe_created(probe: Area2D, node_id: int, faction: Faction) -> void:
@@ -251,8 +257,8 @@ func _maybe_spawn_enemy(player_node_id: int) -> void:
 	if player_node_id in [3, 4, 5]:
 		enemy_spawned = true
 		var spawn_node: int = 5 if player_node_id != 5 else 3
-		var enemy_probe := probe_manager.create_probe(spawn_node, enemy, Probe.ProbeType.SCOUT, {})
-		enemy_probe.visible = visibility_system.is_visible(spawn_node)
+		var enemy_probe: Probe = probe_manager.create_probe(spawn_node, enemy, Probe.ProbeType.SCOUT, {})
+		enemy_probe.visible = true
 		_update_node_display(spawn_node)
 
 
@@ -397,6 +403,20 @@ func _update_ui() -> void:
 	if player.can_afford(station_cost) and selected and selected.state == selected.State.IDLE:
 		can_build_station = galaxy.can_build_station(selected.current_node_id, player)
 	build_station_button.disabled = not can_build_station
+
+
+func _update_hold_progress_ui() -> void:
+	var progress: Dictionary = game_session.get_hold_progress()
+	if progress["player_capturing"] > 0:
+		hold_progress_label.text = "CAPTURE: %.1fs/%.1fs" % [progress["player_capturing"], progress["duration"]]
+		hold_progress_label.add_theme_color_override("font_color", TerminalColors.ACCENT_WARNING)
+		hold_progress_label.show()
+	elif progress["enemy_capturing"] > 0:
+		hold_progress_label.text = "! DEFEND: %.1fs/%.1fs" % [progress["enemy_capturing"], progress["duration"]]
+		hold_progress_label.add_theme_color_override("font_color", TerminalColors.ACCENT_DANGER)
+		hold_progress_label.show()
+	else:
+		hold_progress_label.hide()
 
 
 func _fit_camera_to_galaxy(galaxy_data: GalaxyData) -> void:
