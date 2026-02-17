@@ -44,6 +44,7 @@ static func get_preset(preset_name: String) -> Dictionary:
 				"min_spacing": 60.0,
 				"connection_radius": 120.0,
 				"max_connections": 3,
+				"force_gas_nebulae": true,
 			}
 		"islands":
 			return {
@@ -68,6 +69,7 @@ static func get_preset(preset_name: String) -> Dictionary:
 				"min_spacing": 85.0,
 				"connection_radius": 140.0,
 				"max_connections": 2,
+				"exclude_wormholes": true,
 			}
 		_:
 			return {}
@@ -110,12 +112,14 @@ static func generate(config: Dictionary = {}, unlocks: Dictionary = {}) -> Dicti
 
 		var galaxy_data := _build_galaxy_data(points, connections, player_home, enemy_home)
 
-		if unlocks.get("wormholes", false):
+		var add_wormholes: bool = unlocks.get("wormholes", false) and not config.get("exclude_wormholes", false)
+		if add_wormholes:
 			var wormhole_rng := RandomNumberGenerator.new()
 			wormhole_rng.seed = base_seed + attempt + 1000
 			_add_wormholes(galaxy_data, wormhole_rng, player_home, enemy_home)
 
-		if unlocks.get("gas_nebulae", false):
+		var has_gas_nebulae: bool = unlocks.get("gas_nebulae", false) or config.get("force_gas_nebulae", false)
+		if has_gas_nebulae:
 			var nebula_rng := RandomNumberGenerator.new()
 			nebula_rng.seed = base_seed + attempt + 2000
 			_add_gas_nebulae(galaxy_data, nebula_rng, player_home, enemy_home, connections)

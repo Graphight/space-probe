@@ -147,7 +147,7 @@ func _ready() -> void:
 	economy_system.factions.assign([player, enemy])
 	economy_system.combat_system = combat_system
 	economy_system.repair_enabled = meta_progression.is_unlocked("repair_bay")
-	economy_system.hazard_damage_enabled = meta_progression.is_unlocked("gas_nebulae")
+	economy_system.hazard_damage_enabled = meta_progression.is_unlocked("gas_nebulae") or galaxy_config.get("force_gas_nebulae", false)
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
