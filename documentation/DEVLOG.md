@@ -1516,3 +1516,39 @@ External playtester reported: wormholes spawning between homeworlds (trivializin
 - `components/ui/settings_menu.tscn` - Difficulty UI elements
 - `levels/game/main.gd` - Personality display in seed label
 - `documentation/ARCHITECTURE.md` - Personality system documentation
+
+
+---
+
+## 2026-02-16: Bug Fixes and Settings Reorganization
+
+### Bug Fixes
+
+**Relay station build range exploit:**
+- Relays in neutral territory were extending station build range unintentionally
+- Removed `has_faction_relay()` check from `can_build_station()`
+- Relays now provide vision only, no supply chain extension
+
+**Mixed stack movement focus loss:**
+- When scouts+fighters moved together, scout arriving first would break command ability
+- Each arriving probe was clearing all highlights and redrawing only its own connections
+- Fixed by only updating highlights on arrival for single-probe selections
+
+### Settings Menu Improvements
+
+**New GAMEPLAY tab:**
+- Moved difficulty setting from AUDIO tab (where it made no sense) to new GAMEPLAY tab
+- Added note: "(APPLIES TO NEW GAMES ONLY)" since difficulty is read at game start
+- Widened settings panel from 360px to 440px to fit three tab buttons
+
+**Volume defaults:**
+- Changed default volume from 100% to 50% for all audio sliders
+- Existing user settings are preserved (only affects new installs)
+
+### Files Modified
+- `components/galaxy/galaxy.gd` - Removed relay build range extension
+- `levels/game/main.gd` - Single-selection guard for highlight updates
+- `components/ui/settings_menu.tscn` - GAMEPLAY tab, wider panel
+- `components/ui/settings_menu.gd` - Three-tab handling
+- `components/meta/settings_bus.gd` - 50% default volume
+- `documentation/TECH_DEBT.md` - Marked bugs as resolved
