@@ -11,6 +11,7 @@ const VICTORY_BONUS := 8
 var currency: int = 0
 var unlocks: Dictionary = {}
 var next_preset: String = ""
+var tutorial_completed: bool = false
 
 var _research_tree: Dictionary = {}
 
@@ -82,6 +83,7 @@ func save_to_disk() -> void:
 		"currency": currency,
 		"unlocks": unlocks,
 		"next_preset": next_preset,
+		"tutorial_completed": tutorial_completed,
 	}
 	var json_string: String = JSON.stringify(data, "\t")
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -118,6 +120,7 @@ func load_from_disk() -> void:
 				unlocks[id] = bool(saved_unlocks[id])
 
 	next_preset = str(data.get("next_preset", ""))
+	tutorial_completed = bool(data.get("tutorial_completed", false))
 
 
 func consume_next_preset() -> String:
