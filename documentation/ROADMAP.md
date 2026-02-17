@@ -389,24 +389,26 @@
 
 ---
 
-## Phase 20: AI Personalities [PLANNED]
+## Phase 20: AI Personalities [COMPLETE]
 
 **Goal:** Add replayability through varied opponent behavior without new mechanics.
 
-- [ ] Personality weight profiles in AIEvaluator (expand, defend, retreat threshold, station priority)
-  - Aggressive: high expand, low defend, low retreat threshold, low station priority
-  - Turtle: low expand, high defend, high retreat threshold, high station priority
-  - Expansionist: very high expand, medium defend, medium retreat, low station priority
-  - Opportunist: context-sensitive weights (reacts to player behavior)
-- [ ] Random personality selection per run (weighted or uniform)
-- [ ] Behavioral Analysis research unlock: reveals enemy personality after N turns or via scout ability
-- [ ] Visual indicator for revealed personality (terminal panel or node tooltip)
-- [ ] Meta-progression unlock: "Choose Opponent" after N total runs (practice/challenge mode)
+- [x] Personality weight profiles in AIEvaluator (garrison, home_defense, aggression, spawn_spread)
+  - Defensive: high garrison (1.5x), high home defense (1.3x), low aggression (0.7x), spread spawns (1.2x)
+  - Balanced: all weights at 1.0x
+  - Offensive: low garrison (0.6x), low home defense (0.8x), high aggression (1.4x), concentrated spawns (0.8x)
+- [x] Personality selection tied to difficulty setting (Easy=Defensive, Normal=Balanced, Hard=Offensive)
+- [x] Difficulty setting in Settings menu with persistence
+- [x] Visual indicator for personality (shown in seed label at bottom of screen)
+- [x] Scout behavior tuning (scouts explore aggressively regardless of personality)
+- [ ] (Deferred) Behavioral Analysis research unlock: reveals enemy personality
+- [ ] (Deferred) Opportunist personality: context-sensitive weights (reacts to player behavior)
 
 **Design decisions:**
 - Personalities are weight tuning, not new logic branches (keeps AI code maintainable)
-- Random by default preserves mystery; intel mechanic rewards scouting
-- Player choice is late unlock to prevent always picking "easy" opponent
-- Opportunist personality may require simple state tracking (player aggression level)
+- Deterministic personality from difficulty (predictable experience per difficulty tier)
+- Scouts always explore: flat 0.1 stay score, boosted fog move score (1.2 vs 0.5 for fighters)
+- Scoring overhaul: proportional threat response, massing bonus, territory transit scoring
+- Spawn distribution: concentration penalty prevents doom-stacking at single station
 
 ---

@@ -1475,3 +1475,44 @@ External playtester reported: wormholes spawning between homeworlds (trivializin
 - `levels/game/main.gd` - Selection panel instantiation and wiring
 - `components/ui/how_to_play_menu.tscn` - Updated controls and tips sections
 
+
+---
+
+## 2026-02-16: AI Personality System
+
+### Implemented
+
+**Personality system:**
+- `Personality` enum in AIEvaluator: DEFENSIVE, BALANCED, OFFENSIVE
+- Weight profiles affecting garrison, home_defense, aggression, spawn_spread
+- Personality displayed in seed label (e.g., "Seed: 12345 | Standard | Enemy: Offensive")
+
+**Difficulty integration:**
+- Difficulty setting added to Settings menu (Easy/Normal/Hard)
+- Deterministic mapping: Easy=Defensive, Normal=Balanced, Hard=Offensive
+- Persisted to settings.json
+
+**Scoring overhaul:**
+- Proportional threat response (0.1 per enemy strength, capped at 1.2)
+- Massing bonus encourages group attacks (3+ probes at same node)
+- Territory transit scoring allows movement through owned territory toward frontier
+- Spawn distribution uses concentration penalty to prevent doom-stacking
+
+**Scout behavior:**
+- Scouts always explore: flat 0.1 stay score (ignore garrison bonuses)
+- Boosted fog move score (1.2 vs 0.5 for fighters)
+- Personality weights don't affect scout exploration drive
+
+### Design Decisions
+- **Deterministic over random:** User preferred Easy always = Defensive AI for predictable experience
+- **Proportional threat:** Single scout nearby shouldn't trigger full defense lockdown
+- **Scouts are special:** Reconnaissance units shouldn't garrison; their job is exploration
+
+### Files Modified
+- `components/systems/ai_evaluator.gd` - Personality enum, weights, scoring overhaul
+- `components/systems/enemy_ai.gd` - Personality selection, difficulty integration
+- `components/meta/settings_bus.gd` - Difficulty setting
+- `components/ui/settings_menu.gd` - Difficulty dropdown
+- `components/ui/settings_menu.tscn` - Difficulty UI elements
+- `levels/game/main.gd` - Personality display in seed label
+- `documentation/ARCHITECTURE.md` - Personality system documentation
