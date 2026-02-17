@@ -45,7 +45,7 @@ const STEP_DATA: Dictionary = {
 	Step.ENCOUNTER_COMBAT: {
 		"id": "encounter_combat",
 		"title": "COMBAT",
-		"instruction": "An enemy probe approaches!\n\nCombat begins automatically when forces meet. Your probes will fight until one side is eliminated.",
+		"instruction": "An enemy probe has appeared nearby!\n\nMove to engage. Combat resolves automatically when forces meet.",
 	},
 	Step.BUILD_STATION: {
 		"id": "build_station",
@@ -55,7 +55,7 @@ const STEP_DATA: Dictionary = {
 	Step.VICTORY: {
 		"id": "victory",
 		"title": "CAPTURE THE HOMEWORLD",
-		"instruction": "Move probes to the enemy homeworld and hold it.\n\nYou win by maintaining presence for 10 seconds.",
+		"instruction": "The enemy homeworld has a station. Build more probes and destroy it.\n\nHold the homeworld for 10 seconds to win.",
 	},
 }
 

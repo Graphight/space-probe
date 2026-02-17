@@ -112,6 +112,7 @@ func _ready() -> void:
 func _setup_tutorial() -> void:
 	tutorial_manager = TutorialManager.new()
 	add_child(tutorial_manager)
+	tutorial_manager.step_started.connect(_on_tutorial_step_started)
 	tutorial_manager.step_completed.connect(_on_tutorial_step_completed)
 	tutorial_manager.tutorial_completed.connect(_on_tutorial_completed)
 
@@ -234,8 +235,6 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 		tutorial_manager.check_step_completion("probe_arrived")
 
-		_maybe_spawn_enemy(id)
-
 	_reposition_probes(id)
 	_update_node_display(id)
 
@@ -248,18 +247,16 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 		galaxy.set_node_owner(id, probe.faction)
 
 
-func _maybe_spawn_enemy(player_node_id: int) -> void:
+func _spawn_enemy_probe() -> void:
 	if enemy_spawned:
 		return
-	if tutorial_manager.get_current_step() != TutorialManager.Step.ENCOUNTER_COMBAT:
-		return
 
-	if player_node_id in [3, 4, 5]:
-		enemy_spawned = true
-		var spawn_node: int = 5 if player_node_id != 5 else 3
-		var enemy_probe: Probe = probe_manager.create_probe(spawn_node, enemy, Probe.ProbeType.SCOUT, {})
-		enemy_probe.visible = true
-		_update_node_display(spawn_node)
+	enemy_spawned = true
+	var spawn_node: int = 1
+	var enemy_probe: Probe = probe_manager.create_probe(spawn_node, enemy, Probe.ProbeType.SCOUT, {})
+	enemy_probe.visible = true
+	galaxy.set_node_owner(spawn_node, enemy)
+	_update_node_display(spawn_node)
 
 
 func _reposition_probes(node_id: int) -> void:
@@ -360,6 +357,11 @@ func _on_enemy_probe_died(probe: Area2D) -> void:
 func _on_game_ended(player_won: bool) -> void:
 	if player_won:
 		tutorial_manager.check_step_completion("game_won")
+
+
+func _on_tutorial_step_started(step_id: String) -> void:
+	if step_id == "encounter_combat":
+		_spawn_enemy_probe()
 
 
 func _on_tutorial_step_completed(step_id: String) -> void:
