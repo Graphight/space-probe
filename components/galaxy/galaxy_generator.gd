@@ -422,14 +422,16 @@ static func _add_wormholes(galaxy_data: GalaxyData, rng: RandomNumberGenerator, 
 					queue.append(neighbor)
 		hop_dists[start_id] = distances
 
-	# Collect candidate pairs that are 4+ hops apart
+	# Collect candidate pairs that are 4-8 hops apart (cap prevents overpowered shortcuts)
+	const MIN_WORMHOLE_HOPS := 4
+	const MAX_WORMHOLE_HOPS := 8
 	var candidates: Array[Array] = []
 	for i in range(n):
 		for j in range(i + 1, n):
 			var id_a: int = node_ids[i]
 			var id_b: int = node_ids[j]
 			var hops: int = hop_dists[id_a].get(id_b, 0)
-			if hops >= 4:
+			if hops >= MIN_WORMHOLE_HOPS and hops <= MAX_WORMHOLE_HOPS:
 				candidates.append([id_a, id_b, hops])
 
 	if candidates.is_empty():
