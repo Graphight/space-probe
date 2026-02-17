@@ -211,6 +211,8 @@ func _ready() -> void:
 	enemy_ai.relay_build_requested.connect(_on_enemy_relay_build_requested)
 	enemy_ai.probe_moved.connect(_on_enemy_probe_moved)
 	enemy_ai.initialize()
+	var personality_name: String = AIEvaluator.Personality.keys()[enemy_ai.evaluator.personality]
+	seed_label.text += " | Enemy: %s" % personality_name.capitalize()
 
 	game_session.galaxy = galaxy
 	game_session.player = player
