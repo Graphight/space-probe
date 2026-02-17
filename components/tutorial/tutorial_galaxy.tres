@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="GalaxyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://components/galaxy/galaxy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nodes = {
+0: {
+"connections": [1, 2],
+"max_resources": 80.0,
+"position": Vector2(100, 350),
+"regen_rate": 1.5
+},
+1: {
+"connections": [0, 3],
+"max_resources": 50.0,
+"position": Vector2(280, 350),
+"regen_rate": 1.0
+},
+2: {
+"connections": [0, 4],
+"max_resources": 50.0,
+"position": Vector2(200, 150),
+"regen_rate": 1.0
+},
+3: {
+"connections": [1, 5],
+"max_resources": 60.0,
+"position": Vector2(480, 350),
+"regen_rate": 1.0
+},
+4: {
+"connections": [2, 6],
+"max_resources": 50.0,
+"position": Vector2(480, 150),
+"regen_rate": 1.0
+},
+5: {
+"connections": [3, 7],
+"max_resources": 60.0,
+"position": Vector2(680, 350),
+"regen_rate": 1.0
+},
+6: {
+"connections": [4, 7],
+"max_resources": 50.0,
+"position": Vector2(680, 150),
+"regen_rate": 1.0
+},
+7: {
+"connections": [5, 6],
+"max_resources": 80.0,
+"position": Vector2(860, 250),
+"regen_rate": 1.5
+}
+}
