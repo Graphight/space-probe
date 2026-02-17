@@ -234,12 +234,10 @@ func can_build_station(node_id: int, faction: Faction) -> bool:
 	if has_enemy_probe or not has_friendly_probe:
 		return false
 
-	# Must be graph-adjacent to an existing friendly station or relay
+	# Must be graph-adjacent to an existing friendly station
 	var connections: Array = node_data[node_id]["connections"]
 	for connected_id: int in connections:
 		if has_faction_station(connected_id, faction):
-			return true
-		if has_faction_relay(connected_id, faction):
 			return true
 	return false
 
