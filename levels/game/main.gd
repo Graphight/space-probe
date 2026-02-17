@@ -118,7 +118,9 @@ func _ready() -> void:
 	enemy.colour = TerminalColors.FACTION_ENEMY
 	enemy.is_player_controlled = false
 
-	var presets := ["dense_cluster", "corridor", "open_field", "islands", "sprawl", "linear"]
+	var presets := ["dense_cluster", "corridor", "open_field"]
+	if meta_progression.is_unlocked("advanced_cartography"):
+		presets.append_array(["islands", "sprawl", "linear"])
 	if meta_progression.is_unlocked("dense_nebula"):
 		presets.append("dense_nebula")
 	var chosen_preset: String = meta_progression.consume_next_preset()
@@ -876,7 +878,9 @@ func _on_game_ended(player_won: bool) -> void:
 
 
 func _build_preset_picker() -> void:
-	var presets := ["RANDOM", "dense_cluster", "corridor", "open_field", "islands", "sprawl", "linear"]
+	var presets := ["RANDOM", "dense_cluster", "corridor", "open_field"]
+	if meta_progression.is_unlocked("advanced_cartography"):
+		presets.append_array(["islands", "sprawl", "linear"])
 	if meta_progression.is_unlocked("dense_nebula"):
 		presets.append("dense_nebula")
 

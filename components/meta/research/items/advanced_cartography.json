@@ -1,0 +1,11 @@
+{
+    "id": "advanced_cartography",
+    "branch": "galaxy",
+    "order": 2,
+    "name": "ADVANCED CARTOGRAPHY",
+    "cost": 5,
+    "requires": ["map_selection"],
+    "synopsis": "Unlock three additional galaxy layouts.",
+    "description": "Expands your map selection with new strategic configurations:\n\n- ISLANDS: Fragmented clusters relying on wormholes\n- SPRAWL: Large web with many paths\n- LINEAR: Chain layout with natural bottlenecks",
+    "see_also": ["map_selection", "wormholes"]
+}
