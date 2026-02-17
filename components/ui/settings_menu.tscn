@@ -130,6 +130,19 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "TEST SFX"
 
+[node name="GameplaySpacer" type="Control" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="DifficultyLabel" type="Label" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
+layout_mode = 2
+text = "DIFFICULTY"
+horizontal_alignment = 1
+
+[node name="DifficultyOption" type="OptionButton" parent="Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent"]
+layout_mode = 2
+size_flags_horizontal = 4
+
 [node name="VisualScroll" type="ScrollContainer" parent="Panel/MarginContainer/VBoxContainer"]
 visible = false
 layout_mode = 2

@@ -33,10 +33,31 @@ var enemy_home_id: int = -1
 func initialize() -> void:
 	evaluator = AIEvaluator.new(galaxy, faction, visibility, enemy_home_id)
 	evaluator.repair_enabled = repair_enabled
-	evaluator.personality = AIEvaluator.Personality.values().pick_random()
+	evaluator.personality = _select_personality()
 	if OS.is_debug_build():
 		print("AI Personality: %s" % AIEvaluator.Personality.keys()[evaluator.personality])
 	visibility.update_visibility(galaxy, faction)
+
+
+func _select_personality() -> AIEvaluator.Personality:
+	var roll: float = randf()
+	match SettingsBus.difficulty:
+		"easy":
+			if roll < 0.6:
+				return AIEvaluator.Personality.DEFENSIVE
+			elif roll < 0.9:
+				return AIEvaluator.Personality.BALANCED
+			else:
+				return AIEvaluator.Personality.OFFENSIVE
+		"hard":
+			if roll < 0.1:
+				return AIEvaluator.Personality.DEFENSIVE
+			elif roll < 0.4:
+				return AIEvaluator.Personality.BALANCED
+			else:
+				return AIEvaluator.Personality.OFFENSIVE
+		_:
+			return AIEvaluator.Personality.values().pick_random()
 
 
 func _on_timer_timeout() -> void:

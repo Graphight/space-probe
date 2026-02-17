@@ -21,6 +21,7 @@ const SFX_TEST := preload("res://assets/audio/confirmation_003.ogg")
 @onready var ambient_volume_slider: HSlider = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeSlider
 @onready var ambient_volume_label: Label = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/AmbientVolumeLabel
 @onready var test_button: Button = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/TestButton
+@onready var difficulty_option: OptionButton = $Panel/MarginContainer/VBoxContainer/AudioScroll/AudioContent/DifficultyOption
 
 # Visual controls
 @onready var palette_option: OptionButton = $Panel/MarginContainer/VBoxContainer/VisualScroll/VisualContent/PaletteOption
@@ -60,6 +61,9 @@ func _ready() -> void:
 	sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
 	ambient_volume_slider.value_changed.connect(_on_ambient_volume_changed)
 	test_button.pressed.connect(_on_test_pressed)
+
+	_setup_difficulty_options()
+	difficulty_option.item_selected.connect(_on_difficulty_selected)
 
 	# Visual controls setup
 	crt_intensity_slider.value = SettingsBus.crt_intensity
@@ -171,6 +175,21 @@ func _update_crt_labels() -> void:
 
 func _on_test_pressed() -> void:
 	AudioManager.play_sfx(SFX_TEST)
+
+
+func _setup_difficulty_options() -> void:
+	difficulty_option.clear()
+	var labels := {"easy": "EASY", "normal": "NORMAL", "hard": "HARD"}
+	for i: int in SettingsBus.DIFFICULTY_OPTIONS.size():
+		var diff: String = SettingsBus.DIFFICULTY_OPTIONS[i]
+		difficulty_option.add_item(labels[diff], i)
+		if diff == SettingsBus.difficulty:
+			difficulty_option.selected = i
+
+
+func _on_difficulty_selected(index: int) -> void:
+	var diff: String = SettingsBus.DIFFICULTY_OPTIONS[index]
+	SettingsBus.set_difficulty(diff)
 
 
 func _apply_palette() -> void:
