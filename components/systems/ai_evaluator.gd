@@ -77,7 +77,11 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 			return -1.0
 
 	if vis_state == VisibilitySystem.Visibility.UNKNOWN:
-		score = 0.5
+		# Scouts are eager to explore fog, fighters less so
+		if probe.probe_type == Probe.ProbeType.SCOUT:
+			score = 1.2
+		else:
+			score = 0.5
 		if target_node_id == last_node_id:
 			score -= 0.3
 		return score
@@ -141,6 +145,10 @@ func score_move(probe: Area2D, target_node_id: int, last_node_id: int) -> float:
 
 
 func score_stay(probe: Area2D, node_id: int) -> float:
+	# Scouts don't garrison - their job is to explore
+	if probe.probe_type == Probe.ProbeType.SCOUT:
+		return 0.1
+
 	var score: float = 0.0
 	var garrison_weight: float = get_weight("garrison")
 
