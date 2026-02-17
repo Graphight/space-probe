@@ -36,13 +36,16 @@ func _build_ui() -> void:
 	panel.add_child(vbox)
 
 	var header := HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_SPACE_BETWEEN
 	vbox.add_child(header)
 
 	title_label = Label.new()
 	title_label.add_theme_font_size_override("font_size", 18)
 	title_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	header.add_child(title_label)
+
+	var header_spacer := Control.new()
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(header_spacer)
 
 	progress_label = Label.new()
 	progress_label.add_theme_font_size_override("font_size", 14)
