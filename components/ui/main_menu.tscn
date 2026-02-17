@@ -54,8 +54,8 @@ layout_mode = 2
 
 [node name="PlayContainer" type="HBoxContainer" parent="VBoxContainer"]
 layout_mode = 2
-alignment = 1
 theme_override_constants/separation = 8
+alignment = 1
 
 [node name="PlayButton" type="Button" parent="VBoxContainer/PlayContainer"]
 custom_minimum_size = Vector2(200, 40)
@@ -76,6 +76,11 @@ text = "RESEARCH"
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 text = "HOW TO PLAY"
+
+[node name="TutorialButton" type="Button" parent="VBoxContainer"]
+custom_minimum_size = Vector2(200, 40)
+layout_mode = 2
+text = "TUTORIAL"
 
 [node name="QuitButton" type="Button" parent="VBoxContainer"]
 custom_minimum_size = Vector2(200, 40)

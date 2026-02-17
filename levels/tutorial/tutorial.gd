@@ -175,7 +175,7 @@ func _on_probe_built(node_id: int) -> void:
 
 func _on_selection_changed() -> void:
 	_update_ui()
-	var selected := probe_manager.get_selected()
+	var selected: Area2D = probe_manager.get_selected()
 	if selected and selected.faction == player:
 		tutorial_manager.check_step_completion("probe_selected", {"is_player": true})
 

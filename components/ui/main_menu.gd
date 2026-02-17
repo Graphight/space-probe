@@ -29,6 +29,7 @@ func _ready() -> void:
 	$VBoxContainer/SettingsButton.pressed.connect(_on_settings_pressed)
 	$VBoxContainer/ResearchButton.pressed.connect(_on_research_pressed)
 	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
+	$VBoxContainer/TutorialButton.pressed.connect(_on_tutorial_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
 	UISounds.connect_button(play_button)
@@ -36,7 +37,10 @@ func _ready() -> void:
 	UISounds.connect_button($VBoxContainer/SettingsButton)
 	UISounds.connect_button($VBoxContainer/ResearchButton)
 	UISounds.connect_button($VBoxContainer/HowToPlayButton)
+	UISounds.connect_button($VBoxContainer/TutorialButton)
 	UISounds.connect_button($VBoxContainer/QuitButton)
+
+	_check_first_launch()
 
 	settings_menu = preload("res://components/ui/settings_menu.tscn").instantiate()
 	settings_menu.visible = false
@@ -98,6 +102,78 @@ func _on_how_to_play_pressed() -> void:
 
 func _on_how_to_play_closed() -> void:
 	how_to_play_menu.visible = false
+
+
+func _on_tutorial_pressed() -> void:
+	get_tree().change_scene_to_file("res://levels/tutorial/tutorial.tscn")
+
+
+func _check_first_launch() -> void:
+	if meta_progression.tutorial_completed:
+		return
+
+	_show_tutorial_prompt()
+
+
+func _show_tutorial_prompt() -> void:
+	var overlay := ColorRect.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0, 0, 0, 0.8)
+
+	var vbox := VBoxContainer.new()
+	vbox.set_anchors_preset(Control.PRESET_CENTER)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	overlay.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "WELCOME, COMMANDER"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+
+	var spacer1 := Control.new()
+	spacer1.custom_minimum_size = Vector2(0, 16)
+	vbox.add_child(spacer1)
+
+	var message := Label.new()
+	message.text = "Would you like to play the tutorial?"
+	message.add_theme_font_size_override("font_size", 16)
+	message.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_NORMAL)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(message)
+
+	var spacer2 := Control.new()
+	spacer2.custom_minimum_size = Vector2(0, 24)
+	vbox.add_child(spacer2)
+
+	var button_container := HBoxContainer.new()
+	button_container.alignment = BoxContainer.ALIGNMENT_CENTER
+	button_container.add_theme_constant_override("separation", 16)
+	vbox.add_child(button_container)
+
+	var yes_button := Button.new()
+	yes_button.text = "YES, TEACH ME"
+	yes_button.custom_minimum_size = Vector2(150, 40)
+	yes_button.pressed.connect(func() -> void:
+		overlay.queue_free()
+		_on_tutorial_pressed()
+	)
+	UISounds.connect_button(yes_button)
+	button_container.add_child(yes_button)
+
+	var no_button := Button.new()
+	no_button.text = "NO, I KNOW THIS"
+	no_button.custom_minimum_size = Vector2(150, 40)
+	no_button.pressed.connect(func() -> void:
+		overlay.queue_free()
+		meta_progression.tutorial_completed = true
+		meta_progression.save_to_disk()
+	)
+	UISounds.connect_button(no_button)
+	button_container.add_child(no_button)
+
+	add_child(overlay)
 
 
 func _on_research_pressed() -> void:
