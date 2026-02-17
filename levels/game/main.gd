@@ -548,7 +548,8 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 
 	var was_fogged: bool = not visibility_system.is_visible(id)
 
-	if probe in probe_manager.selected_probes:
+	# Only update highlights for single-selection to avoid visual desync in multi-select
+	if probe in probe_manager.selected_probes and probe_manager.selected_probes.size() == 1:
 		galaxy.clear_connection_highlights(visibility_system)
 		galaxy.highlight_connections(id, probe.faction.colour)
 
