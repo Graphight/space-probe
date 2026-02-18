@@ -108,3 +108,18 @@ func show_completion_message() -> void:
 	instruction_label.text = "You have learned the basics.\n\nReturning to main menu..."
 	progress_label.text = ""
 	skip_button.visible = false
+
+
+func show_warning(message: String) -> void:
+	var original_title: String = title_label.text
+	var original_instruction: String = instruction_label.text
+
+	title_label.text = "WARNING"
+	title_label.add_theme_color_override("font_color", TerminalColors.ACCENT_DANGER)
+	instruction_label.text = message
+
+	await get_tree().create_timer(3.0).timeout
+
+	title_label.text = original_title
+	title_label.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	instruction_label.text = original_instruction

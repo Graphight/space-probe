@@ -1,11 +1,11 @@
-[gd_scene load_steps=8 format=3 uid="uid://tutorial001"]
+[gd_scene load_steps=9 format=3 uid="uid://tutorial001"]
 
-[ext_resource type="Script" path="res://levels/tutorial/tutorial.gd" id="1"]
-[ext_resource type="Script" path="res://components/controller/camera_controller.gd" id="2"]
+[ext_resource type="Script" uid="uid://pepfspgcqn2s" path="res://levels/tutorial/tutorial.gd" id="1"]
+[ext_resource type="Script" uid="uid://c2kpxxvy5nccn" path="res://components/controller/camera_controller.gd" id="2"]
 [ext_resource type="PackedScene" uid="uid://b0wm62aqmh67" path="res://components/systems/economy_system.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://b7rkou0u77uxo" path="res://components/systems/combat_system.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://components/galaxy/galaxy.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://components/systems/game_session.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://bm76ajsyjqtmd" path="res://components/systems/game_session.tscn" id="6"]
 [ext_resource type="PackedScene" uid="uid://c08qsvowh1i51" path="res://components/systems/visibility_system.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://components/systems/probe_manager.tscn" id="8"]
 

@@ -153,6 +153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_build_scout_pressed()
 			KEY_R:
 				_on_build_station_pressed()
+			KEY_TAB:
+				_on_cycle_units()
 
 
 func _spawn_initial_probe() -> void:
@@ -230,8 +232,14 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 		_update_visibility()
 		galaxy.highlight_connections(id, probe.faction.colour)
 
-		if id == ENEMY_HOME_ID:
-			tutorial_manager.check_step_completion("enemy_homeworld_discovered")
+		if id == PLAYER_HOME_ID:
+			tutorial_manager.check_step_completion("returned_home")
+
+		if id in [5, 6]:
+			tutorial_manager.check_step_completion("enemy_adjacent")
+
+		if galaxy.has_faction_station(id, player):
+			tutorial_manager.check_step_completion("used_autopath")
 
 		tutorial_manager.check_step_completion("probe_arrived")
 
@@ -279,6 +287,7 @@ func _update_visibility() -> void:
 func _on_economy_tick() -> void:
 	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
 	_update_ui()
+	tutorial_manager.check_step_completion("metal_updated", {"metal": player.metal})
 
 
 func _on_build_scout_pressed() -> void:
@@ -344,6 +353,7 @@ func _on_player_probe_died(probe: Area2D) -> void:
 	_update_visibility()
 	_reposition_probes(node_id)
 	_update_node_display(node_id)
+	_check_unit_failsafe()
 
 
 func _on_enemy_probe_died(probe: Area2D) -> void:
@@ -360,13 +370,38 @@ func _on_game_ended(player_won: bool) -> void:
 
 
 func _on_tutorial_step_started(step_id: String) -> void:
-	if step_id == "encounter_combat":
+	if step_id == "combat":
 		_spawn_enemy_probe()
 
 
 func _on_tutorial_step_completed(step_id: String) -> void:
-	if step_id == "explore":
-		player.metal += 30
+	if step_id == "build_station":
+		player.metal += 20
+
+
+func _on_cycle_units() -> void:
+	if not tutorial_manager.is_action_allowed("cycle_units"):
+		return
+
+	var player_probes: Array = get_tree().get_nodes_in_group(player.get_group_name())
+	if player_probes.is_empty():
+		return
+
+	var current: Area2D = probe_manager.get_selected()
+	var current_index: int = player_probes.find(current) if current else -1
+	var next_index: int = (current_index + 1) % player_probes.size()
+
+	probe_manager.select_probe(player_probes[next_index])
+	tutorial_manager.check_step_completion("cycled_units")
+
+
+func _check_unit_failsafe() -> void:
+	var player_probes: Array = get_tree().get_nodes_in_group(player.get_group_name())
+	var has_station: bool = galaxy.get_faction_station_count(player) > 0
+
+	if player_probes.is_empty() and has_station:
+		player.metal += 15
+		tutorial_ui.show_warning("You lost all probes! Here's some metal to rebuild.")
 
 
 func _on_tutorial_completed() -> void:
