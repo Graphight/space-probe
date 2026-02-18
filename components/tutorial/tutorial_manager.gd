@@ -200,13 +200,13 @@ func check_step_completion(event: String, context: Dictionary = {}) -> void:
 
 		Step.BUILD_FIGHTER:
 			if event == "probe_built":
-				var probe_type = context.get("type", -1)
+				var probe_type: int = context.get("type", -1)
 				if probe_type == 1:  # Probe.ProbeType.FIGHTER
 					complete_current_step()
 
 		Step.CYCLE_SELECTION:
 			if event == "selection_changed":
-				var selected_type = context.get("selected_type", -1)
+				var selected_type: int = context.get("selected_type", -1)
 				if selected_type == 1:  # Probe.ProbeType.FIGHTER
 					complete_current_step()
 
