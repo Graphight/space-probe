@@ -285,6 +285,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if tutorial_manager:
+			_on_skip_tutorial()
+			return
 		if pause_menu.visible:
 			pause_menu.hide_menu()
 		elif not game_session.is_game_over():
@@ -296,6 +299,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed:
 		match event.keycode:
+			KEY_SPACE:
+				if tutorial_manager and tutorial_manager.is_action_allowed("continue"):
+					tutorial_manager.check_step_completion("continue")
+			KEY_TAB:
+				if tutorial_manager and tutorial_manager.is_action_allowed("cycle_units"):
+					_on_cycle_units()
 			KEY_Q:
 				_on_build_scout_pressed()
 			KEY_R:
@@ -385,6 +394,18 @@ func _on_skip_tutorial() -> void:
 	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
 
 
+func _on_cycle_units() -> void:
+	var player_probes: Array = get_tree().get_nodes_in_group(player.get_group_name())
+	if player_probes.is_empty():
+		return
+
+	var current: Area2D = probe_manager.get_selected()
+	var current_index: int = player_probes.find(current) if current else -1
+	var next_index: int = (current_index + 1) % player_probes.size()
+
+	probe_manager.select_probe(player_probes[next_index])
+
+
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
@@ -440,6 +461,8 @@ func _update_ability_panel() -> void:
 
 
 func _on_node_left_clicked(id: int) -> void:
+	if tutorial_manager and not tutorial_manager.is_action_allowed("select"):
+		return
 	var shift_held: bool = Input.is_key_pressed(KEY_SHIFT)
 	var ctrl_held: bool = Input.is_key_pressed(KEY_CTRL)
 	probe_manager.on_node_left_clicked(id, shift_held, ctrl_held)
@@ -451,6 +474,8 @@ func _on_node_left_double_clicked(id: int) -> void:
 
 func _on_node_right_clicked(id: int) -> void:
 	if game_session.is_game_over():
+		return
+	if tutorial_manager and not tutorial_manager.is_action_allowed("move"):
 		return
 
 	var all_selected: Array[Area2D] = probe_manager.get_all_selected()
@@ -707,12 +732,16 @@ func _on_economy_tick() -> void:
 
 
 func _on_build_scout_pressed() -> void:
+	if tutorial_manager and not tutorial_manager.is_action_allowed("build_scout"):
+		return
 	if probe_manager.build_probe(Probe.ProbeType.SCOUT):
 		UISounds.play_click()
 		_update_ui()
 
 
 func _on_build_fighter_pressed() -> void:
+	if tutorial_manager and not tutorial_manager.is_action_allowed("build_fighter"):
+		return
 	if probe_manager.build_probe(Probe.ProbeType.FIGHTER):
 		UISounds.play_click()
 		_update_ui()
@@ -720,6 +749,8 @@ func _on_build_fighter_pressed() -> void:
 
 func _on_build_station_pressed() -> void:
 	if game_session.is_game_over():
+		return
+	if tutorial_manager and not tutorial_manager.is_action_allowed("build_station"):
 		return
 	var station_cost: int = Station.get_cost()
 	if not player.can_afford(station_cost):
