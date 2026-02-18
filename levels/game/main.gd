@@ -97,6 +97,11 @@ var selection_panel: SelectionPanel
 # === LIFECYCLE ===
 
 func _ready() -> void:
+	# Check for tutorial mode request from main menu
+	if SettingsBus.tutorial_requested:
+		tutorial_mode = true
+		SettingsBus.tutorial_requested = false
+
 	meta_progression.load_from_disk()
 
 	_setup_crt_effect()

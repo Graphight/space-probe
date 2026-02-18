@@ -34,6 +34,9 @@ var static_burst_enabled: bool = true
 # Gameplay
 var difficulty: String = "normal"
 
+# Scene transition flags (not persisted)
+var tutorial_requested: bool = false
+
 
 func _ready() -> void:
 	load_from_disk()

@@ -105,7 +105,8 @@ func _on_how_to_play_closed() -> void:
 
 
 func _on_tutorial_pressed() -> void:
-	get_tree().change_scene_to_file("res://levels/tutorial/tutorial.tscn")
+	SettingsBus.tutorial_requested = true
+	get_tree().change_scene_to_file("res://levels/game/main.tscn")
 
 
 func _check_first_launch() -> void:
