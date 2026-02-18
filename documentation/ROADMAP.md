@@ -412,3 +412,25 @@
 - Spawn distribution: concentration penalty prevents doom-stacking at single station
 
 ---
+
+## Launch Readiness: Tutorial & Credits [COMPLETE]
+
+**Goal:** Onboard new players and provide proper attribution for 1.0.0 release.
+
+- [x] Tutorial mode integrated into main.gd (not duplicated scene)
+- [x] 11-step tutorial flow: Welcome, Selection, Economy, Movement, Build Fighter, Cycle Selection, Combat, Build Station, Find Enemy, Win Condition, Complete
+- [x] Action gating prevents premature actions during tutorial
+- [x] Event-driven step completion (no polling)
+- [x] Fixed tutorial galaxy for consistent experience
+- [x] Tutorial entry via main menu button (sets flag, loads main scene)
+- [x] Credits screen accessible from main menu
+- [x] Attribution for: Godot Engine, freesound.org audio (CC0), JetBrains Mono font
+
+**Design decisions:**
+- Tutorial mode in main.gd (~60 lines) vs separate scene (~500 lines): teaches the *real* game, not a simplified version
+- Action gating at handler entry points with simple guard pattern
+- Click-cycling taught (not TAB) since that's the actual game mechanic
+- Station highways note added to BUILD_STATION step
+- "How To Play" reference in COMPLETE step for advanced mechanics
+
+---

@@ -1552,3 +1552,112 @@ External playtester reported: wormholes spawning between homeworlds (trivializin
 - `components/ui/settings_menu.gd` - Three-tab handling
 - `components/meta/settings_bus.gd` - 50% default volume
 - `documentation/TECH_DEBT.md` - Marked bugs as resolved
+
+---
+
+## 2026-02-18: Tutorial Mode Refactor (tutorial from 2026-02-17)
+
+### Context
+Previous tutorial attempt duplicated main.gd (~1081 lines) into a separate tutorial.gd (~500 lines), creating ~70% code duplication. This approach was fundamentally flawed: the simplified tutorial scene taught a *different* game (no fighters, no queue, no pathfinding) and would diverge from main.gd over time.
+
+### Implemented
+
+**Tutorial mode in main.gd:**
+- Added `tutorial_mode: bool` flag checked in `_ready()` to set up tutorial environment
+- Added `tutorial_manager: TutorialManager` and `tutorial_ui: TutorialUI` references
+- Uses fixed `TUTORIAL_GALAXY` resource instead of procedural generation
+- Stops enemy AI immediately (controlled spawning via tutorial events)
+- Hides all unlock-dependent features (relays, wormholes, abilities, meta progression)
+- Player starts with ~15 metal (not 50) so economy step is meaningful
+
+**TutorialManager rewrite:**
+- State machine with 11 steps: WELCOME, SELECT_UNIT, ECONOMY, MOVEMENT, BUILD_FIGHTER, CYCLE_SELECTION, COMBAT, BUILD_STATION, FIND_ENEMY, WIN_CONDITION, COMPLETE
+- `is_action_allowed(action: String) -> bool` gates player actions by step
+- `check_step_completion(event: String, context: Dictionary)` handles event-driven progression
+- Emits `step_changed`, `tutorial_completed`, `spawn_enemy` signals
+
+**Action gating (~6 insertion points):**
+- `_on_node_left_clicked`: blocks selection until SELECT_UNIT step
+- `_on_node_right_clicked`: blocks movement until MOVEMENT step
+- `_on_build_scout_pressed`: blocked during tutorial (player starts with scout)
+- `_on_build_fighter_pressed`: allowed only during BUILD_FIGHTER step
+- `_on_build_station_pressed`: allowed only during BUILD_STATION step
+- `_unhandled_input`: handles SPACE for "continue" steps (WELCOME, ECONOMY, COMPLETE)
+
+**Event emission (~8 insertion points):**
+- `_on_selection_changed`: emits "probe_selected" with probe type context
+- `_on_probe_arrived`: emits "returned_home", "enemy_adjacent" based on location
+- `_on_probe_built`: emits "probe_built" with probe type
+- `_on_combat_ended`: emits "combat_ended" with winner context
+- `_on_build_station_pressed` (success): emits "station_built"
+- `_on_game_ended`: emits "game_won" if player won
+
+**TutorialUI positioning:**
+- Panel anchored to TOP_RIGHT (not TOP_LEFT) to avoid overlapping player UI
+- Position offset `Vector2(-340, 20)` for proper right-side placement
+
+**Entry mechanism:**
+- Added `tutorial_requested: bool` flag to SettingsBus autoload
+- Main menu sets flag before changing to main scene
+- main.gd checks flag in `_ready()` and clears after reading
+
+**Selection cycling note:**
+- CYCLE_SELECTION step teaches click-based cycling (ALL -> FIGHTERS -> SCOUTS)
+- Not TAB-based (TAB cycling doesn't exist in the game)
+
+### Design Decisions
+- **Tutorial mode in main.gd vs separate scene:** ~60 lines of hooks vs ~500 lines of duplicated code. Tutorial now teaches the *real* game mechanics.
+- **Action gating pattern:** Simple `if tutorial_manager and not tutorial_manager.is_action_allowed("action"): return` guards at handler entry points.
+- **Event-driven completion:** Tutorial manager doesn't poll state; it receives events from main.gd and checks completion conditions.
+- **Fixed galaxy:** Uses pre-designed tutorial galaxy layout for consistent experience.
+- **Station highways note:** Added to BUILD_STATION step instruction explaining that stations create auto-pathing highways.
+
+### Files Modified
+- `levels/game/main.gd` - Tutorial mode integration (~60 lines of hooks)
+- `components/tutorial/tutorial_manager.gd` - Complete rewrite with new step sequence
+- `components/tutorial/tutorial_ui.gd` - Anchor and position changes
+- `components/meta/settings_bus.gd` - Added `tutorial_requested` flag
+- `components/ui/main_menu.gd` - Tutorial button goes to main scene with flag
+
+### Files Deleted
+- `levels/tutorial/tutorial.gd` - No longer needed
+- `levels/tutorial/tutorial.tscn` - No longer needed
+
+---
+
+## 2026-02-18: Credits Screen
+
+### Context
+Game was approaching 1.0.0 launch readiness but lacked proper attribution for third-party assets.
+
+### Implemented
+
+**Credits menu scene:**
+- Modal overlay accessible via "CREDITS" button on main menu
+- Split-pane layout: Dimmer (50% opacity background) + centered Panel
+- Terminal-styled headers with `>` prefix (ENGINE, AUDIO, FONT)
+- Back button emits `closed` signal
+
+**Attribution content:**
+- Game by: Graphight - Tom Marsh
+- Engine: Godot Game Engine (godotengine.org)
+- Audio (6 tracks, all CC0):
+  - ambient spacecraft hum - AlaskaRobotics (freesound.org/s/221570)
+  - Space Ambience - Alec B. (freesound.org/s/174450)
+  - Spaceship Cockpit Ambience 01-03 - Tim_Verberne (freesound.org)
+  - Retro Sci-Fi/Horror loop - cabled_mess (freesound.org/s/350611)
+- Font: JetBrains Mono (jetbrains.com/lp/mono)
+
+**Main menu integration:**
+- Added CreditsButton between TutorialButton and QuitButton
+- Button wired to `_on_credits_pressed()` handler
+- Credits menu instantiated and added as child in `_ready()`
+- `closed` signal hides the menu
+
+### Files Created
+- `components/ui/credits_menu.gd` - Control script with back button and styling
+- `components/ui/credits_menu.tscn` - Scene layout with attribution content
+
+### Files Modified
+- `components/ui/main_menu.gd` - Credits button handler and menu instantiation
+- `components/ui/main_menu.tscn` - Added CreditsButton to VBoxContainer
