@@ -302,9 +302,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				if tutorial_manager and tutorial_manager.is_action_allowed("continue"):
 					tutorial_manager.check_step_completion("continue")
-			KEY_TAB:
-				if tutorial_manager and tutorial_manager.is_action_allowed("cycle_units"):
-					_on_cycle_units()
 			KEY_Q:
 				_on_build_scout_pressed()
 			KEY_R:
@@ -392,18 +389,6 @@ func _on_tutorial_completed() -> void:
 
 func _on_skip_tutorial() -> void:
 	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
-
-
-func _on_cycle_units() -> void:
-	var player_probes: Array = get_tree().get_nodes_in_group(player.get_group_name())
-	if player_probes.is_empty():
-		return
-
-	var current: Area2D = probe_manager.get_selected()
-	var current_index: int = player_probes.find(current) if current else -1
-	var next_index: int = (current_index + 1) % player_probes.size()
-
-	probe_manager.select_probe(player_probes[next_index])
 
 
 # === PROBE MANAGEMENT ===

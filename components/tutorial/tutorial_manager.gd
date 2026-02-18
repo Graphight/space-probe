@@ -50,7 +50,7 @@ const STEP_DATA: Dictionary = {
 	Step.CYCLE_SELECTION: {
 		"id": "cycle_selection",
 		"title": "CYCLING SELECTION",
-		"instruction": "Press TAB to cycle between your probes.\n\nCycle until your fighter is selected (triangle icon).",
+		"instruction": "Click the same node repeatedly to cycle selection modes: ALL > FIGHTERS > SCOUTS.\n\nClick your homeworld until only the fighter is selected.",
 	},
 	Step.COMBAT: {
 		"id": "combat",
@@ -158,13 +158,13 @@ func is_action_allowed(action: String, _context: Dictionary = {}) -> bool:
 		Step.BUILD_FIGHTER:
 			return action in ["select", "move", "build_fighter"]
 		Step.CYCLE_SELECTION:
-			return action in ["select", "move", "cycle_units"]
+			return action in ["select", "move"]
 		Step.COMBAT:
-			return action in ["select", "move", "cycle_units"]
+			return action in ["select", "move"]
 		Step.BUILD_STATION:
-			return action in ["select", "move", "cycle_units", "build_station"]
+			return action in ["select", "move", "build_station"]
 		Step.FIND_ENEMY:
-			return action in ["select", "move", "cycle_units", "build_scout", "build_fighter"]
+			return action in ["select", "move", "build_scout", "build_fighter"]
 		Step.WIN_CONDITION:
 			return true
 		Step.COMPLETE:
