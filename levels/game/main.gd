@@ -368,12 +368,27 @@ func _setup_tutorial() -> void:
 	tutorial_manager.start()
 
 
-func _on_tutorial_step_started(_step_id: String) -> void:
-	pass  # Will be implemented in Phase 5
+func _on_tutorial_step_started(step_id: String) -> void:
+	match step_id:
+		"combat":
+			_spawn_tutorial_enemy()
 
 
-func _on_tutorial_step_completed(_step_id: String) -> void:
-	pass  # Will be implemented in Phase 5
+func _on_tutorial_step_completed(step_id: String) -> void:
+	match step_id:
+		"build_station":
+			# Bonus metal to help with the final assault
+			player.metal += 20
+			_update_ui()
+
+
+func _spawn_tutorial_enemy() -> void:
+	# Spawn enemy scout at node 1 (adjacent to player home)
+	var spawn_node: int = 1
+	var enemy_probe: Probe = probe_manager.create_probe(spawn_node, enemy, Probe.ProbeType.SCOUT, {})
+	enemy_probe.visible = true
+	galaxy.set_node_owner(spawn_node, enemy)
+	_update_node_display(spawn_node)
 
 
 func _on_tutorial_completed() -> void:
