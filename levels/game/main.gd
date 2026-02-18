@@ -3,6 +3,7 @@ extends Node2D
 # === CONSTANTS ===
 
 const DeathEffect := preload("res://components/effects/death_effect.gd")
+const TUTORIAL_GALAXY := preload("res://components/tutorial/tutorial_galaxy.tres")
 
 # Audio
 const SFX_EXPLOSION := [
@@ -49,6 +50,12 @@ var enemy := Faction.new()
 var meta_progression := MetaProgression.new()
 var run_stats := RunStats.new()
 var game_start_time: float = 0.0
+
+# === TUTORIAL MODE ===
+
+var tutorial_mode: bool = false
+var tutorial_manager: TutorialManager = null
+var tutorial_ui: TutorialUI = null
 
 
 # === NODE REFERENCES ===
@@ -118,26 +125,38 @@ func _ready() -> void:
 	enemy.colour = TerminalColors.FACTION_ENEMY
 	enemy.is_player_controlled = false
 
-	var presets := ["dense_cluster", "corridor", "open_field"]
-	if meta_progression.is_unlocked("advanced_cartography"):
-		presets.append_array(["islands", "sprawl", "linear"])
-	if meta_progression.is_unlocked("dense_nebula"):
-		presets.append("dense_nebula")
-	var chosen_preset: String = meta_progression.consume_next_preset()
-	var preset_name: String
-	if chosen_preset == "RANDOM" or chosen_preset not in presets:
-		preset_name = presets.pick_random()
+	var galaxy_data: GalaxyData
+	var galaxy_config: Dictionary = {}
+
+	if tutorial_mode:
+		galaxy_data = TUTORIAL_GALAXY.duplicate()
+		player.home_node_id = 0
+		enemy.home_node_id = 7
+		player.metal = 15
+		galaxy.initialize(galaxy_data, player.home_node_id, player, enemy.home_node_id, enemy)
+		seed_label.text = "TUTORIAL MODE"
 	else:
-		preset_name = chosen_preset
-	var galaxy_config: Dictionary = GalaxyGenerator.get_preset(preset_name)
+		var presets := ["dense_cluster", "corridor", "open_field"]
+		if meta_progression.is_unlocked("advanced_cartography"):
+			presets.append_array(["islands", "sprawl", "linear"])
+		if meta_progression.is_unlocked("dense_nebula"):
+			presets.append("dense_nebula")
+		var chosen_preset: String = meta_progression.consume_next_preset()
+		var preset_name: String
+		if chosen_preset == "RANDOM" or chosen_preset not in presets:
+			preset_name = presets.pick_random()
+		else:
+			preset_name = chosen_preset
+		galaxy_config = GalaxyGenerator.get_preset(preset_name)
 
-	var result: Dictionary = GalaxyGenerator.generate(galaxy_config, meta_progression.unlocks)
-	var galaxy_data: GalaxyData = result["galaxy_data"]
-	player.home_node_id = result["player_home_id"]
-	enemy.home_node_id = result["enemy_home_id"]
+		var result: Dictionary = GalaxyGenerator.generate(galaxy_config, meta_progression.unlocks)
+		galaxy_data = result["galaxy_data"]
+		player.home_node_id = result["player_home_id"]
+		enemy.home_node_id = result["enemy_home_id"]
 
-	galaxy.initialize(galaxy_data, player.home_node_id, player, enemy.home_node_id, enemy)
-	seed_label.text = "Seed: %d | %s" % [result["seed"], preset_name]
+		galaxy.initialize(galaxy_data, player.home_node_id, player, enemy.home_node_id, enemy)
+		seed_label.text = "Seed: %d | %s" % [result["seed"], preset_name]
+
 	_fit_camera_to_galaxy(galaxy_data)
 	galaxy.node_left_clicked.connect(_on_node_left_clicked)
 	galaxy.node_left_double_clicked.connect(_on_node_left_double_clicked)
@@ -146,8 +165,8 @@ func _ready() -> void:
 	economy_system.galaxy = galaxy
 	economy_system.factions.assign([player, enemy])
 	economy_system.combat_system = combat_system
-	economy_system.repair_enabled = meta_progression.is_unlocked("repair_bay")
-	economy_system.hazard_damage_enabled = meta_progression.is_unlocked("gas_nebulae") or galaxy_config.get("force_gas_nebulae", false)
+	economy_system.repair_enabled = false if tutorial_mode else meta_progression.is_unlocked("repair_bay")
+	economy_system.hazard_damage_enabled = false if tutorial_mode else (meta_progression.is_unlocked("gas_nebulae") or galaxy_config.get("force_gas_nebulae", false))
 	economy_system.tick_completed.connect(_on_economy_tick)
 	economy_system.node_depleted.connect(_on_node_depleted)
 
@@ -160,7 +179,7 @@ func _ready() -> void:
 	probe_manager.visibility_system = visibility_system
 	probe_manager.game_session = game_session
 	probe_manager.player = player
-	probe_manager.player_unlocks = meta_progression.unlocks
+	probe_manager.player_unlocks = {} if tutorial_mode else meta_progression.unlocks
 	probe_manager.probe_created.connect(_on_probe_created)
 	probe_manager.probe_built.connect(_on_probe_built)
 	probe_manager.selection_changed.connect(_on_selection_changed)
@@ -175,7 +194,7 @@ func _ready() -> void:
 	combat_system.galaxy = galaxy
 	combat_system.player_faction = player
 	combat_system.enemy_faction = enemy
-	combat_system.player_unlocks = meta_progression.unlocks
+	combat_system.player_unlocks = {} if tutorial_mode else meta_progression.unlocks
 	combat_system.combat_started.connect(_on_combat_started)
 	combat_system.combat_tick_completed.connect(_on_combat_tick_completed)
 	combat_system.combat_ended.connect(_on_combat_ended)
@@ -187,7 +206,7 @@ func _ready() -> void:
 	ability_system.combat_system = combat_system
 	ability_system.player_faction = player
 	ability_system.enemy_faction = enemy
-	ability_system.unlocks = meta_progression.unlocks
+	ability_system.unlocks = {} if tutorial_mode else meta_progression.unlocks
 	ability_system.ability_activated.connect(_on_ability_activated)
 
 	ability_panel.ability_system = ability_system
@@ -245,6 +264,9 @@ func _ready() -> void:
 
 	game_over_overlay.hide()
 	game_start_time = Time.get_ticks_msec() / 1000.0
+
+	if tutorial_mode:
+		_setup_tutorial()
 
 
 func _process(delta: float) -> void:
@@ -308,14 +330,73 @@ func _on_quit_to_menu() -> void:
 	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
 
 
+# === TUTORIAL MODE ===
+
+func _setup_tutorial() -> void:
+	# Stop enemy AI - tutorial spawns enemies manually
+	enemy_ai.stop()
+
+	# Hide advanced UI elements not needed for tutorial
+	build_relay_button.visible = false
+	mark_wormhole_button.visible = false
+	ability_panel.visible = false
+
+	# Spawn enemy station at their homeworld
+	galaxy.add_station(enemy.home_node_id, enemy, {})
+	galaxy.set_node_owner(enemy.home_node_id, enemy)
+
+	# Create and setup tutorial manager
+	tutorial_manager = TutorialManager.new()
+	add_child(tutorial_manager)
+	tutorial_manager.step_started.connect(_on_tutorial_step_started)
+	tutorial_manager.step_completed.connect(_on_tutorial_step_completed)
+	tutorial_manager.tutorial_completed.connect(_on_tutorial_completed)
+
+	# Create and setup tutorial UI
+	tutorial_ui = TutorialUI.new()
+	$UI.add_child(tutorial_ui)
+	tutorial_ui.connect_manager(tutorial_manager)
+	tutorial_ui.skip_pressed.connect(_on_skip_tutorial)
+
+	# Start the tutorial
+	tutorial_manager.start()
+
+
+func _on_tutorial_step_started(_step_id: String) -> void:
+	pass  # Will be implemented in Phase 5
+
+
+func _on_tutorial_step_completed(_step_id: String) -> void:
+	pass  # Will be implemented in Phase 5
+
+
+func _on_tutorial_completed() -> void:
+	var meta := MetaProgression.new()
+	meta.load_from_disk()
+	meta.tutorial_completed = true
+	meta.save_to_disk()
+
+	tutorial_ui.show_completion_message()
+	await get_tree().create_timer(2.5).timeout
+	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
+
+
+func _on_skip_tutorial() -> void:
+	get_tree().change_scene_to_file("res://components/ui/main_menu.tscn")
+
+
 # === PROBE MANAGEMENT ===
 
 func _spawn_initial_probe() -> void:
-	var probe: Probe = probe_manager.create_probe(player.home_node_id, player, Probe.ProbeType.SCOUT, meta_progression.unlocks)
-	probe_manager.select_probe(probe)
+	var unlocks: Dictionary = {} if tutorial_mode else meta_progression.unlocks
+	var probe: Probe = probe_manager.create_probe(player.home_node_id, player, Probe.ProbeType.SCOUT, unlocks)
+	if not tutorial_mode:
+		probe_manager.select_probe(probe)
 
 
 func _spawn_initial_enemy() -> void:
+	if tutorial_mode:
+		return  # Tutorial spawns enemy manually at combat step
 	probe_manager.create_probe(enemy.home_node_id, enemy)
 
 
