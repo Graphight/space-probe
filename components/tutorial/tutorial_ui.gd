@@ -19,8 +19,8 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(20, 20)
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.position = Vector2(-340, 20)
 	panel.custom_minimum_size = Vector2(320, 0)
 
 	var panel_style := StyleBoxFlat.new()
