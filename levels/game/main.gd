@@ -423,11 +423,22 @@ func _on_probe_built(node_id: int) -> void:
 	_update_node_display(node_id)
 	_update_ui()
 
+	if tutorial_manager:
+		var selected: Area2D = probe_manager.get_selected()
+		if selected:
+			tutorial_manager.check_step_completion("probe_built", {"type": selected.probe_type})
+
 
 func _on_selection_changed() -> void:
 	_update_ui()
 	_update_ability_panel()
 	selection_panel.update_selection(probe_manager.get_all_selected(), probe_manager.get_selection_mode())
+
+	if tutorial_manager:
+		var selected: Area2D = probe_manager.get_selected()
+		if selected and selected.faction == player:
+			tutorial_manager.check_step_completion("probe_selected", {"is_player": true})
+			tutorial_manager.check_step_completion("selection_changed", {"selected_type": selected.probe_type})
 
 
 func _update_ability_panel() -> void:
@@ -652,6 +663,12 @@ func _on_probe_arrived(probe: Area2D, id: int) -> void:
 		if galaxy.has_wormhole_origin(id) and galaxy.get_probe_wormhole_origin(probe) < 0:
 			galaxy.pickup_wormhole_endpoint(probe, id)
 			AudioManager.play_sfx(SFX_DISCOVERY.pick_random(), 0.6)
+
+		if tutorial_manager:
+			if id == player.home_node_id:
+				tutorial_manager.check_step_completion("returned_home")
+			if galaxy.are_nodes_connected(id, enemy.home_node_id):
+				tutorial_manager.check_step_completion("enemy_adjacent")
 	else:
 		ai_visibility_system.update_visibility(galaxy, enemy)
 		probe.visible = visibility_system.is_visible(id)
@@ -715,6 +732,9 @@ func _on_economy_tick() -> void:
 	galaxy.update_all_displays(combat_system, player, enemy, visibility_system)
 	_update_ui()
 
+	if tutorial_manager:
+		tutorial_manager.check_step_completion("metal_updated", {"metal": player.metal})
+
 
 func _on_build_scout_pressed() -> void:
 	if tutorial_manager and not tutorial_manager.is_action_allowed("build_scout"):
@@ -754,7 +774,8 @@ func _on_build_station_pressed() -> void:
 
 	UISounds.play_click()
 	player.spend(station_cost)
-	galaxy.add_station(target_id, player, meta_progression.unlocks)
+	var station_unlocks: Dictionary = {} if tutorial_mode else meta_progression.unlocks
+	galaxy.add_station(target_id, player, station_unlocks)
 	run_stats.record_station_built()
 	if galaxy.get_node_owner(target_id) != player:
 		galaxy.set_node_owner(target_id, player)
@@ -762,6 +783,9 @@ func _on_build_station_pressed() -> void:
 	galaxy.update_station_highways(player)
 	_update_node_display(target_id)
 	_update_ui()
+
+	if tutorial_manager:
+		tutorial_manager.check_step_completion("station_built")
 
 
 func _try_use_ability(ability_id: String) -> void:
@@ -871,6 +895,9 @@ func _on_combat_ended(node_id: int, winner: Faction) -> void:
 		_invalidate_queues_through_node(node_id)
 	_update_node_display(node_id)
 
+	if tutorial_manager:
+		tutorial_manager.check_step_completion("combat_ended")
+
 
 func _on_station_destroyed(node_id: int, _faction: Faction) -> void:
 	AudioManager.play_sfx(SFX_EXPLOSION.pick_random(), 0.7, -8.0)
@@ -944,6 +971,11 @@ func _on_enemy_probe_moved(from_node_id: int) -> void:
 # === GAME SESSION ===
 
 func _on_game_ended(player_won: bool) -> void:
+	if tutorial_manager:
+		if player_won:
+			tutorial_manager.check_step_completion("game_won")
+		return  # Don't show normal game over UI in tutorial
+
 	run_stats.record_game_end(player_won)
 	var data_earned: int = meta_progression.award_run(run_stats.to_dict())
 
