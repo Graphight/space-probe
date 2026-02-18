@@ -10,82 +10,84 @@ enum Step {
 	SELECT_UNIT,
 	ECONOMY,
 	MOVEMENT,
-	BUILD_SCOUT,
-	MULTI_SELECT,
+	BUILD_FIGHTER,
+	CYCLE_SELECTION,
 	COMBAT,
 	BUILD_STATION,
-	STATION_HIGHWAYS,
 	FIND_ENEMY,
-	WIN_CONDITION
+	WIN_CONDITION,
+	COMPLETE
 }
+
+const ECONOMY_THRESHOLD := 30
 
 const STEP_DATA: Dictionary = {
 	Step.WELCOME: {
 		"id": "welcome",
 		"title": "WELCOME, COMMANDER",
-		"instruction": "Your mission: expand through the galaxy and capture the enemy homeworld.\n\nPress SPACE or click to continue.",
+		"instruction": "Your mission: expand through the galaxy and capture the enemy homeworld.\n\nPress SPACE to continue.",
 	},
 	Step.SELECT_UNIT: {
 		"id": "select_unit",
 		"title": "SELECTING UNITS",
-		"instruction": "Left-click your probe to select it.\n\nSelected units show a highlight ring.",
+		"instruction": "Left-click your scout probe to select it.\n\nSelected units show a highlight ring.",
 	},
 	Step.ECONOMY: {
 		"id": "economy",
 		"title": "ECONOMY",
-		"instruction": "Nodes you control generate metal over time.\n\nWait for your metal to reach 75.",
+		"instruction": "Idle probes at nodes you control extract metal over time.\n\nWait for your metal to reach %d, then press SPACE." % ECONOMY_THRESHOLD,
 	},
 	Step.MOVEMENT: {
 		"id": "movement",
 		"title": "MOVEMENT",
-		"instruction": "Right-click an adjacent node to move.\n\nExplore a few nodes, then return to your homeworld.",
+		"instruction": "Right-click an adjacent node to move your probe.\n\nExplore a neighboring node, then return to your homeworld.",
 	},
-	Step.BUILD_SCOUT: {
-		"id": "build_scout",
+	Step.BUILD_FIGHTER: {
+		"id": "build_fighter",
 		"title": "BUILDING UNITS",
-		"instruction": "Probes are built at stations.\n\nWith your probe at the homeworld, press Q or click BUILD_SCOUT.",
+		"instruction": "Units are built at stations. Your homeworld has a station.\n\nWith your probe at home, press E or click BUILD_FIGHTER.",
 	},
-	Step.MULTI_SELECT: {
-		"id": "multi_select",
-		"title": "UNIT SELECTION",
-		"instruction": "Press TAB to cycle between your probes.\n\nYou can also SHIFT+click to select multiple units.",
+	Step.CYCLE_SELECTION: {
+		"id": "cycle_selection",
+		"title": "CYCLING SELECTION",
+		"instruction": "Press TAB to cycle between your probes.\n\nCycle until your fighter is selected (triangle icon).",
 	},
 	Step.COMBAT: {
 		"id": "combat",
 		"title": "COMBAT",
-		"instruction": "An enemy probe has appeared nearby!\n\nMove to engage. Combat resolves automatically.",
+		"instruction": "An enemy probe has appeared nearby!\n\nMove to engage. Combat resolves automatically based on strength vs defense.",
 	},
 	Step.BUILD_STATION: {
 		"id": "build_station",
-		"title": "STATIONS",
-		"instruction": "Stations let you build probes and provide defense (STR 2, DEF 2).\n\nMove adjacent to your homeworld and press R to build one.",
-	},
-	Step.STATION_HIGHWAYS: {
-		"id": "station_highways",
-		"title": "STATION HIGHWAYS",
-		"instruction": "Right-click a distant friendly node to auto-path through your territory.\n\nStations create highways for faster travel.",
+		"title": "BUILDING STATIONS",
+		"instruction": "Stations let you build probes anywhere and provide defense (STR 2, DEF 2).\n\nMove to an adjacent node and press R to build one.",
 	},
 	Step.FIND_ENEMY: {
 		"id": "find_enemy",
 		"title": "LOCATE THE ENEMY",
-		"instruction": "The enemy homeworld is marked with double RED rings.\n\nExplore until you find it.",
+		"instruction": "The enemy homeworld is marked with double RED rings and has a fortified station.\n\nExplore until you find it.",
 	},
 	Step.WIN_CONDITION: {
 		"id": "win_condition",
-		"title": "VICTORY",
-		"instruction": "The enemy has a fortified station. Build more probes and overwhelm them.\n\nDestroy the station and hold for 10 seconds to win.",
+		"title": "VICTORY CONDITION",
+		"instruction": "To win: destroy the enemy station, then hold their homeworld for 10 seconds.\n\nBuild more probes and overwhelm them!",
+	},
+	Step.COMPLETE: {
+		"id": "complete",
+		"title": "TUTORIAL COMPLETE",
+		"instruction": "Well done, Commander! You've learned the basics.\n\nPress SPACE to return to the main menu.",
 	},
 }
 
 var current_step: Step = Step.WELCOME
 var is_active: bool = false
-var step_progress: Dictionary = {}
+var economy_threshold_reached: bool = false
 
 
 func start() -> void:
 	is_active = true
 	current_step = Step.WELCOME
-	step_progress.clear()
+	economy_threshold_reached = false
 	_emit_step_started()
 
 
@@ -127,6 +129,7 @@ func complete_current_step() -> void:
 		return
 
 	current_step = next_step as Step
+	economy_threshold_reached = false
 	_emit_step_started()
 
 
@@ -147,25 +150,25 @@ func is_action_allowed(action: String, _context: Dictionary = {}) -> bool:
 		Step.WELCOME:
 			return action == "continue"
 		Step.SELECT_UNIT:
-			return action == "select_probe"
+			return action == "select"
 		Step.ECONOMY:
-			return action == "select_probe"
+			return action in ["select", "continue"]
 		Step.MOVEMENT:
-			return action in ["select_probe", "move_probe"]
-		Step.BUILD_SCOUT:
-			return action in ["select_probe", "move_probe", "build_scout"]
-		Step.MULTI_SELECT:
-			return action in ["select_probe", "move_probe", "cycle_units"]
+			return action in ["select", "move"]
+		Step.BUILD_FIGHTER:
+			return action in ["select", "move", "build_fighter"]
+		Step.CYCLE_SELECTION:
+			return action in ["select", "move", "cycle_units"]
 		Step.COMBAT:
-			return action in ["select_probe", "move_probe", "cycle_units"]
+			return action in ["select", "move", "cycle_units"]
 		Step.BUILD_STATION:
-			return action in ["select_probe", "move_probe", "cycle_units", "build_station"]
-		Step.STATION_HIGHWAYS:
-			return action in ["select_probe", "move_probe", "cycle_units"]
+			return action in ["select", "move", "cycle_units", "build_station"]
 		Step.FIND_ENEMY:
-			return action in ["select_probe", "move_probe", "cycle_units", "build_scout"]
+			return action in ["select", "move", "cycle_units", "build_scout", "build_fighter"]
 		Step.WIN_CONDITION:
 			return true
+		Step.COMPLETE:
+			return action == "continue"
 
 	return false
 
@@ -186,20 +189,26 @@ func check_step_completion(event: String, context: Dictionary = {}) -> void:
 		Step.ECONOMY:
 			if event == "metal_updated":
 				var metal: int = context.get("metal", 0)
-				if metal >= 75:
-					complete_current_step()
+				if metal >= ECONOMY_THRESHOLD:
+					economy_threshold_reached = true
+			if event == "continue" and economy_threshold_reached:
+				complete_current_step()
 
 		Step.MOVEMENT:
 			if event == "returned_home":
 				complete_current_step()
 
-		Step.BUILD_SCOUT:
+		Step.BUILD_FIGHTER:
 			if event == "probe_built":
-				complete_current_step()
+				var probe_type = context.get("type", -1)
+				if probe_type == 1:  # Probe.ProbeType.FIGHTER
+					complete_current_step()
 
-		Step.MULTI_SELECT:
-			if event == "cycled_units":
-				complete_current_step()
+		Step.CYCLE_SELECTION:
+			if event == "selection_changed":
+				var selected_type = context.get("selected_type", -1)
+				if selected_type == 1:  # Probe.ProbeType.FIGHTER
+					complete_current_step()
 
 		Step.COMBAT:
 			if event == "combat_ended":
@@ -209,14 +218,14 @@ func check_step_completion(event: String, context: Dictionary = {}) -> void:
 			if event == "station_built":
 				complete_current_step()
 
-		Step.STATION_HIGHWAYS:
-			if event == "used_autopath":
-				complete_current_step()
-
 		Step.FIND_ENEMY:
 			if event == "enemy_adjacent":
 				complete_current_step()
 
 		Step.WIN_CONDITION:
 			if event == "game_won":
+				complete_current_step()
+
+		Step.COMPLETE:
+			if event == "continue":
 				complete_current_step()
