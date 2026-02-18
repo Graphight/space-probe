@@ -75,7 +75,7 @@ const STEP_DATA: Dictionary = {
 	Step.COMPLETE: {
 		"id": "complete",
 		"title": "TUTORIAL COMPLETE",
-		"instruction": "Well done, Commander! You've learned the basics.\n\nPress SPACE to return to the main menu.",
+		"instruction": "Well done, Commander! You've learned the basics.\n\nFor advanced mechanics, see 'How To Play' from the main menu.\n\nPress SPACE to return to the main menu.",
 	},
 }
 
