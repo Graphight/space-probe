@@ -60,7 +60,7 @@ const STEP_DATA: Dictionary = {
 	Step.BUILD_STATION: {
 		"id": "build_station",
 		"title": "BUILDING STATIONS",
-		"instruction": "Stations let you build probes anywhere and provide defense (STR 2, DEF 2).\n\nMove to an adjacent node and press R to build one.",
+		"instruction": "Stations let you build probes anywhere and provide defense (STR 2, DEF 2).\n\nChains of stations create highways - right-click distant nodes to auto-path through them.\n\nMove to an adjacent node and press R to build one.",
 	},
 	Step.FIND_ENEMY: {
 		"id": "find_enemy",
