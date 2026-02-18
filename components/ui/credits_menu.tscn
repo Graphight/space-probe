@@ -1,0 +1,113 @@
+[gd_scene load_steps=2 format=3 uid="uid://credits001"]
+
+[ext_resource type="Script" path="res://components/ui/credits_menu.gd" id="1_script"]
+
+[node name="CreditsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -260.0
+offset_right = 300.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "> CREDITS"
+horizontal_alignment = 1
+
+[node name="ContentVBox" type="VBoxContainer" parent="Panel/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="GameByLabel" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "A game by Graphight - Tom Marsh"
+horizontal_alignment = 1
+
+[node name="Spacer1" type="Control" parent="Panel/VBoxContainer/ContentVBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="EngineHeader" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+text = "> ENGINE"
+
+[node name="EngineText" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+text = "Built using the Godot Game Engine
+https://godotengine.org/"
+autowrap_mode = 2
+
+[node name="AudioHeader" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+text = "> AUDIO"
+
+[node name="AudioText" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "ambient spacecraft hum - AlaskaRobotics (freesound.org/s/221570)
+Space Ambience - Alec B. (freesound.org/s/174450)
+Spaceship Cockpit Ambience 01-03 - Tim_Verberne (freesound.org)
+Retro Sci-Fi/Horror loop - cabled_mess (freesound.org/s/350611)
+
+All audio licensed under Creative Commons 0"
+autowrap_mode = 2
+
+[node name="FontHeader" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+text = "> FONT"
+
+[node name="FontText" type="Label" parent="Panel/VBoxContainer/ContentVBox"]
+layout_mode = 2
+text = "JetBrains Mono - jetbrains.com/lp/mono"
+autowrap_mode = 2
+
+[node name="Spacer2" type="Control" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Panel/VBoxContainer"]
+custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "> BACK"

@@ -4,6 +4,7 @@ const AMBIENT_MENU := preload("res://assets/audio/retro_sci_fi_horror_loop_ambie
 
 var settings_menu: SettingsMenu
 var how_to_play_menu: HowToPlayMenu
+var credits_menu: CreditsMenu
 var research_terminal: ResearchTerminal
 var meta_progression: MetaProgression
 var preset_dropdown: OptionButton
@@ -30,6 +31,7 @@ func _ready() -> void:
 	$VBoxContainer/ResearchButton.pressed.connect(_on_research_pressed)
 	$VBoxContainer/HowToPlayButton.pressed.connect(_on_how_to_play_pressed)
 	$VBoxContainer/TutorialButton.pressed.connect(_on_tutorial_pressed)
+	$VBoxContainer/CreditsButton.pressed.connect(_on_credits_pressed)
 	$VBoxContainer/QuitButton.pressed.connect(_on_quit_pressed)
 
 	UISounds.connect_button(play_button)
@@ -38,6 +40,7 @@ func _ready() -> void:
 	UISounds.connect_button($VBoxContainer/ResearchButton)
 	UISounds.connect_button($VBoxContainer/HowToPlayButton)
 	UISounds.connect_button($VBoxContainer/TutorialButton)
+	UISounds.connect_button($VBoxContainer/CreditsButton)
 	UISounds.connect_button($VBoxContainer/QuitButton)
 
 	_check_first_launch()
@@ -56,6 +59,11 @@ func _ready() -> void:
 	research_terminal.visible = false
 	research_terminal.closed.connect(_on_research_closed)
 	add_child(research_terminal)
+
+	credits_menu = preload("res://components/ui/credits_menu.tscn").instantiate()
+	credits_menu.visible = false
+	credits_menu.closed.connect(_on_credits_closed)
+	add_child(credits_menu)
 
 
 func _on_play_pressed() -> void:
@@ -102,6 +110,14 @@ func _on_how_to_play_pressed() -> void:
 
 func _on_how_to_play_closed() -> void:
 	how_to_play_menu.visible = false
+
+
+func _on_credits_pressed() -> void:
+	credits_menu.visible = true
+
+
+func _on_credits_closed() -> void:
+	credits_menu.visible = false
 
 
 func _on_tutorial_pressed() -> void:
