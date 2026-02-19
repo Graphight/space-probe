@@ -19,7 +19,6 @@ func _ready() -> void:
 	TerminalColors.recalculate(SettingsBus.color_palette)
 
 	theme = TerminalTheme.create_theme()
-	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
 	_setup_crt_effect()
 
@@ -215,8 +214,8 @@ func _refresh_preset_picker() -> void:
 
 func _refresh_theme() -> void:
 	theme = TerminalTheme.create_theme()
-	$Background.color = TerminalColors.BACKGROUND_DARK
 	$VBoxContainer/TitleLabel.add_theme_color_override("font_color", TerminalColors.PHOSPHOR_BRIGHT)
+	queue_redraw()
 
 
 func _on_quit_pressed() -> void:
@@ -241,3 +240,33 @@ func _setup_crt_effect() -> void:
 
 	var crt_controller := CRTMenuController.new(crt_material)
 	add_child(crt_controller)
+
+
+func _draw() -> void:
+	var screen_size := get_viewport_rect().size
+	draw_rect(Rect2(Vector2.ZERO, screen_size), TerminalColors.BACKGROUND_DARK)
+
+	var bright := TerminalColors.PHOSPHOR_BRIGHT
+	var dim := TerminalColors.PHOSPHOR_DIM
+	var inset := 24.0
+	var bracket_len := 40.0
+
+	var tl := Vector2(inset, inset)
+	var tr := Vector2(screen_size.x - inset, inset)
+	var br := Vector2(screen_size.x - inset, screen_size.y - inset)
+	var bl := Vector2(inset, screen_size.y - inset)
+
+	# Full rectangle (dim, thin - gives structure)
+	draw_polyline(PackedVector2Array([tl, tr, br, bl, tl]), Color(dim, 0.4), 1.0, true)
+
+	# Corner brackets (bright, thick - terminal character)
+	var corners: Array = [
+		[tl, Vector2(1, 0), Vector2(0, 1)],
+		[tr, Vector2(-1, 0), Vector2(0, 1)],
+		[br, Vector2(-1, 0), Vector2(0, -1)],
+		[bl, Vector2(1, 0), Vector2(0, -1)],
+	]
+	for entry: Array in corners:
+		var c: Vector2 = entry[0]
+		draw_line(c, c + (entry[1] as Vector2) * bracket_len, bright, 2.5, true)
+		draw_line(c, c + (entry[2] as Vector2) * bracket_len, bright, 2.5, true)
