@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3 uid="uid://bkeyart1abcde"]
 
-[ext_resource type="Script" path="res://levels/key_art/key_art.gd" id="1"]
+[ext_resource type="Script" uid="uid://clrjkk6casvys" path="res://levels/key_art/key_art.gd" id="1"]
 [ext_resource type="Material" uid="uid://bp34xy830l6o3" path="res://components/shaders/crt_material.tres" id="2"]
 
 [node name="KeyArt" type="Node2D"]
@@ -11,4 +11,5 @@ layer = 10
 
 [node name="CRTEffect" type="ColorRect" parent="CRTLayer"]
 material = ExtResource("2")
-size = Vector2(630, 500)
+offset_right = 630.0
+offset_bottom = 500.0
