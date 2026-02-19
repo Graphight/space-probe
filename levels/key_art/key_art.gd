@@ -60,6 +60,6 @@ func _draw_text() -> void:
 	var bright := TerminalColors.PHOSPHOR_BRIGHT
 	var dim := TerminalColors.PHOSPHOR_DIM
 
-	draw_string(font, Vector2(0.0, 215.0), "SPACE PROBE", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 80, bright)
-	draw_string(font, Vector2(0.0, 258.0), "A TERMINAL STRATEGY GAME", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 26, Color(dim, 0.8))
-	draw_string(font, Vector2(0.0, 305.0), "> _", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 34, Color(dim, 0.8))
+	draw_string(font, Vector2(0.0, 255.0), "SPACE PROBE", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 80, bright)
+	draw_string(font, Vector2(0.0, 298.0), "A TERMINAL STRATEGY GAME", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 26, Color(dim, 0.8))
+	draw_string(font, Vector2(0.0, 345.0), "> _", HORIZONTAL_ALIGNMENT_CENTER, 630.0, 34, Color(dim, 0.8))
