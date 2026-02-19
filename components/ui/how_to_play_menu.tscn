@@ -79,17 +79,17 @@ text = "> CONTROLS"
 
 [node name="ControlsText" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
 layout_mode = 2
-text = "Left-click node: Select all probes at node
-Left-click same node: Cycle selection (all/fighters/scouts)
-Left-click probe: Select single probe
-Double-click node: Select station
-Right-click: Move to destination (auto-paths through stations)
-Shift+Right-click: Queue movement (stations only)
-Right-click current/queued: Cancel queue
-Shift/Ctrl-click: Add to / toggle selection
-WASD/Arrow keys: Pan camera
-Scroll wheel: Zoom
-Escape: Pause menu"
+text = "- Left-click node: Select all probes at node
+- Left-click same node: Cycle selection (all/fighters/scouts)
+- Left-click probe: Select single probe
+- Double-click node: Select station
+- Right-click: Move to destination (auto-paths through stations)
+- Shift+Right-click: Queue movement (stations only)
+- Right-click current/queued: Cancel queue
+- Shift/Ctrl-click: Add to / toggle selection
+- WASD/Arrow keys: Pan camera
+- Scroll wheel: Zoom
+- Escape: Pause menu"
 autowrap_mode = 2
 
 [node name="UnitsHeader" type="Label" parent="Panel/VBoxContainer/ScrollContainer/ContentVBox"]
