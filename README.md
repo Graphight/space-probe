@@ -44,3 +44,9 @@ See [documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md) for technical
 - Renderer: GL Compatibility
 - See [documentation/ROADMAP.md](documentation/ROADMAP.md) for phase completion status
 - See [documentation/DEVLOG.md](documentation/DEVLOG.md) for session notes
+
+## Notes
+
+This project was extracted from one of my private repos. 
+The commit history is intact, but unfortunately, the PRs, releases, and branches are not.
+I have decided to release the repo publicly as it might help someone out there. 
