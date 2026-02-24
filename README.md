@@ -5,7 +5,7 @@
 ![Godot 4.5](https://img.shields.io/badge/Godot-4.5-478CBF?logo=godotengine&logoColor=white)
 ![GDScript](https://img.shields.io/badge/language-GDScript-478CBF)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Web-lightgrey)
 
 A Von Neumann Probe strategy game built in Godot 4.5.
 
